@@ -5,12 +5,6 @@
 #
 # https://docs.zizmor.sh/configuration/
 rules:
-  dangerous-triggers:
-    # The author-assignment workflow uses "pull_request_target" only to obtain a
-    # write token; it never checks out or executes pull-request-supplied code, so
-    # the elevated trigger carries no code-injection risk.
-    ignore:
-      - assign-author.yml
   cache-poisoning:
     # Low-confidence findings on tag-triggered release workflows. The Node.js
     # setup steps do not enable caching, and the Composer cache is keyed on the
