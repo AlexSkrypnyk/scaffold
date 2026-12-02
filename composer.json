@@ -18,7 +18,7 @@
     },
     "require": {
         "php": ">=8.3",
-        "symfony/console": "^7.4.23"
+        "symfony/console": "^7.4.24"
     },
     "require-dev": {
         "alexskrypnyk/phpunit-helpers": "^1.2.1",
