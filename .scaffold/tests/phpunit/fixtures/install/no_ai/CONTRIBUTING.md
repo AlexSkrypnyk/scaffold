@@ -1,6 +1,6 @@
 @@ -73,10 +73,6 @@
  
- The project's maintainers follow these steps to keep the project in step with the Scaffold template and to set up its GitHub repository.
+ Only the project's maintainers need the steps in this section.
  
 -### Update from the template
 -

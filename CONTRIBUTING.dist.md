@@ -106,7 +106,7 @@ To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of openi
 
 ## Maintain the project
 
-The project's maintainers follow these steps to keep the project in step with the Scaffold template and to set up its GitHub repository.
+Only the project's maintainers need the steps in this section.
 
 [//]: # (#;< AI)
 ### Update from the template
