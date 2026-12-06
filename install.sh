@@ -750,6 +750,38 @@ remove_composer_lock() {
   sed "${sed_opts[@]}" -e '/^ *"platform": {$/,/^ *},$/d' composer.json
 }
 
+##
+# Remove the release cooldown from 'composer.json'.
+#
+# A library commits no lock file, so every CI run resolves its dependencies
+# and the cooldown would reject a constraint floor younger than 7 days.
+#
+remove_composer_cooldown() {
+  [ -f composer.json ] || return 0
+
+  # The awk program is not bash, so kcov cannot trace its lines.
+  # LCOV_EXCL_START
+  awk '
+    skip {
+      depth += gsub(/[{]/, "{") - gsub(/[}]/, "}")
+      if (depth <= 0) { skip = 0; removed = 1 }
+      next
+    }
+    /^ *"cooldown": [{]$/ { skip = 1; depth = 1; next }
+    {
+      # A removed last key leaves a trailing comma before the closing brace.
+      if (removed && $0 ~ /^ *[}]/) { sub(/,$/, "", held) }
+      removed = 0
+      if (has_held) { print held }
+      held = $0
+      has_held = 1
+    }
+    END { if (has_held) { print held } }
+  ' composer.json >composer.json.tmp
+  # LCOV_EXCL_STOP
+  mv composer.json.tmp composer.json
+}
+
 remove_nodejs() {
   rm -f package.json || true
   rm -f package-lock.json || true
@@ -971,6 +1003,7 @@ process_php_library() {
   remove_php_entrypoint
   remove_php_release
   remove_composer_lock
+  remove_composer_cooldown
   disable_renovate_runtime_updates "composer" "composer.json" "require"
 }
 

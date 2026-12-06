@@ -241,7 +241,7 @@ merging it. The app validates the config there and reports a
 
 Keep every third-party constraint floor at a release outside the cooldown. A
 floor that only a younger release satisfies fails every resolving run, such as
-the `Deps lowest` jobs, a class library's CI and lock file maintenance, until
+the `Deps lowest` jobs and lock file maintenance, until
 the release ages. `composer update` and `composer bump` under the cooldown pick
 such floors on their own, so never raise a floor by hand or bypass the
 cooldown. `composer install` from a lock file is not affected.
@@ -251,6 +251,11 @@ cooldown, so the template adopts its maintainer's packages as they ship.
 `remove_composer_cooldown_exemption()` drops the exemption from a generated
 project, so a floor raised to a fresh `alexskrypnyk/*` release fails that
 project's resolving runs until the release is 7 days old.
+
+Only an application keeps the cooldown. A class library commits no lock file,
+so every CI run resolves its dependencies and the cooldown would fail it on a
+young floor. `remove_composer_cooldown()` drops the whole `cooldown` object
+from a library's `composer.json`.
 
 After a dependency change in the root manifests, regenerate the lock files with
 `composer update --no-install --no-scripts` and
