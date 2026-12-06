@@ -966,7 +966,7 @@ final class InstallTest extends UnitTestCase {
       $this->assertIsArray($composer['require-dev']);
       $this->assertSame($library ? NULL : ['php' => '8.3'], $composer['config']['platform'] ?? NULL);
       $this->assertIsArray($composer['config']['policy']);
-      $this->assertSame(['period' => '7 days'], $composer['config']['policy']['cooldown'] ?? NULL);
+      $this->assertSame($library ? NULL : ['period' => '7 days'], $composer['config']['policy']['cooldown'] ?? NULL);
       $this->assertSame('>=2.11.0', $composer['require-dev']['composer'] ?? NULL);
       // Neighbouring keys survive the line-based removal.
       $this->assertArrayHasKey('discard-changes', $composer['config']);

@@ -536,6 +536,105 @@ COMPOSER
   assert_file_not_exists "${tmpdir}/composer.json"
 }
 
+@test "remove_composer_cooldown drops the cooldown as the last policy key" {
+  local tmpdir="${BATS_TEST_TMPDIR}/cooldown_last"
+  mkdir -p "${tmpdir}"
+  cat >"${tmpdir}/composer.json" <<'COMPOSER'
+{
+    "config": {
+        "policy": {
+            "abandoned": {
+                "audit": "report"
+            },
+            "cooldown": {
+                "period": "7 days",
+                "ignore": {
+                    "alexskrypnyk/*": "Released by the Scaffold maintainer"
+                }
+            }
+        },
+        "sort-packages": true
+    }
+}
+COMPOSER
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_composer_cooldown
+  popd >/dev/null || return 1
+
+  cat >"${tmpdir}/expected.json" <<'COMPOSER'
+{
+    "config": {
+        "policy": {
+            "abandoned": {
+                "audit": "report"
+            }
+        },
+        "sort-packages": true
+    }
+}
+COMPOSER
+
+  run diff "${tmpdir}/expected.json" "${tmpdir}/composer.json"
+  assert_success
+  assert_file_not_exists "${tmpdir}/composer.json.tmp"
+}
+
+@test "remove_composer_cooldown keeps the comma before a following key" {
+  local tmpdir="${BATS_TEST_TMPDIR}/cooldown_middle"
+  mkdir -p "${tmpdir}"
+  cat >"${tmpdir}/composer.json" <<'COMPOSER'
+{
+    "config": {
+        "policy": {
+            "abandoned": {
+                "audit": "report"
+            },
+            "cooldown": {
+                "period": "7 days"
+            },
+            "advisories": {
+                "audit": "fail"
+            }
+        }
+    }
+}
+COMPOSER
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_composer_cooldown
+  popd >/dev/null || return 1
+
+  cat >"${tmpdir}/expected.json" <<'COMPOSER'
+{
+    "config": {
+        "policy": {
+            "abandoned": {
+                "audit": "report"
+            },
+            "advisories": {
+                "audit": "fail"
+            }
+        }
+    }
+}
+COMPOSER
+
+  run diff "${tmpdir}/expected.json" "${tmpdir}/composer.json"
+  assert_success
+}
+
+@test "remove_composer_cooldown is a no-op without a composer.json" {
+  local tmpdir="${BATS_TEST_TMPDIR}/cooldown_remove_no_composer"
+  mkdir -p "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_composer_cooldown
+  popd >/dev/null || return 1
+
+  assert_file_not_exists "${tmpdir}/composer.json"
+}
+
 create_nodejs_project() {
   mkdir -p "${1}/.github/workflows"
   printf '/node_modules\n#;< NODEJS_LIBRARY\n# /package-lock.json\n#;> NODEJS_LIBRARY\n/.logs\n' >"${1}/.gitignore"
