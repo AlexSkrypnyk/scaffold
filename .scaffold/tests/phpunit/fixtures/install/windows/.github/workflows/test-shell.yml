@@ -1,12 +1,12 @@
-@@ -28,6 +28,7 @@
+@@ -27,6 +27,7 @@
+           - ubuntu-latest
            - ubuntu-24.04
-           - macos-latest
            - macos-15
 +          - windows-latest
      runs-on: ${{ matrix.os }}
  
      permissions:
-@@ -35,6 +36,10 @@
+@@ -34,6 +35,10 @@
        pull-requests: write # Post the coverage summary as a PR comment.
  
      steps:
