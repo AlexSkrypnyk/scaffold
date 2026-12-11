@@ -32,7 +32,7 @@
                  "audit": "report"
 -            },
 -            "cooldown": {
--                "period": "7 days"
+-                "period": "3 days"
              }
          },
          "sort-packages": true

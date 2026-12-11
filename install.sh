@@ -754,7 +754,7 @@ remove_composer_lock() {
 # Remove the release cooldown from 'composer.json'.
 #
 # A library commits no lock file, so every CI run resolves its dependencies
-# and the cooldown would reject a constraint floor younger than 7 days.
+# and the cooldown would reject a constraint floor younger than 3 days.
 #
 remove_composer_cooldown() {
   [ -f composer.json ] || return 0

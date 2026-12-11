@@ -58,7 +58,7 @@ In archive mode, Scorecard also looks in the archive for fuzz tests. When you ad
 
 `.npmrc` holds npm settings for the project. On a Node.js project, it sets `ignore-scripts=true`, so npm skips the install scripts of your dependencies. A compromised package then can't run code when you install it.
 
-`min-release-age=7` makes npm skip versions released less than 7 days ago, including the dependencies of your dependencies. It applies whenever npm resolves versions, such as during `npm install` or `npm update`. npm supports the setting from version 11.10.0, and an older npm ignores it. The `npm` entry of `engines` in `package.json` requires at least that version. [Renovate](./ci/renovate.mdx) applies the same 7-day wait to its updates.
+`min-release-age=3` makes npm skip versions released less than 3 days ago, including the dependencies of your dependencies. It applies whenever npm resolves versions, such as during `npm install` or `npm update`. npm supports the setting from version 11.10.0, and an older npm ignores it. The `npm` entry of `engines` in `package.json` requires at least that version. [Renovate](./ci/renovate.mdx) applies the same 3-day wait to its updates.
 
 The setting also skips the `pre` and `post` scripts around `npm run`, such as a `pretest` script before `npm test`. To run one of those scripts, call it by name, such as `npm run pretest`.
 
