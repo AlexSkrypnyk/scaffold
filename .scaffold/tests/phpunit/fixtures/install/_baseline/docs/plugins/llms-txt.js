@@ -21,7 +21,7 @@ const TOP_LEVEL_SECTION = 'Docs';
 const UNLISTED_SECTION = 'Other';
 
 // Requires a capital, a backtick or a parenthesis after the stop, so 'e.g.
-// a value' and '1.2.3' do not end the sentence.
+// a value' and '__VERSION__' do not end the sentence.
 const SENTENCE = /^.*?[.!?](?=\s+[A-Z`(]|$)/s;
 
 const firstSentence = (text) => {

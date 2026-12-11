@@ -26,7 +26,7 @@ describe('firstSentence()', () => {
     ['No stop at all', 'No stop at all'],
     ['  Padded text.  ', 'Padded text.'],
     ['Use e.g. a value. Next.', 'Use e.g. a value.'],
-    ['Version 1.2.3 ships. Next.', 'Version 1.2.3 ships.'],
+    ['Version __VERSION__ ships. Next.', 'Version __VERSION__ ships.'],
     ['Runs first. `code` follows.', 'Runs first.'],
     ['Runs first. (Aside.)', 'Runs first.'],
     ['Lint it. shfmt formats it.', 'Lint it. shfmt formats it.'],
