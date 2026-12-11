@@ -252,6 +252,10 @@ npm run spellcheck # CSpell validation
 
 Documentation deploys automatically on releases via GitHub Actions.
 
+Every build writes `docs/build/llms.txt`, an [llms.txt](https://llmstxt.org/)
+index of the site's pages grouped by the sidebar. The plugin that writes it is
+`docs/plugins/llms-txt.js`, tested in `docs/tests/unit/llms-txt.test.js`.
+
 
 ## Architecture Documentation
 

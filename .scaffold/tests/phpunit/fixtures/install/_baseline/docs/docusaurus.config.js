@@ -58,6 +58,10 @@ const config = {
     mermaid: true,
   },
 
+  // Writes 'llms.txt' at the site root on build. Pass a 'description' option
+  // to summarise the project there instead of the tagline.
+  plugins: ['./plugins/llms-txt.js'],
+
   themes: [
     [
       '@easyops-cn/docusaurus-search-local',

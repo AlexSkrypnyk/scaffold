@@ -1,5 +1,5 @@
-@@ -253,15 +253,6 @@
- Documentation deploys automatically on releases via GitHub Actions.
+@@ -257,15 +257,6 @@
+ `docs/plugins/llms-txt.js`, tested in `docs/tests/unit/llms-txt.test.js`.
  
  
 -## Architecture Documentation
