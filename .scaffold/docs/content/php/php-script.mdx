@@ -64,7 +64,7 @@ To turn the template into your script:
 
 1. In the header comment, replace `PHP CLI script template` with your script's name.
 2. In `main()`, set both numbers in the `if ($argc < 2 || $argc > 2)` check to your argument count plus 1, because `$argc` also counts the script name. For 2 arguments, change both `2` values to `3`.
-3. Replace the `// Add your logic here.` comment and the `verbose()` call after it with your code.
+3. Replace the `// Add the script logic here.` comment and the `verbose()` call after it with your code.
 4. Rewrite the help text in `print_help()` to describe your script.
 5. Delete the `To adopt script template:` block from the header comment.
 6. In `ExampleScriptUnitTest.php` and `ExampleScriptFunctionalTest.php`, update the cases in `dataProviderMain()` to match your script's arguments and output.
