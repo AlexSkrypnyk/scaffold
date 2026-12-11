@@ -55,10 +55,10 @@
       "glob": "^14.0.7"
     },
     "copy-webpack-plugin": {
-      "serialize-javascript": "^7.1.4"
+      "serialize-javascript": "^7.1.5"
     },
     "css-minimizer-webpack-plugin": {
-      "serialize-javascript": "^7.1.4"
+      "serialize-javascript": "^7.1.5"
     },
     "docusaurus-plugin-llms": {
       "minimatch": "^11.0.10",
