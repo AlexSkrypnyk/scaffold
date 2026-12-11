@@ -61,7 +61,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - [Security audit](.github/workflows/audit.yml) with OpenSSF Scorecard, CodeQL and, for PHP, Semgrep
 - **Documentation**
   - [README with badges](README.dist.md), a [contributing guide](CONTRIBUTING.dist.md), a [release guide](RELEASING.dist.md), a [security policy](SECURITY.dist.md) and a [generated logo](logo.svg) with a [dark mode version](logo-dark.svg)
-  - A [documentation site](docs) built with [Docusaurus](https://docusaurus.io/)
+  - A [documentation site](docs) built with [Docusaurus](https://docusaurus.io/), with an [`llms.txt`](https://llmstxt.org/) index of its pages that every build [generates](docs/plugins/llms-txt.js) for AI agents
   - Spell check with [CSpell](https://cspell.org/)
   - An [`AsciinemaPlayer`](docs/src/components/AsciinemaPlayer) docs component, and the [terminal recorder](.scaffold/assets/update-assets.php) that renders Scaffold's `install.sh` walkthrough as an animated SVG
 - **Utility files**

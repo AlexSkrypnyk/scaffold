@@ -30,4 +30,6 @@ $ npm run build
 
 Any static hosting service can serve the `build` directory.
 
+The build also writes `build/llms.txt`, an index of every page for AI agents in the [llms.txt format](https://llmstxt.org/). The plugin in `plugins/llms-txt.js` writes it after the build, so `npm start` serves no `llms.txt`.
+
 Before you commit, run `npm test`. It runs the Jest tests and the CSpell spell check.

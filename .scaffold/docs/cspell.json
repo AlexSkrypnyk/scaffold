@@ -25,6 +25,8 @@
         "cooldown",
         "daemonized",
         "lhotari",
+        "llms",
+        "llmstxt",
         "mksh",
         "owenthereal",
         "ruleset",

@@ -18,15 +18,22 @@ final class UpdateAssetsTest extends TestCase {
     self::requireGenerator();
   }
 
-  public function testAsciinemaPlayerComponentsAreIdentical(): void {
+  #[DataProvider('dataProviderSharedDocsFilesAreIdentical')]
+  public function testSharedDocsFilesAreIdentical(string $path): void {
     $root = dirname(__DIR__, 4);
 
-    $consumer = file_get_contents($root . '/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js');
-    $scaffold = file_get_contents($root . '/.scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js');
+    $consumer = file_get_contents($root . '/docs/' . $path);
+    $scaffold = file_get_contents($root . '/.scaffold/docs/' . $path);
 
     $this->assertNotFalse($consumer);
     $this->assertNotFalse($scaffold);
-    $this->assertSame($consumer, $scaffold, 'AsciinemaPlayer.js must stay byte-identical across the two docs sites.');
+    $this->assertSame($consumer, $scaffold, $path . ' must stay byte-identical across the two docs sites.');
+  }
+
+  public static function dataProviderSharedDocsFilesAreIdentical(): \Iterator {
+    yield 'AsciinemaPlayer component' => ['src/components/AsciinemaPlayer/AsciinemaPlayer.js'];
+    yield 'llms.txt plugin' => ['plugins/llms-txt.js'];
+    yield 'llms.txt plugin test' => ['tests/unit/llms-txt.test.js'];
   }
 
   public function testBuildInitExpectScript(): void {

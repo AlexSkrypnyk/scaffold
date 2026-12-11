@@ -12,6 +12,7 @@ module.exports = {
   collectCoverageFrom: [
     'src/components/**/*.{js,jsx}',
     'scripts/**/*.js',
+    'plugins/**/*.js',
     '!tests/**',
     '!src/**/*.test.{js,jsx}',
     '!src/**/*.spec.{js,jsx}',

@@ -65,6 +65,8 @@ const config = {
     mermaid: true,
   },
 
+  plugins: [['./plugins/llms-txt.js', { description: 'Scaffold is a project template for Shell, PHP, NodeJS and Docker projects. Each project you create from it starts with working example code, tests, linters and CI workflows for the stacks you pick.' }]],
+
   themes: [
     [
       '@easyops-cn/docusaurus-search-local',

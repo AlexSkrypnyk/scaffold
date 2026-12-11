@@ -486,6 +486,16 @@ npm run spellcheck # CSpell validation
 npm run build # Build static site
 ```
 
+### Files shared by both docs sites
+
+`docs/` and `.scaffold/docs/` carry byte-identical copies of the following files, and `testSharedDocsFilesAreIdentical` in `.scaffold/tests/phpunit/src/UpdateAssetsTest.php` fails when the copies differ:
+
+- `src/components/AsciinemaPlayer/AsciinemaPlayer.js`
+- `plugins/llms-txt.js`, the plugin that writes `build/llms.txt` after each build, grouped by the sidebar
+- `tests/unit/llms-txt.test.js`
+
+Edit a shared file in both sites in the same change. Each site configures the plugin in its own `docusaurus.config.js`: getscaffold.dev passes a `description` for the index summary, and a generated project uses its `tagline`.
+
 ### npm overrides
 
 `docs/package.json` and `.scaffold/docs/package.json` carry the same 8 `overrides`. Each one replaces a vulnerable package that its parent, at its latest release, still pins to a range without the fix. Renovate keeps the forced ranges current, so the table lists only the parent's range:
@@ -554,9 +564,7 @@ that varies between runs (a progress meter, a timestamp) breaks this, so keep
 `install.sh`'s interactive output deterministic.
 
 The pure cast helpers are unit-tested in
-`.scaffold/tests/phpunit/src/UpdateAssetsTest.php`, which also guards that the
-`AsciinemaPlayer` component stays byte-identical between `docs/` and
-`.scaffold/docs/`.
+`.scaffold/tests/phpunit/src/UpdateAssetsTest.php`.
 
 ## Logo and social card
 
