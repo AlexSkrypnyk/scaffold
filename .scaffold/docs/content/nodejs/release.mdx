@@ -6,11 +6,13 @@ cspell: ignore intoto openpgp gpgv
 
 # Release
 
-The `Release Node.js` workflow publishes your package to npm and finishes the GitHub release, starting from a version tag you create on your machine. This page is for maintainers of a Node.js project created from Scaffold. It covers the one-time npm setup, releasing a version, what the workflow does and how anyone can verify a downloaded script.
+The `Release Node.js` workflow publishes your package to npm and finishes the GitHub release, starting from a version tag you create on your machine. This page is for maintainers of a Node.js project created from Scaffold. It covers the one-time setup, releasing a version, what the workflow does and how anyone can verify a downloaded script.
 
 Release only by pushing a version tag. Never click **Publish release** on the draft release: a published release makes the workflow stop, so the release never gets its assets.
 
 ## Before you begin
+
+Set up [release signing](../ci/release.mdx#set-up-signing) before your first release, because the workflow stops without it.
 
 The workflow publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), so your repository stores no npm token. npm trusts the workflow from settings on the package's page, so the package has to exist on npm first.
 
@@ -24,12 +26,13 @@ To set up npm publishing:
    ```
 
 3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter your repository's owner and name, and `release-nodejs.yml` as the workflow filename.
+4. Under **Allowed actions**, allow direct publishing with `npm publish`. A new trusted publisher allows only `npm stage publish` by default.
 
 To release on GitHub only, set `"private": true` in `package.json`. The workflow then skips npm and still finishes the GitHub release.
 
 ## Release a version
 
-With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft's version is Release Drafter's guess, and the tag you push replaces it. Without a draft, the workflow creates a release with generated notes.
+With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft's version is Release Drafter's guess, and the tag you push replaces it.
 
 To release a version:
 
@@ -40,7 +43,7 @@ To release a version:
    npm version 1.2.3
    ```
 
-   `npm version` sets the version in `package.json`, commits the change as `Released 1.2.3.` and tags the commit `1.2.3`. The project's `.npmrc` makes the tag the bare version, with no `v`.
+   `npm version` sets the version in `package.json`, commits the change as `Released 1.2.3.` and tags the commit `1.2.3`. The project's `.npmrc` sets that commit message and drops the `v` from the tag.
 
 3. Push the commit and the tag:
 
@@ -49,9 +52,9 @@ To release a version:
    ```
 
 4. On the **Actions** tab, open the `Release Node.js` run for the tag. Confirm that it passes.
-5. Confirm that the release is published with `nodejs-script`, `REPO-nodejs-TAG.sha256` and `REPO-nodejs-TAG.intoto.jsonl`. Confirm that npm lists the version.
+5. Confirm that the release is published with `nodejs-script` and its `.sha256`, `.sha256.asc` and `.intoto.jsonl` files. Confirm that npm lists the version.
 
-A version with a suffix, such as `1.2.3-rc.1`, goes to npm under the `next` dist-tag and becomes a GitHub pre-release.
+A version with a suffix, such as `1.2.3-rc.1`, goes to npm under the `next` dist-tag and becomes a GitHub pre-release. A version lower than npm's `latest` goes under the `maintenance` dist-tag, so `latest` keeps the highest version.
 
 ## What the workflow does
 
@@ -69,11 +72,13 @@ On a private repository, the job skips the attestation and the bundle, because G
 
 The `Publish Node.js release` job has write access to the repository contents and runs in the `release` environment. It runs these steps:
 
-1. Checks that the tag still points to the commit the assets were built from. Then it signs `REPO-nodejs-TAG.sha256` as `REPO-nodejs-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
-2. Publishes the package to npm with provenance. It skips npm when the version is already there, so a rerun doesn't fail.
-3. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
-4. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a release with generated notes.
-5. Attaches `nodejs-script`, the checksum file, the attestation bundle and any signature, then publishes the release.
+1. Checks that the tag still points to the commit the assets were built from.
+2. Signs `REPO-nodejs-TAG.sha256` as `REPO-nodejs-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
+3. Publishes the package to npm, with provenance on a public repository. It skips npm when the version is already there, so a rerun doesn't fail.
+4. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
+5. On a project that also has `release-php.yml`, waits for the `Release PHP` run of the same tag, which attaches its assets to the draft first. The job stops when that run fails.
+6. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a release with generated notes.
+7. Attaches `nodejs-script`, the checksum file, the attestation bundle and the signature, then publishes the release.
 
 A release becomes the latest GitHub release only when no published release has a higher version. Push 1 version tag at a time. GitHub starts no workflow for a push that holds more than 3 tags. Release runs for different tags publish 1 at a time. When 2 or more runs wait behind a running release, GitHub cancels every waiting run except the newest, so re-run each canceled release from the **Actions** tab.
 

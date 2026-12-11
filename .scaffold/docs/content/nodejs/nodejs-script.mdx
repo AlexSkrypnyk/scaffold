@@ -27,14 +27,14 @@ To adapt the script:
 
 1. In the header comment, replace `NodeJS CLI script template` with your script's name.
 2. Optional: Rename the file:
-   1. Rename `nodejs-script` to your filename.
-   2. Replace `nodejs-script` with the new filename in the header comment and in these files:
-      - `package.json`, including its `prettier.overrides` entry
-      - `README.md`
-      - `eslint.config.js`
-      - `.c8rc.json`
-      - `tests/nodejs/_helper.js`
-      - `.github/workflows/release-nodejs.yml`
+   1. To list every file that names the script, run the following command in your project root:
+
+      ```bash
+      grep -rl --exclude-dir=node_modules --exclude-dir=.git nodejs-script .
+      ```
+
+   2. In each of those files, replace `nodejs-script` with your filename, including the `prettier.overrides` entry in `package.json`.
+   3. Rename `nodejs-script` to your filename.
 3. In the `if (argc < 2 || argc > 2) {` line in `main()`, change both `2` values to your argument count plus 1. For a script that takes 2 arguments, use `3`.
 4. Update the text in `printHelp()` with your script's usage.
 5. In `main()`, replace the `// Add the script logic here.` comment and the `verbose()` line after it with your script's logic.

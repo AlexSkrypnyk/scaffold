@@ -1,13 +1,20 @@
 ---
 title: Shell
-sidebar_position: 4
+sidebar_label: Overview
+sidebar_position: 0
 ---
 
 # Shell
 
-Shell support adds `shell-command.sh`, a single-file Bash script template, to your project. The pages in this section are for developers who work on that script in a project generated from Scaffold.
+Shell support adds `shell-command.sh`, a single-file Bash script template, to your project. The pages in this section are for developers who work on that script in a project generated from Scaffold. Read this page to see what Shell support sets up and to find the page for each tool.
 
 Shell support is on by default. To leave it out, run `install.sh` with `--no-shell` or answer `n` to its **Use Shell** prompt.
+
+## 1 way to use Shell
+
+Shell support sets up 1 form: a single Bash script that runs from your repository, with BATS tests and ShellCheck linting. `install.sh` renames `shell-command.sh` to your project name with a `.sh` extension. To pick another name, pass it without the extension, such as `--shell-command-name=deploy` for `deploy.sh`, or answer the **Shell command name** prompt. Scaffold ships no release workflow for the script.
+
+## Pages in this section
 
 Pick the page for your task:
 

@@ -9,7 +9,7 @@ Scaffold adds `.editorconfig`, `.gitignore` and `.gitattributes` to every genera
 
 ## `.editorconfig`
 
-`.editorconfig` sets the indentation and formatting rules for each file type. Editors that support the [EditorConfig](https://editorconfig.org/) standard apply those rules, so every supporting editor applies the same indentation and whitespace settings.
+`.editorconfig` sets the indentation and formatting rules for each file type. Every editor that supports the [EditorConfig](https://editorconfig.org/) standard applies those rules.
 
 The template's [`.editorconfig`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.editorconfig) sets the following defaults for every file:
 
@@ -33,7 +33,7 @@ In the generated project, Git ignores the following paths:
 - On a Node.js library, `/package-lock.json`
 - When you select AI agents, `/.claude/settings.local.json` and `/.claude/skills/update-consumer-scaffold/`, both described in [AI integration](./ai-integration.mdx)
 
-A CLI command app, a PHP script and a Node.js app commit their lock files, so CI and every developer install the same dependency versions. A PHP class library leaves `composer.lock` out, and a Node.js library leaves `package-lock.json` out, because the projects that install a library resolve its versions.
+A PHP command app, a PHP script and a Node.js app commit their lock files, so CI and every developer install the same dependency versions. A PHP class library leaves `composer.lock` out, and a Node.js library leaves `package-lock.json` out, because the projects that install a library resolve its versions.
 
 When you select AI agents, the file also holds `!/.claude/`. That line lets you commit `.claude/settings.json` even when a global `.gitignore` ignores `.claude`.
 
@@ -58,7 +58,7 @@ In archive mode, Scorecard also looks in the archive for fuzz tests. When you ad
 
 `.npmrc` holds npm settings for the project. On a Node.js project, it sets `ignore-scripts=true`, so npm skips the install scripts of your dependencies. A compromised package then can't run code when you install it.
 
-`min-release-age=7` makes npm skip versions released less than 7 days ago, including the dependencies of your dependencies. It applies whenever npm resolves versions, such as during `npm install` or `npm update`. npm supports the setting from version 11.10.0, so `engines` in `package.json` requires `"npm": ">=11.10.0"`. An older npm ignores the setting. [Renovate](./ci/renovate.mdx) applies the same 7-day wait to its updates.
+`min-release-age=7` makes npm skip versions released less than 7 days ago, including the dependencies of your dependencies. It applies whenever npm resolves versions, such as during `npm install` or `npm update`. npm supports the setting from version 11.10.0, and an older npm ignores it. The `npm` entry of `engines` in `package.json` requires at least that version. [Renovate](./ci/renovate.mdx) applies the same 7-day wait to its updates.
 
 The setting also skips the `pre` and `post` scripts around `npm run`, such as a `pretest` script before `npm test`. To run one of those scripts, call it by name, such as `npm run pretest`.
 

@@ -30,7 +30,7 @@ To check the script and the `.bash` and `.bats` files in `tests/bats`:
 
    shfmt prints a diff of the formatting changes it would make.
 
-The [Test shell workflow](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-shell.yml) runs both tools in CI, with the same shfmt options.
+The [Test shell workflow](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-shell.yml) runs both tools in CI on `ubuntu-latest`, with the same shfmt options. It checks every shell script in the project. In a project with Docker support, add `entrypoint.sh` to the commands on this page.
 
 ## Fix the formatting
 

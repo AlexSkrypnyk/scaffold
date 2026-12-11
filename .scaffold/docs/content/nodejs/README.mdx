@@ -1,15 +1,35 @@
 ---
 title: NodeJS
-sidebar_position: 4
+sidebar_label: Overview
+sidebar_position: 0
 ---
 
 # NodeJS
 
-NodeJS support adds `nodejs-script`, a single-file command-line interface (CLI) script, to your project. The pages in this section are for developers who work on that script in a project generated from Scaffold.
+NodeJS support adds `nodejs-script`, a single-file command-line interface (CLI) script, to your project. The pages in this section are for developers who work on that script in a project generated from Scaffold. Read this page to pick how your project is set up and to find the page for each tool.
 
 NodeJS support is on by default. To leave it out, run `install.sh` with `--no-nodejs` or answer `n` to its **Use NodeJS** prompt.
 
-To build a package that other projects install, run `install.sh` with `--nodejs-library` or answer `y` to the **Is it a library** prompt that follows **Use NodeJS**. The script and its tests stay the same. A library commits no `package-lock.json`, so CI installs the latest versions your ranges allow, and Renovate leaves your `dependencies` ranges alone.
+## 2 ways to use NodeJS
+
+A NodeJS project is an app or a library. Both ship the same `nodejs-script`, tests and release workflow. They differ in how they pin dependencies. Pick the way that matches how people use your code:
+
+| Way | Pick it for | `package-lock.json` |
+|-----|-------------|---------------------|
+| App | A tool that people run | Committed |
+| Library | A package that other projects install as a dependency | Not committed |
+
+### App
+
+An app commits `package-lock.json`, so `npm ci` installs the same versions in CI and on every machine. `install.sh` sets up an app by default.
+
+### Library
+
+A library commits no `package-lock.json`, so CI resolves your ranges afresh with `npm install` on every run, as a project that installs your package does. Renovate leaves your `dependencies` ranges alone, because they're your package's public contract.
+
+To set up a library, run `install.sh` with `--nodejs-library`. At the prompts, answer `y` to **Use NodeJS**, then `y` to **Is it a library**.
+
+## Pages in this section
 
 Pick the page for your task:
 

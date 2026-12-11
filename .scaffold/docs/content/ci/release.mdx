@@ -91,7 +91,7 @@ To create the key and store it:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Store these secrets in the repository's `release` environment:
+4. Under **Settings > Environments**, create a `release` environment and store these secrets in it:
 
    | Secret | Value |
    |---|---|
@@ -107,6 +107,6 @@ Replace `SIGNING_ADDRESS` with the signing address and `KEY_FINGERPRINT` with th
 
 ## Draft release notes
 
-The `Draft release notes` workflow runs the [`release-drafter/release-drafter`](https://github.com/release-drafter/release-drafter) action, and its token has write access to contents and pull requests. See [Release Drafter](release-drafter.mdx).
+The `Draft release notes` workflow runs the [`release-drafter/release-drafter`](https://github.com/release-drafter/release-drafter) action. Its token has write access to contents and read access to pull requests. See [Release Drafter](release-drafter.mdx).
 
 [//]: # (#;> RELEASEDRAFTER)

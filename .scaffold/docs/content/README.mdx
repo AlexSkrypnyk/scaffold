@@ -39,7 +39,7 @@ To create a project:
 4. Commit the files to a new git repository.
 5. Push the repository to GitHub.
 
-To have `install.sh` do steps 4 and 5, answer `y` to its last prompt, **Create a GitHub repository**. That prompt needs GitHub CLI and a token; [GitHub repository setup](./github.mdx) covers both.
+To have `install.sh` do steps 4 and 5, answer `y` to its **Create a GitHub repository** prompt. That prompt needs GitHub CLI and a token; [GitHub repository setup](./github.mdx) covers both.
 
 ## Run without prompts
 
@@ -115,7 +115,7 @@ Confirm that `gpg --verify` reports a good signature from `alex+scaffold@drevops
 
 To verify a specific release, download its files from `https://github.com/AlexSkrypnyk/scaffold/releases/download/1.5.0/` in place of the latest ones, with your version in place of `1.5.0`.
 
-The attestation trusts the `AlexSkrypnyk/scaffold` repository: anyone who controls the repository can rebuild it. The signature is also tied to the maintainer's address. keys.openpgp.org publishes an address on a key only after it's confirmed from that mailbox. The release workflow stops unless its signing key is the key confirmed for `alex+scaffold@drevops.com`. Record the fingerprint on your first download and compare it on every later one.
+The attestation trusts the `AlexSkrypnyk/scaffold` repository: anyone who controls the repository can rebuild it. The signature is also tied to the maintainer's address. keys.openpgp.org publishes an address on a key only after it's confirmed from that mailbox. The release workflow stops unless its signing key is the key confirmed for `alex+scaffold@drevops.com`. Both checks cover only the `install.sh` you downloaded, which then runs the unchecked `install.sh` from the release's source archive. Record the fingerprint on your first download and compare it on every later one.
 
 ## Try unreleased changes
 

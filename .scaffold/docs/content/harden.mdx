@@ -70,7 +70,7 @@ A project created from Scaffold already holds the evidence for the following cri
 | `vulnerability_report_process`, `vulnerability_report_private` | `SECURITY.md` |
 | `build`, `build_common_tools`, `build_floss_tools`, `test`, `test_invocation`, `warnings`, `warnings_strict` | The commands for each stack in `CONTRIBUTING.md` |
 | `test_continuous_integration` | The `test-*.yml` workflows in `.github/workflows` |
-| `static_analysis`, `static_analysis_common_vulnerabilities`, `static_analysis_often` | `.github/workflows/audit.yml`, whose CodeQL and Semgrep scans run on every pull request and push to `main` |
+| `static_analysis`, `static_analysis_common_vulnerabilities`, `static_analysis_often` | `.github/workflows/audit.yml`, which scans pull requests and pushes to `main` with CodeQL, and with Semgrep on a PHP project |
 | `delivery_mitm`, `delivery_unsigned` | The GitHub release assets, which GitHub serves over HTTPS |
 
 When you replace one of these files, such as `LICENSE`, update the answers that link it.

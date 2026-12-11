@@ -1,26 +1,52 @@
 ---
 title: PHP
-sidebar_position: 3
+sidebar_label: Overview
+sidebar_position: 0
 ---
 
 # PHP
 
-PHP is on by default in `install.sh`, which sets up your project as a Composer package with PHP linting and tests. Start here to pick a PHP mode and find its tooling.
+PHP support sets up your project as a Composer package with linting, tests and CI. This page is for developers starting a PHP project from Scaffold. Read it to pick a PHP mode and to find the page for each tool.
 
-`install.sh` keeps 1 of 3 PHP modes and deletes the files of the other 2. Pick the mode that matches what you build:
+PHP support is on by default. To leave it out, pass `--no-php` to `install.sh` or answer `n` to its **Use PHP** prompt.
 
-| Mode | What you build | `install.sh` options |
-|------|----------------|-------------------|
-| [PHP CLI command](./php-command.mdx) | A Symfony Console app with several commands | Selected by default. `--php-command` also selects it. |
-| [PHP CLI script](./php-script.mdx) | A self-contained single-file script | `--php-script`, which also turns off the command app |
-| [PHP library](./php-library.mdx) | Classes that other projects install with Composer, with no executable | `--no-php-command --no-php-script` |
+## 3 ways to use PHP
 
-Every mode uses the same tooling:
+A PHP project takes 1 of 3 forms, called modes. `install.sh` keeps the files of the mode you pick and deletes the files of the other 2. Pick the mode that matches how people use your code:
+
+| Mode | Pick it for |
+|------|-------------|
+| [CLI script](#cli-script) | A small tool that does 1 task and needs no Composer packages |
+| [CLI command](#cli-command) | A tool with several commands, shared logic or Composer dependencies |
+| [Library](#library) | Code that other projects install and call, with no command to run |
+
+### CLI script
+
+A CLI script is 1 self-contained file that runs on PHP alone. Users download it and run it anywhere PHP is installed. The release workflow attaches the script file to each GitHub release.
+
+To select the script, pass `--php-script` to `install.sh`. At the prompts, answer `n` to **Use CLI command app** and `y` to **Use simple script**. See [CLI script](./php-script.mdx).
+
+### CLI command
+
+A CLI command is a console app built on Symfony Console, with 1 class per command. It ships as a Composer package, a PHAR or both:
+
+- Other projects require the Composer package and run the app from `vendor/bin`.
+- A PHAR is 1 executable file that holds the app and its dependencies. The release workflow attaches it to each GitHub release.
+
+`install.sh` selects the command app by default, and `--php-command` also selects it. It builds a PHAR by default too. To build no PHAR, pass `--no-phar` or answer `n` to **Build PHAR**. See [CLI command](./php-command.mdx).
+
+### Library
+
+A library is a Composer package of classes with no executable, such as a Behat context or a PHPUnit extension. Other projects require it and call its classes from their code. A library commits no `composer.lock`, because the projects that install it resolve its dependencies. A library has no release workflow, so its GitHub releases carry no file.
+
+To select the library, pass `--no-php-command --no-php-script` to `install.sh`. At the prompts, answer `n` to both **Use CLI command app** and **Use simple script**. See [Library](./php-library.mdx).
+
+## Tools for every mode
+
+Every mode uses the same tools:
 
 - [Composer](./composer.mdx): the dependencies and scripts in `composer.json`
 - [Linting](./linting.mdx): PHP_CodeSniffer, PHPStan and Rector
 - [Testing](./testing.mdx): PHPUnit and code coverage
 
-A command app or a single-file script also ships its file with each GitHub release. See [Release](./release.mdx).
-
-To leave PHP out, pass `--no-php` to `install.sh`.
+[Release](./release.mdx) covers the workflow that attaches the script or the PHAR to each GitHub release.

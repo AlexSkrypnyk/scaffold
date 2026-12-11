@@ -1,6 +1,6 @@
 ---
 title: PHP library
-sidebar_position: 4
+sidebar_position: 3
 ---
 
 # Library
@@ -27,7 +27,7 @@ Replace the namespace, name and author with your own. In interactive mode, answe
 - PHPUnit, configured to report coverage of `src`
 - The `Test PHP` GitHub Actions workflow
 
-`install.sh` leaves out both entry points, `box.json`, the PHAR build and the `Release PHP` workflow. A library has no PHAR or script for that workflow to attach.
+`install.sh` leaves out both entry points, `box.json`, the PHAR build and the `Release PHP` workflow. A library has no PHAR or script for that workflow to attach. It also commits no [`composer.lock`](./composer.mdx#lock-file).
 
 When Renovate is on, which is the default, `install.sh` adds a rule to `renovate.json` so that Renovate skips the `require` section of `composer.json`. Those constraints are your package's public contract, so change them by hand.
 

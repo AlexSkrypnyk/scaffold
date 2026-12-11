@@ -47,7 +47,7 @@ The following table describes each setting:
 | `tag-template` | Sets the Git tag that publishing the release creates. | A next version of `2.5.0` creates the tag `2.5.0`. |
 | `change-template` | Formats each merged pull request from its title (`$TITLE`), its author's username (`$AUTHOR`) and its number (`$NUMBER`). | Pull request 42, titled `Fix bug` and opened by `Alice`, appears as `- Fix bug @Alice (#42)`. |
 | `change-title-escapes` | Escapes `\`, `<`, `*`, `_` and `&` in `$TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
-| `categories` | Sets the version part to bump through 1 `version-resolver` category. A `when` condition maps pull request labels to a version part. The category has none, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
+| `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
 To stop titles from creating mentions, add `@` to the `change-title-escapes` string. Add `#` to stop issue links, and a backtick to stop code formatting. The author mention comes from `@$AUTHOR` in `change-template`, so it stays.
