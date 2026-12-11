@@ -42,7 +42,7 @@ When `gh` or the token is missing, `install.sh` prints what's missing and the co
 
 ## Configure the repository during an install
 
-The last prompt of an interactive install depends on the directory:
+The GitHub prompt of an interactive install depends on the directory:
 
 - In a directory with a `.git` directory, such as a clone of a repository made with **Use this template**, the prompt is **Configure GitHub repository settings**.
 - In a directory without one, such as a run piped from `curl`, the prompt is **Create a GitHub repository**. When git or your git email is missing, the install prints why and asks **Configure GitHub repository settings** instead.
@@ -115,7 +115,7 @@ curl -fsSL https://getscaffold.dev/install.sh | \
   bash -s -- github --github-owner=acme --github-repo=acme-app --no-github-ruleset
 ```
 
-The command ends with `GitHub repository settings complete.` Each section prints 1 line with what it changed.
+The command ends with `GitHub repository settings complete.` Each section prints what it changed.
 
 ## How the owner and repository are found
 
@@ -187,7 +187,7 @@ Names match without regard to case, as they do on GitHub. `install.sh` deletes e
 
 A 403 skips only its setting. On a private repository, `install.sh` skips secret scanning and private vulnerability reporting. GitHub offers private vulnerability reporting only on public repositories, and secret scanning on a private repository needs GitHub Secret Protection.
 
-Release workflows run on every tag push, so the `tags` ruleset matches every tag. `install.sh` manages it like the default branch ruleset: it finds the ruleset by name and keeps the rules and bypass actors it doesn't manage.
+A tag push starts the release workflows, so the `tags` ruleset matches every tag. `install.sh` manages it like the default branch ruleset: it finds the ruleset by name and keeps the rules and bypass actors it doesn't manage.
 
 To skip the security settings, pass `--no-github-security`.
 
