@@ -1,5 +1,5 @@
-@@ -257,15 +257,6 @@
- `docs/plugins/llms-txt.js`, tested in `docs/tests/unit/llms-txt.test.js`.
+@@ -258,15 +258,6 @@
+ `path` and `routeBasePath`.
  
  
 -## Architecture Documentation
