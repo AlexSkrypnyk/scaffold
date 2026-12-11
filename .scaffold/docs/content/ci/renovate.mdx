@@ -24,7 +24,7 @@ The following table lists the top-level settings in `renovate.json`:
 | `minimumReleaseAge` | `7 days` | Renovate offers a version 7 days after its release, so a broken or compromised release can be withdrawn before it reaches your project. |
 | `minimumReleaseAgePackageManagerSync` | `true` | Renovate reads `min-release-age` from the `.npmrc` next to a `package-lock.json`, and npm skips versions younger than 7 days among the dependencies of your dependencies. Where no `.npmrc` sets it, Renovate passes `minimumReleaseAge` to npm as `--before` instead. Renovate leaves out `--before` for a security update, and retries a regular update without it when npm can't resolve the lock file. |
 | `internalChecksFilter` | `strict` | Renovate opens no pull request for a version younger than `minimumReleaseAge`. If an older version has passed the wait, Renovate offers that version. |
-| `lockFileMaintenance` | `enabled`, `automerge` | Every Monday before 4 AM, Renovate regenerates every `composer.lock` and `package-lock.json` in the repository and merges the pull request after all its checks pass. A class library has no lock file, so nothing changes there. |
+| `lockFileMaintenance` | `enabled`, `automerge` | Every Monday before 4 AM, Renovate regenerates every `composer.lock` and `package-lock.json` in the repository and merges the pull request after all its checks pass. A library commits no lock file for its own stack, so that stack gets no lock file maintenance. |
 
 Lock file maintenance has no release dates for Renovate to check, so each package manager applies the 7-day wait itself. For the root `package-lock.json`, npm gets it from `min-release-age=7` in [`.npmrc`](../dotfiles.mdx#npmrc). For any other `package-lock.json`, such as the documentation site's, Renovate passes it to npm as `--before`. Composer gets it from the `cooldown` policy in `composer.json`, described in [Composer](../php/composer.mdx#dependency-policy-composer-211). A rule in `packageRules` sets `minimumReleaseAge` to `null` for Composer lock file maintenance, so Renovate doesn't hold that pull request back.
 
@@ -84,6 +84,7 @@ A Node.js library gets the same rule for the `dependencies` of the root `package
 | Node.js only | Removes the `php` rule, the Composer runtime and lock file maintenance rules, and `"composer"` from the rule that blocks major updates |
 | Neither PHP nor Node.js | Removes the language rules, the runtime rules, the Composer lock file maintenance rule and the rule that blocks major updates |
 | PHP class library | Adds the [class library rule](#class-library-rule) |
+| Node.js library | Adds the [class library rule](#class-library-rule) for the root `package.json` |
 
 To leave Renovate out of a new project, answer no to the `install.sh` prompt **Use Renovate** or pass `--no-renovate`. `install.sh` then deletes `renovate.json` and the `update-dependencies.yml` workflow.
 

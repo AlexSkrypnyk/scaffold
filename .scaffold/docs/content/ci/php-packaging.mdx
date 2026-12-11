@@ -22,7 +22,7 @@ The following table lists the workflows that build the PHAR:
 
 | Workflow and job | When it runs | What it does |
 |---|---|---|
-| `Test PHP`, `Build PHAR` job | Every `Test PHP` run, including on pull requests | Builds the PHAR, then runs it with `--version` and with no arguments. A PHAR that fails to build or run fails the job. |
+| `Test PHP`, `Build PHAR` job | Every `Test PHP` run, including on pull requests | Builds the PHAR, then runs it with `--version` and with `list`. A PHAR that fails to build or run fails the job. |
 | `Release PHP` | A version tag push | Builds and runs the PHAR with the same checks, then attaches it to the GitHub release for the tag. |
 
 To release the PHAR, see [PHP release](../php/release.mdx). The Scaffold repository's [Releases](https://github.com/AlexSkrypnyk/scaffold/releases) page shows a released PHAR under **Assets**.
