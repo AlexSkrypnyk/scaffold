@@ -72,21 +72,22 @@ To accept a word CSpell doesn't know, add it to the `words` list in `docs/cspell
 
 ## Serve an index for AI agents
 
-Every build writes `build/llms.txt`, an index of the site's pages in the [llms.txt format](https://llmstxt.org/). An AI agent reads the index to find every page without crawling the site. The [`llms-txt` plugin](https://github.com/AlexSkrypnyk/scaffold/blob/main/docs/plugins/llms-txt.js), `docs/plugins/llms-txt.js`, writes the file after the build, so `npm start` serves no `llms.txt`.
+The [`docusaurus-plugin-llms`](https://github.com/rachfop/docusaurus-plugin-llms) plugin writes 2 files in the [llms.txt format](https://llmstxt.org/) to the root of the site on every build. An AI agent reads them to find and read your pages without crawling the site:
 
-Each page appears as a link followed by the first sentence of its description. Docusaurus takes the description from the page's `description` front matter, or from its first paragraph. The index groups the pages by the sidebar:
+- `llms.txt` lists every page in `docs/content/` as a link, followed by the start of the page's description.
+- `llms-full.txt` holds the text of every page in 1 file.
 
-- `Docs` lists the pages at the top level of the sidebar.
-- Each sidebar category gets a section named after its label. The category's index page comes first, then every page in the category and its subcategories.
-- `Other` lists the pages missing from the sidebar. Pages marked `unlisted` stay out of the index.
+The plugin writes both files after the build, so `npm start` serves neither.
 
-The summary under the index's title is the site's `tagline`. To summarize your project there in place of the tagline, pass a `description` option to the plugin in `docs/docusaurus.config.js`:
+The summary under each file's title is the site's `tagline`. To summarize your project there in place of the tagline, add a `description` option to the plugin's options in `docs/docusaurus.config.js`:
 
 ```js
-plugins: [['./plugins/llms-txt.js', { description: 'Yourproject converts CSV files to JSON.' }]],
+description: 'Yourproject converts CSV files to JSON.',
 ```
 
-To check the index, run `npm run build`, then open `build/llms.txt`. The build fails when the site has no page to list. The Scaffold documentation you're reading serves its own index at [`/llms.txt`](pathname:///llms.txt).
+The plugin's `docsDir` option repeats the docs preset's `path` and `routeBasePath`. When you change either setting in the preset, change `docsDir` to match. Otherwise the links in `llms.txt` point to pages that don't exist. For the plugin's other options, such as page order and a Markdown copy of each page, see its [configuration reference](https://rachfop.github.io/docusaurus-plugin-llms/docs/configuration).
+
+To check the files, run `npm run build`, then open `build/llms.txt` and `build/llms-full.txt`. The Scaffold documentation you're reading serves its own at [`/llms.txt`](pathname:///llms.txt) and [`/llms-full.txt`](pathname:///llms-full.txt).
 
 ## Preview pull requests on Netlify
 

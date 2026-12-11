@@ -371,9 +371,10 @@ npm run spellcheck # CSpell validation
 
 Documentation deploys automatically on releases via GitHub Actions.
 
-Every build writes `docs/build/llms.txt`, an [llms.txt](https://llmstxt.org/)
-index of the site's pages grouped by the sidebar. The plugin that writes it is
-`docs/plugins/llms-txt.js`, tested in `docs/tests/unit/llms-txt.test.js`.
+Every build writes `docs/build/llms.txt` and `docs/build/llms-full.txt` in the
+[llms.txt](https://llmstxt.org/) format, through `docusaurus-plugin-llms`. Its
+`docsDir` option in `docs/docusaurus.config.js` must match the docs preset's
+`path` and `routeBasePath`.
 
 [//]: # (#;< AI_ARCH_DOCS)
 

@@ -23,6 +23,7 @@
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
     "@mdx-js/react": "^3.1.1",
     "clsx": "^2.1.1",
+    "docusaurus-plugin-llms": "^0.6.2",
     "prism-react-renderer": "^2.4.1",
     "raw-loader": "^4.0.2",
     "react": "^19.3.1",
@@ -55,6 +56,10 @@
     },
     "css-minimizer-webpack-plugin": {
       "serialize-javascript": "^7.1.4"
+    },
+    "docusaurus-plugin-llms": {
+      "minimatch": "^11.0.10",
+      "yaml": "^2.9.1"
     },
     "jest-config": {
       "glob": "^14.0.7"

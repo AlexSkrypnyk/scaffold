@@ -37,7 +37,7 @@ Each entry is a rule in 1 of 2 forms:
 
 ## `llms.txt`
 
-The [documentation site](./documentation.mdx#serve-an-index-for-ai-agents) writes `llms.txt` at its root on every build. The file lists every page of the site with a 1-sentence summary, so an agent pointed at `/llms.txt` finds your documentation without crawling it. The file comes with the documentation site, so `--no-ai` keeps it. The Scaffold documentation serves its own index at [`/llms.txt`](pathname:///llms.txt).
+The [documentation site](./documentation.mdx#serve-an-index-for-ai-agents) writes `llms.txt` and `llms-full.txt` at its root on every build. `llms.txt` links every page of the site with a short summary, and `llms-full.txt` holds the text of every page. An agent pointed at `/llms.txt` finds your documentation without crawling it. Both files come with the documentation site, so `--no-ai` keeps them. The Scaffold documentation serves its own index at [`/llms.txt`](pathname:///llms.txt).
 
 ## Architecture documentation
 
