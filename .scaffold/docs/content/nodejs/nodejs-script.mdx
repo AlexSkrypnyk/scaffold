@@ -27,7 +27,12 @@ To adapt the script:
 
 1. In the header comment, replace `NodeJS CLI script template` with your script's name.
 2. Optional: Rename the file:
-   1. To list every file that names the script, run `git grep -l nodejs-script`.
+   1. To list every file that names the script, run the following command in your project root:
+
+      ```bash
+      grep -rl --exclude-dir=node_modules --exclude-dir=.git nodejs-script .
+      ```
+
    2. In each of those files, replace `nodejs-script` with your filename, including the `prettier.overrides` entry in `package.json`.
    3. Rename `nodejs-script` to your filename.
 3. In the `if (argc < 2 || argc > 2) {` line in `main()`, change both `2` values to your argument count plus 1. For a script that takes 2 arguments, use `3`.
