@@ -780,7 +780,7 @@ final class InstallTest extends UnitTestCase {
 
     $config = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'renovate.json'), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertIsArray($config);
-    $this->assertSame('7 days', $config['minimumReleaseAge'] ?? NULL);
+    $this->assertSame('3 days', $config['minimumReleaseAge'] ?? NULL);
     $this->assertSame('strict', $config['internalChecksFilter'] ?? NULL);
     $this->assertIsArray($config['packageRules']);
 
@@ -845,7 +845,7 @@ final class InstallTest extends UnitTestCase {
     $this->assertSame(['enabled' => TRUE, 'automerge' => TRUE], $config['lockFileMaintenance'] ?? NULL);
     $this->assertSame(['enabled' => TRUE], $config['dependencyDashboard'] ?? NULL);
     $this->assertTrue($config['minimumReleaseAgePackageManagerSync'] ?? NULL);
-    $this->assertSame('7 days', $config['minimumReleaseAge'] ?? NULL);
+    $this->assertSame('3 days', $config['minimumReleaseAge'] ?? NULL);
     $this->assertIsArray($config['packageRules']);
 
     $is_lock_rule = fn(mixed $rule): bool => is_array($rule) && ($rule['matchUpdateTypes'] ?? NULL) === ['lockFileMaintenance'];
@@ -859,7 +859,7 @@ final class InstallTest extends UnitTestCase {
       return;
     }
 
-    $this->assertContains('min-release-age=7', file(self::$sut . DIRECTORY_SEPARATOR . '.npmrc', FILE_IGNORE_NEW_LINES) ?: []);
+    $this->assertContains('min-release-age=3', file(self::$sut . DIRECTORY_SEPARATOR . '.npmrc', FILE_IGNORE_NEW_LINES) ?: []);
   }
 
   public static function dataProviderInstallRenovateLockFileMaintenance(): \Iterator {
@@ -966,7 +966,7 @@ final class InstallTest extends UnitTestCase {
       $this->assertIsArray($composer['require-dev']);
       $this->assertSame($library ? NULL : ['php' => '8.3'], $composer['config']['platform'] ?? NULL);
       $this->assertIsArray($composer['config']['policy']);
-      $this->assertSame($library ? NULL : ['period' => '7 days'], $composer['config']['policy']['cooldown'] ?? NULL);
+      $this->assertSame($library ? NULL : ['period' => '3 days'], $composer['config']['policy']['cooldown'] ?? NULL);
       $this->assertSame('>=2.11.0', $composer['require-dev']['composer'] ?? NULL);
       // Neighbouring keys survive the line-based removal.
       $this->assertArrayHasKey('discard-changes', $composer['config']);

@@ -219,8 +219,8 @@ so a lock refreshed on a newer PHP still installs on the 8.3 CI jobs.
 
 `renovate.json` enables `lockFileMaintenance` with automerge, so Renovate
 regenerates every lock file weekly. Lock file maintenance has no release
-timestamps, so each package manager enforces the 7-day age itself. npm
-enforces it through `min-release-age=7` in `.npmrc`, which needs npm 11.10.0,
+timestamps, so each package manager enforces the 3-day age itself. npm
+enforces it through `min-release-age=3` in `.npmrc`, which needs npm 11.10.0,
 hence `"npm": ">=11.10.0"` in `engines`. With
 `minimumReleaseAgePackageManagerSync`, Renovate skips its own wait for npm lock
 file maintenance only while `engines` allows no older npm, so keep that floor.
@@ -229,7 +229,7 @@ Renovate passes the age to npm as `--before`. Composer enforces it through `conf
 maintenance-suite `composer.json`, so a `packageRules` entry sets
 `minimumReleaseAge` to `null` for Composer lock file maintenance, or the branch
 would stay pending. The cooldown needs Composer 2.11, hence
-`"composer": ">=2.11.0"`, and it also holds back releases younger than 7 days
+`"composer": ">=2.11.0"`, and it also holds back releases younger than 3 days
 during a manual `composer update`.
 
 The Renovate app treats an unknown setting as an invalid config and stops
@@ -250,7 +250,7 @@ The root and maintenance-suite `composer.json` exempt `alexskrypnyk/*` from the
 cooldown, so the template adopts its maintainer's packages as they ship.
 `remove_composer_cooldown_exemption()` drops the exemption from a generated
 project, so a floor raised to a fresh `alexskrypnyk/*` release fails that
-project's resolving runs until the release is 7 days old.
+project's resolving runs until the release is 3 days old.
 
 Only an application keeps the cooldown. A class library commits no lock file,
 so every CI run resolves its dependencies and the cooldown would fail it on a

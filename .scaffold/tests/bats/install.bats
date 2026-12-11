@@ -476,7 +476,7 @@ mock_composer() {
     "config": {
         "policy": {
             "cooldown": {
-                "period": "7 days",
+                "period": "3 days",
                 "ignore": {
                     "alexskrypnyk/*": "Released by the Scaffold maintainer"
                 }
@@ -493,8 +493,8 @@ COMPOSER
 
   assert_file_not_contains "${tmpdir}/composer.json" '"ignore"'
   assert_file_not_contains "${tmpdir}/composer.json" 'alexskrypnyk'
-  assert_file_contains "${tmpdir}/composer.json" '                "period": "7 days"'
-  assert_file_not_contains "${tmpdir}/composer.json" '"period": "7 days",'
+  assert_file_contains "${tmpdir}/composer.json" '                "period": "3 days"'
+  assert_file_not_contains "${tmpdir}/composer.json" '"period": "3 days",'
   assert_file_contains "${tmpdir}/composer.json" '"sort-packages": true'
 }
 
@@ -509,7 +509,7 @@ COMPOSER
                 "ignore": {
                     "alexskrypnyk/*": "Released by the Scaffold maintainer"
                 },
-                "period": "7 days"
+                "period": "3 days"
             }
         }
     }
@@ -521,7 +521,7 @@ COMPOSER
   popd >/dev/null || return 1
 
   assert_file_not_contains "${tmpdir}/composer.json" '"ignore"'
-  assert_file_contains "${tmpdir}/composer.json" '                "period": "7 days"'
+  assert_file_contains "${tmpdir}/composer.json" '                "period": "3 days"'
   assert_file_contains "${tmpdir}/composer.json" '            }'
 }
 
@@ -547,7 +547,7 @@ COMPOSER
                 "audit": "report"
             },
             "cooldown": {
-                "period": "7 days",
+                "period": "3 days",
                 "ignore": {
                     "alexskrypnyk/*": "Released by the Scaffold maintainer"
                 }
@@ -591,7 +591,7 @@ COMPOSER
                 "audit": "report"
             },
             "cooldown": {
-                "period": "7 days"
+                "period": "3 days"
             },
             "advisories": {
                 "audit": "fail"

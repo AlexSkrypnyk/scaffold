@@ -12,7 +12,7 @@ This skill moves every dependency of the Scaffold template to its latest release
 Renovate already handles minor and patch updates (see `renovate.json`). This run exists for everything Renovate deliberately skips, so **`renovate.json` doesn't limit it**:
 
 - **Take major versions.** Don't use `--target minor`, don't stop to ask about each major. A major that breaks the build is fixed or held back (see "When a major breaks"), never skipped up front.
-- **No cooldown.** Ignore Renovate's 7-day `minimumReleaseAge`. "Latest" means the newest release today.
+- **No cooldown.** Ignore Renovate's 3-day `minimumReleaseAge`. "Latest" means the newest release today.
 - **Runtime dependencies count too.** Update `require` and `dependencies` as well as the dev ones.
 
 What stays fixed is the **support floor**: the versions of PHP, Composer, Node.js and npm the template promises to run on. Those are support policy. Don't change them; pick the newest package versions that still run on them, and report newer runtimes in the PR.
@@ -444,7 +444,7 @@ Hold it back when the fix means rewriting test infrastructure or touching most f
 
 | Mistake | What goes wrong |
 |---|---|
-| Applying `renovate.json` rules (minor only, 7-day cooldown) | The run does what Renovate already does and none of what it was asked for |
+| Applying `renovate.json` rules (minor only, 3-day cooldown) | The run does what Renovate already does and none of what it was asked for |
 | Asking about each major before trying it | The maintainer asked for latest; try it, then fix or hold back |
 | Raising `php`, `node` or a CI matrix | Drops users on supported runtimes; the floor is policy |
 | Skipping `composer why-not php <floor>` | A package that needs a newer PHP passes locally and fails CI's lowest PHP leg |

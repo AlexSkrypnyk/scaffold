@@ -72,7 +72,7 @@
                 "audit": "report"
             },
             "cooldown": {
-                "period": "7 days",
+                "period": "3 days",
                 "ignore": {
                     "alexskrypnyk/*": "Released by the Scaffold maintainer, who adopts them as they ship"
                 }
