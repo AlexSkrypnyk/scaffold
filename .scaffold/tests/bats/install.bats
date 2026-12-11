@@ -2053,9 +2053,6 @@ RELEASING
   use_php_script="y"
   php_script_name="acme-app"
 
-  # Stub the placeholder-logo download so the flow never hits the network.
-  curl() { return 0; }
-
   pushd "${tmpdir}" >/dev/null || return 1
   process_project
   popd >/dev/null || return 1
@@ -2075,9 +2072,6 @@ RELEASING
   use_php_command_build="y"
   php_command_name="acme-app"
 
-  # Stub the placeholder-logo download so the flow never hits the network.
-  curl() { return 0; }
-
   pushd "${tmpdir}" >/dev/null || return 1
   process_project
   popd >/dev/null || return 1
@@ -2096,9 +2090,6 @@ RELEASING
   use_php_command="y"
   use_php_command_build="n"
   php_command_name="acme-app"
-
-  # Stub the placeholder-logo download so the flow never hits the network.
-  curl() { return 0; }
 
   pushd "${tmpdir}" >/dev/null || return 1
   process_project

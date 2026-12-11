@@ -138,7 +138,7 @@ EXPECT;
 /**
  * Build the expect script that drives install.sh's interactive prompts.
  *
- * Types the three identity answers and accepts the default for every remaining
+ * Types the 3 identity answers and accepts the default for every remaining
  * prompt, mirroring a "keep everything" run. With $create_repo, the session
  * also answers "y" to creating a GitHub repository; without it, the session
  * declines.

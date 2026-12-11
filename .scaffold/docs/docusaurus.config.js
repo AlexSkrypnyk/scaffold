@@ -51,10 +51,7 @@ const config = {
           customCss: './src/css/custom.css',
         },
         gtag: {
-          // #;< META
           trackingID: 'G-6TBPDE9SZY',
-          // #;> META
-          // trackingID: 'G-',
           anonymizeIP: true,
         },
       }),
