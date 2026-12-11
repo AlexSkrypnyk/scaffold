@@ -35,6 +35,10 @@ Each entry is a rule in 1 of 2 forms:
 
 `.artifacts` holds temporary output from agents and developers, such as plans, notes and reports. Every generated project's `.gitignore` lists the directory, so its files stay out of commits.
 
+## `llms.txt`
+
+The [documentation site](./documentation.mdx#serve-an-index-for-ai-agents) writes `llms.txt` and `llms-full.txt` at its root on every build. `llms.txt` links every page of the site with a short summary, and `llms-full.txt` holds the text of every page. An agent pointed at `/llms.txt` finds your documentation without crawling it. Both files come with the documentation site, so `--no-ai` keeps them. The Scaffold documentation serves its own index at [`getscaffold.dev/llms.txt`](https://getscaffold.dev/llms.txt).
+
 ## Architecture documentation
 
 The architecture documentation is a walkthrough of how your project works, with diagrams an AI agent draws from the source code. It lives in `docs/content/architecture/README.md`, so the documentation site serves it with your other pages. When you leave out the [documentation site](./documentation.mdx), `install.sh` moves `docs/content/architecture/` to `docs/architecture/` and rewrites every path that points to it.

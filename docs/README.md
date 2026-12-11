@@ -30,4 +30,6 @@ $ npm run build
 
 Any static hosting service can serve the `build` directory.
 
+The build also writes `build/llms.txt` and `build/llms-full.txt` for AI agents, in the [llms.txt format](https://llmstxt.org/). [`docusaurus-plugin-llms`](https://github.com/rachfop/docusaurus-plugin-llms) writes both after the build, so `npm start` serves neither.
+
 Before you commit, run `npm test`. It runs the Jest tests and the CSpell spell check.

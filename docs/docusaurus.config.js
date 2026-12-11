@@ -64,6 +64,19 @@ const config = {
     mermaid: true,
   },
 
+  plugins: [
+    [
+      'docusaurus-plugin-llms',
+      {
+        // Matches the 'path' and 'routeBasePath' of the docs preset above, so
+        // the links in 'llms.txt' resolve.
+        docsDir: [{ path: 'content', routeBasePath: '/' }],
+        excludeImports: true,
+        removeDuplicateHeadings: true,
+      },
+    ],
+  ],
+
   themes: [
     [
       '@easyops-cn/docusaurus-search-local',

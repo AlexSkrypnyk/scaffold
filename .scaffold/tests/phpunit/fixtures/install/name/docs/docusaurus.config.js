@@ -32,7 +32,7 @@
          },
          blog: false,
          theme: {
-@@ -82,7 +82,7 @@
+@@ -95,7 +95,7 @@
        image: 'img/social-card.jpg',
        navbar: {
          logo: {
@@ -41,7 +41,7 @@
            src: 'img/logo.svg',
            srcDark: 'img/logo-dark.svg',
          },
-@@ -89,12 +89,12 @@
+@@ -102,12 +102,12 @@
          items: [
            {
              label: 'Download',
@@ -56,7 +56,7 @@
              label: 'GitHub',
              position: 'right',
              title: 'View source on GitHub',
-@@ -110,10 +110,10 @@
+@@ -123,10 +123,10 @@
          links: [
            {
              label: 'GitHub',

@@ -1,5 +1,5 @@
-@@ -253,15 +253,6 @@
- Documentation deploys automatically on releases via GitHub Actions.
+@@ -258,15 +258,6 @@
+ `path` and `routeBasePath`.
  
  
 -## Architecture Documentation

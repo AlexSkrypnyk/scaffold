@@ -486,15 +486,20 @@ npm run spellcheck # CSpell validation
 npm run build # Build static site
 ```
 
+### `llms.txt`
+
+Both sites load `docusaurus-plugin-llms`, which writes `llms.txt` and `llms-full.txt` to `build/` after each build. Its `docsDir` option repeats the docs preset's `path` and `routeBasePath`, so change both together. Only getscaffold.dev sets a `description`; a generated project's index uses its `tagline`.
+
 ### npm overrides
 
-`docs/package.json` and `.scaffold/docs/package.json` carry the same 8 `overrides`. Each one replaces a vulnerable package that its parent, at its latest release, still pins to a range without the fix. Renovate keeps the forced ranges current, so the table lists only the parent's range:
+`docs/package.json` and `.scaffold/docs/package.json` carry the same 9 `overrides`. Each one replaces a vulnerable package that its parent still pins to a range without the fix. Renovate keeps the forced ranges current, so the table lists only the parent's range:
 
 | Override | Parent's range | Runs in |
 |---|---|---|
 | `@docusaurus/core` > `tinypool` | `^1.0.2` | Every build |
 | `copy-webpack-plugin` > `serialize-javascript` | `^6.0.0` | Every build |
 | `css-minimizer-webpack-plugin` > `serialize-javascript` | `^6.0.1` | Every build |
+| `docusaurus-plugin-llms` > `minimatch` and `yaml` | `9.0.3` and `2.8.1` in 0.6.x; 0.7.0 ships fixed ranges | Every build |
 | `sockjs` > `uuid` | `^8.3.2` | Nothing by default: the dev server uses `ws` |
 | `@jest/reporters` > `glob` | `^13.0.6` | Every Jest run |
 | `jest-config` > `glob` | `^13.0.6` | Every Jest run |
