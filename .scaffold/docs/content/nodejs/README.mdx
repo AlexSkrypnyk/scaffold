@@ -25,7 +25,7 @@ An app commits `package-lock.json`, so `npm ci` installs the same versions in CI
 
 ### Library
 
-A library commits no `package-lock.json`, so CI installs the latest versions your ranges allow with `npm install`. A project that installs your package gets the same versions. Renovate leaves your `dependencies` ranges alone, because they're your package's public contract.
+A library commits no `package-lock.json`, so CI resolves your ranges afresh with `npm install` on every run, as a project that installs your package does. Renovate leaves your `dependencies` ranges alone, because they're your package's public contract.
 
 To set up a library, run `install.sh` with `--nodejs-library`. At the prompts, answer `y` to **Use NodeJS**, then `y` to **Is it a library**.
 
