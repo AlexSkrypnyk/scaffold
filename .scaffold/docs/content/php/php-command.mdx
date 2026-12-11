@@ -6,7 +6,7 @@ cspell: ignore alexskrypnyk
 
 # CLI command
 
-In CLI command mode, your project is a console app built on the [Symfony Console component](https://symfony.com/doc/current/components/console.html). Use it for a tool with several commands or shared logic. This page is for developers building that tool from Scaffold. Follow it to add a command, test it and ship the app. For a tool that does 1 task with no dependencies, see [CLI script](./php-script.mdx).
+In CLI command mode, your project is a console app built on the [Symfony Console component](https://symfony.com/doc/current/components/console.html). Use it for a tool with several commands or shared logic. This page is for developers building that tool from Scaffold. Follow it to add a command, test it and ship the app. To compare the PHP modes, see the [PHP overview](./README.mdx).
 
 `install.sh` selects this mode by default. It replaces `php-command` with your project name, or with the value of `--php-command-name`, in filenames and file contents. This page uses the placeholder name, `php-command`.
 
@@ -49,7 +49,7 @@ Each command is a class in `src/Command/` that you register in `bin/php-command`
 3. In `configure()`, set the name, description and help text of the command and add its arguments and options.
 4. In `execute()`, replace the example code with your logic. Return `Command::SUCCESS` or `Command::FAILURE`.
 5. In `bin/php-command`, add a `use` line and an `$application->add()` call for your class, the same way the launcher registers `SayHelloCommand`.
-6. Add a test for the command in `tests/phpunit/Functional/`, with the `#[Group('command')]` attribute. See [Test a command](#test-a-command).
+6. Add a test for the command in `tests/phpunit/Functional/`, with the attributes that [Test a command](#test-a-command) lists.
 7. Run the command:
 
    ```bash
@@ -67,7 +67,12 @@ The command tests live in [`tests/phpunit/Functional/`](https://github.com/AlexS
 
 [`SayHelloCommandTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/SayHelloCommandTest.php) checks the greeting. [`RollDiceCommandTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/RollDiceCommandTest.php) mocks `rollDie()` to return fixed rolls, so it can check the exact output.
 
-Both tests carry the `#[Group('command')]` attribute. To run only that group, run the following command:
+Both tests carry 2 kinds of attribute:
+
+- `#[CoversMethod]` names each method the test covers. `composer test` fails on a test with no coverage metadata.
+- `#[Group('command')]` adds the test to the `command` group.
+
+To run only the `command` group, run the following command:
 
 ```bash
 composer test -- --group=command
@@ -79,5 +84,5 @@ For the PHPUnit configuration and coverage reports, see [Testing](./testing.mdx)
 
 Ship the app as a PHAR, as a Composer package or both. Box compiles `bin/php-command` into the PHAR, and Composer links the same file into `vendor/bin`:
 
-- **As a PHAR:** A PHAR is 1 executable file that holds the app and its dependencies, so users need only PHP. `composer build` compiles it into `dist/php-command.phar`. When you push a tag, the `Release PHP` workflow builds the PHAR and attaches it to the GitHub release for the tag. `install.sh` sets up the PHAR build and release unless you pass `--no-phar`. For the build steps, the PHAR version and what `--no-phar` removes, see [PHP packaging](../ci/php-packaging.mdx).
+- **As a PHAR:** A PHAR is 1 executable file that holds the app and its dependencies, so users need only PHP. `composer build` compiles it into `dist/php-command.phar`. When you push a tag, the [`Release PHP`](./release.mdx) workflow builds the PHAR and attaches it to the GitHub release for the tag. `install.sh` sets up the PHAR build and release unless you pass `--no-phar`. For the build steps, the PHAR version and what `--no-phar` removes, see [PHP packaging](../ci/php-packaging.mdx).
 - **As a Composer package:** Publish the project to Packagist.org, the Composer package registry. In a project that requires your package, developers run `vendor/bin/php-command`. The launcher looks for that project's autoloader first and falls back to its own, so it runs both as a dependency and from its own checkout. Git ignores `dist`, so the package holds no PHAR.

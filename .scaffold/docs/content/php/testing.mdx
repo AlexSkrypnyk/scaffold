@@ -5,7 +5,7 @@ sidebar_position: 6
 
 # Testing
 
-A Scaffold project tests PHP code with [PHPUnit](https://phpunit.de/) 11, and `install.sh` keeps the example tests for the PHP mode you pick: [CLI command](./php-command.mdx), [CLI script](./php-script.mdx) or [library](./php-library.mdx). This page is for developers running and writing tests in a Scaffold project. Use it to run the tests, find the coverage reports and look up the PHPUnit settings.
+A Scaffold project tests PHP code with [PHPUnit](https://phpunit.de/) 12. `install.sh` keeps the example tests for the PHP mode you pick: [CLI command](./php-command.mdx), [CLI script](./php-script.mdx) or [library](./php-library.mdx). This page is for developers running and writing tests in a Scaffold project. Use it to run the tests, find the coverage reports and look up the PHPUnit settings.
 
 ## Test layout
 
@@ -56,7 +56,7 @@ PHPUnit writes the coverage reports to the `.logs/` directory that Git ignores. 
 
 Both `composer test` and `composer test-coverage` write the test results to `.logs/junit.xml` in JUnit format.
 
-The `Test PHP` GitHub Actions workflow runs `composer test-coverage`. It checks the Cobertura report against a coverage threshold and posts the text report to the pull request as a comment. See [Code coverage](../ci/test#code-coverage).
+The `Test PHP` GitHub Actions workflow runs `composer test-coverage`. It checks the Cobertura report against a coverage threshold and posts the text report to the pull request as a comment. See [Code coverage](../ci/test.mdx#code-coverage).
 
 ## PHPUnit settings
 

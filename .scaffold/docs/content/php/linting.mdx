@@ -17,7 +17,7 @@ The following table lists the lint commands:
 | `composer lint` | Runs PHP_CodeSniffer, PHPStan and `rector --dry-run`. All 3 report problems without changing files. |
 | `composer lint-fix` | Fixes code with Rector, then with `phpcbf`, the PHP_CodeSniffer fixer. PHPStan has no fixer, so fix its errors by hand. |
 
-The `Test PHP` workflow runs `composer lint` in its PHP 8.4 job with the latest dependency versions. See [Test](../ci/test.mdx).
+The `Test PHP` workflow runs `composer lint` in its `PHP 8.4, Deps normal, ubuntu-latest` job. See [Test](../ci/test.mdx#test-php).
 
 ## Checked paths
 
@@ -62,13 +62,12 @@ For every setting, see the [PHPStan config reference](https://phpstan.org/config
 
 [Rector](https://getrector.com/) upgrades and refactors PHP code automatically.
 
-The [`rector.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/rector.php) file is a starting configuration to customize. It lists the following sets and rules:
+The [`rector.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/rector.php) file is a starting configuration to customize. It lists the following sets:
 
 - The PHP 8.3 upgrade set
 - The `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `naming`, `instanceOf`, `earlyReturn` and `phpunitCodeQuality` prepared sets
 - The PHPUnit sets for the PHPUnit version that Composer installs
-- `DeclareStrictTypesRector`, which adds `declare(strict_types=1);` to each file
 
-It also lists 12 rules from those sets to skip. Rector replaces fully qualified class names in code with `use` imports. It leaves global classes such as `\Exception` and the names in docblocks as written.
+It also lists 8 rules from those sets to skip. Rector replaces fully qualified class names in code with `use` imports. It leaves global classes such as `\Exception` and the names in docblocks as written.
 
 For every setting, see the [Rector documentation](https://getrector.com/documentation/).

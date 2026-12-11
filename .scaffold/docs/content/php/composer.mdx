@@ -1,6 +1,6 @@
 ---
 title: Composer
-sidebar_position: 1
+sidebar_position: 4
 cspell: ignore autoloading bamarni dealerdirect ergebnis phpcbf phpcodesniffer
 ---
 
@@ -39,7 +39,7 @@ The following table lists the Composer scripts. Run a script by its name, for ex
 
 ## Lock file
 
-A CLI command app and a PHP script commit `composer.lock`, so CI and every developer install the same versions. `install.sh` refreshes the lock file for your package name without network access. When Composer isn't on your `PATH`, `install.sh` removes `composer.lock` and prints a warning. In that case, run `composer update` and commit the new `composer.lock`.
+A CLI command app and a PHP script commit `composer.lock`, so CI and every developer install the same versions. `install.sh` refreshes the lock file for your package name without network access. When Composer isn't on your `PATH` or the refresh fails, `install.sh` removes `composer.lock` and prints a warning. In that case, run `composer update` and commit the new `composer.lock`.
 
 A class library commits no `composer.lock`. The projects that install the library resolve its versions.
 
