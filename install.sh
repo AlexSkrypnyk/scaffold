@@ -598,8 +598,6 @@ remove_php() {
   rm -f phpunit.xml || true
   rm -f rector.php || true
 
-  rm -Rf docs/php || true
-
   remove_string_content_line "\/tests" ".gitattributes"
   remove_string_content_line "\/phpcs.xml" ".gitattributes"
   remove_string_content_line "\/phpstan.neon" ".gitattributes"
@@ -624,10 +622,8 @@ remove_php_command() {
   rm -f bin/php-command || true
   rmdir bin >/dev/null 2>&1 || true
   rm -Rf src/Command || true
-  rm -f tests/phpunit/Functional/ApplicationFunctionalTestCase.php || true
   rm -f tests/phpunit/Functional/RollDiceCommandTest.php || true
   rm -f tests/phpunit/Functional/SayHelloCommandTest.php || true
-  rm -f docs/content/php/php-command.mdx || true
 
   remove_tokens_with_content "PHP_COMMAND"
 
@@ -636,7 +632,6 @@ remove_php_command() {
 
 remove_php_command_build() {
   rm -f box.json || true
-  rm -f docs/content/ci/php-packaging.mdx || true
   remove_tokens_with_content "PHP_PHAR"
 
   [ -f composer.json ] || return 0
@@ -3777,7 +3772,7 @@ fetch_and_stage_template() {
 # work even though this instance was fed through a pipe. Does not return.
 #
 bootstrap_template() {
-  if ! command -v tar >/dev/null 2>&1; then
+  if ! has_command tar; then
     echo "Error: 'tar' is required to bootstrap the template." >&2
     exit 1
   fi
@@ -3824,7 +3819,6 @@ process_project() {
   : "${author:?Author is required}"
 
   if [ "${use_php}" = "y" ]; then
-
     if [ "${use_php_command}" = "y" ]; then
       if [ "${use_php_command_build:-n}" != "y" ]; then
         remove_php_command_build
