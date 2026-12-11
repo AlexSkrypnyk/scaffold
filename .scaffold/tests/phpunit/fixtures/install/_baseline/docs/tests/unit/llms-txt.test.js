@@ -26,7 +26,7 @@ describe('firstSentence()', () => {
     ['No stop at all', 'No stop at all'],
     ['  Padded text.  ', 'Padded text.'],
     ['Use e.g. a value. Next.', 'Use e.g. a value.'],
-    ['Version __VERSION__ ships. Next.', 'Version __VERSION__ ships.'],
+    ['Version 1.2.3 ships. Next.', 'Version 1.2.3 ships.'],
     ['Runs first. `code` follows.', 'Runs first.'],
     ['Runs first. (Aside.)', 'Runs first.'],
     ['Lint it. shfmt formats it.', 'Lint it. shfmt formats it.'],
@@ -87,6 +87,57 @@ describe('collectSections()', () => {
           { title: 'Changelog', url: 'https://example.test/changelog', note: '' },
         ],
       },
+    ]);
+  });
+
+  it.each([
+    ['https://github.com/example/example', undefined, 'https://github.com/example/example'],
+    ['//cdn.example.test/file.txt', undefined, 'https://cdn.example.test/file.txt'],
+    ['/changelog', undefined, 'https://example.test/project/changelog'],
+    ['/changelog', true, 'https://example.test/project/changelog'],
+    ['/project/changelog', undefined, 'https://example.test/project/changelog'],
+    ['/changelog', false, 'https://example.test/changelog'],
+    ['changelog', undefined, 'https://example.test/changelog'],
+  ])('resolves the sidebar link %p with autoAddBaseUrl %p under a base path', (href, autoAddBaseUrl, expected) => {
+    const sections = collectSections(version([], [{ type: 'link', label: 'Link', href, autoAddBaseUrl }]), 'https://example.test/', '/project/');
+
+    expect(sections[0].entries[0].url).toBe(expected);
+  });
+
+  it('lists a generated category index first, with its own title and description', () => {
+    const sidebar = [
+      {
+        type: 'category',
+        label: 'Guides',
+        description: 'Category description. More.',
+        link: { type: 'generated-index', slug: '/category/guides', permalink: '/category/guides', title: 'All guides', description: 'Every guide. More.' },
+        items: [{ type: 'doc', id: 'guide' }],
+      },
+      {
+        type: 'category',
+        label: 'Recipes',
+        description: 'Short recipes. More.',
+        link: { type: 'generated-index', slug: '/category/recipes', permalink: '/category/recipes' },
+        items: [],
+      },
+      {
+        type: 'category',
+        label: 'Bare',
+        link: { type: 'generated-index', slug: '/category/bare', permalink: '/category/bare' },
+        items: [],
+      },
+    ];
+
+    expect(collectSections(version([doc('guide')], sidebar), 'https://example.test/')).toEqual([
+      {
+        title: 'Guides',
+        entries: [
+          { title: 'All guides', url: 'https://example.test/category/guides', note: 'Every guide.' },
+          { title: 'Title guide', url: 'https://example.test/guide', note: 'About guide.' },
+        ],
+      },
+      { title: 'Recipes', entries: [{ title: 'Recipes', url: 'https://example.test/category/recipes', note: 'Short recipes.' }] },
+      { title: 'Bare', entries: [{ title: 'Bare', url: 'https://example.test/category/bare', note: '' }] },
     ]);
   });
 
@@ -181,6 +232,17 @@ describe('renderLlmsTxt()', () => {
     );
   });
 
+  it.each([
+    ['Plain title', 'Plain title'],
+    ['Escape [ in Markdown', 'Escape \\[ in Markdown'],
+    ['Arrays [] and ]', 'Arrays \\[\\] and \\]'],
+    ['Back\\slash', 'Back\\\\slash'],
+  ])('escapes the link label %p as %p', (title, expected) => {
+    const sections = [{ title: 'Docs', entries: [{ title, url: 'https://example.test/', note: '' }] }];
+
+    expect(renderLlmsTxt({ title: 'Example', sections })).toBe(`# Example\n\n## Docs\n\n- [${expected}](https://example.test/)\n`);
+  });
+
   it.each([[''], [undefined]])('omits the summary when the description is %p', (description) => {
     const sections = [{ title: 'Docs', entries: [{ title: 'Intro', url: 'https://example.test/', note: 'Start here.' }] }];
 
@@ -224,6 +286,15 @@ describe('llmsTxtPlugin()', () => {
     build(options);
 
     expect(writeFileSync.mock.calls[0][1]).toContain(`\n\n${expected}\n\n`);
+  });
+
+  it('resolves sidebar links against the site base path', () => {
+    const plugin = llmsTxtPlugin({}, {});
+
+    plugin.allContentLoaded({ allContent: allContent([version([], [{ type: 'link', label: 'Changelog', href: '/changelog' }])]) });
+    plugin.postBuild({ outDir: 'build', siteConfig: { ...SITE_CONFIG, baseUrl: '/project/' } });
+
+    expect(writeFileSync.mock.calls[0][1]).toContain('- [Changelog](https://example.test/project/changelog)\n');
   });
 
   it('reads the last version when the site has several', () => {

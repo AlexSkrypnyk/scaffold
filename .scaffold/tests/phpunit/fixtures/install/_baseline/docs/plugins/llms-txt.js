@@ -21,7 +21,7 @@ const TOP_LEVEL_SECTION = 'Docs';
 const UNLISTED_SECTION = 'Other';
 
 // Requires a capital, a backtick or a parenthesis after the stop, so 'e.g.
-// a value' and '__VERSION__' do not end the sentence.
+// a value' and '1.2.3' do not end the sentence.
 const SENTENCE = /^.*?[.!?](?=\s+[A-Z`(]|$)/s;
 
 const firstSentence = (text) => {
@@ -43,9 +43,23 @@ const currentVersion = (allContent) => {
 
 const docEntry = (doc, siteUrl) => ({ title: doc.title, url: new URL(doc.permalink, siteUrl).href, note: firstSentence(doc.description) });
 
-const linkEntry = (item, siteUrl) => ({ title: item.label, url: new URL(item.href, siteUrl).href, note: firstSentence(item.description) });
+// Matches the sidebar's 'Link' rendering: a root-relative 'href' gains the
+// base URL unless it already starts with it or 'autoAddBaseUrl' is false.
+const linkHref = (item, baseUrl) => {
+  const relative = item.href.startsWith('/') && !item.href.startsWith('//');
 
-// Flattens a sidebar subtree in sidebar order, a category's index doc first.
+  if (!relative || item.autoAddBaseUrl === false || item.href.startsWith(baseUrl)) {
+    return item.href;
+  }
+
+  return `${baseUrl}${item.href.slice(1)}`;
+};
+
+const linkEntry = (item, context) => ({ title: item.label, url: new URL(linkHref(item, context.baseUrl), context.siteUrl).href, note: firstSentence(item.description) });
+
+const generatedIndexEntry = (category, siteUrl) => ({ title: category.link.title ?? category.label, url: new URL(category.link.permalink, siteUrl).href, note: firstSentence(category.link.description ?? category.description) });
+
+// Flattens a sidebar subtree in sidebar order, a category's index page first.
 const collectItems = (items, context) => {
   const entries = [];
 
@@ -55,12 +69,16 @@ const collectItems = (items, context) => {
         entries.push(...collectItems([{ type: 'doc', id: item.link.id }], context));
       }
 
+      if (item.link?.type === 'generated-index') {
+        entries.push(generatedIndexEntry(item, context.siteUrl));
+      }
+
       entries.push(...collectItems(item.items, context));
       continue;
     }
 
     if (item.type === 'link') {
-      entries.push(linkEntry(item, context.siteUrl));
+      entries.push(linkEntry(item, context));
       continue;
     }
 
@@ -84,6 +102,8 @@ const collectItems = (items, context) => {
  *   A loaded docs version with 'docs' and processed 'sidebars'.
  * @param {string} siteUrl
  *   The site origin, 'siteConfig.url'.
+ * @param {string} baseUrl
+ *   The base path, 'siteConfig.baseUrl', with a trailing slash.
  *
  * @return {Array<{title: string, entries: Array<{title: string, url: string, note: string}>}>}
  *   Sections in sidebar order, without empty sections.
@@ -91,9 +111,9 @@ const collectItems = (items, context) => {
  * @throws {Error}
  *   When no section has an entry.
  */
-const collectSections = (version, siteUrl) => {
+const collectSections = (version, siteUrl, baseUrl = '/') => {
   const docs = new Map(version.docs.map((doc) => [doc.id, doc]));
-  const context = { docs, siteUrl, seen: new Set() };
+  const context = { docs, siteUrl, baseUrl, seen: new Set() };
   const sidebar = Object.values(version.sidebars ?? {})[0] ?? [];
   const topLevel = { title: TOP_LEVEL_SECTION, entries: [] };
   const sections = [topLevel];
@@ -119,6 +139,9 @@ const collectSections = (version, siteUrl) => {
   return filled;
 };
 
+// Escapes the characters that end or nest a Markdown link label.
+const escapeLabel = (text) => text.replace(/[\\[\]]/g, '\\$&');
+
 /**
  * Renders the 'llms.txt' document.
  */
@@ -130,7 +153,7 @@ const renderLlmsTxt = ({ title, description, sections }) => {
   }
 
   for (const section of sections) {
-    const lines = section.entries.map((entry) => `- [${entry.title}](${entry.url})${entry.note ? `: ${entry.note}` : ''}`);
+    const lines = section.entries.map((entry) => `- [${escapeLabel(entry.title)}](${entry.url})${entry.note ? `: ${entry.note}` : ''}`);
     blocks.push(`## ${section.title}`, lines.join('\n'));
   }
 
@@ -160,7 +183,7 @@ const llmsTxtPlugin = (context, options = {}) => {
         throw new Error('llms.txt is written after the docs content loads, and it has not loaded.');
       }
 
-      const sections = collectSections(version, siteConfig.url);
+      const sections = collectSections(version, siteConfig.url, siteConfig.baseUrl);
       const description = options.description ?? siteConfig.tagline;
 
       fs.writeFileSync(path.join(outDir, FILE), renderLlmsTxt({ title: siteConfig.title, description, sections }));
