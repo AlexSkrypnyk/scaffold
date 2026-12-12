@@ -53,52 +53,7 @@ for (let i = 2; i < args.length; i++) {
   }
 }
 
-// svg-term only supports asciicast v1 and v2 formats, but asciinema 3.x
-// produces v3 format with 2 breaking differences:
-//   1. Header uses {term: {cols, rows, type}} instead of {width, height}
-//   2. Timestamps are relative (delta from previous event) not absolute
-// Additionally, v3 introduces event type "x" (exit) which v2 doesn't have.
-let input = fs.readFileSync(inputFile, 'utf8');
-const lines = input.split('\n');
-if (lines.length > 0) {
-  try {
-    const header = JSON.parse(lines[0]);
-    if (header.version === 3) {
-      header.version = 2;
-      if (header.term) {
-        header.width = header.term.cols;
-        header.height = header.term.rows;
-        if (!header.env) {
-          header.env = {};
-        }
-        if (header.term.type) {
-          header.env.TERM = header.term.type;
-        }
-        delete header.term;
-      }
-      const convertedLines = [JSON.stringify(header)];
-      let absoluteTime = 0;
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) {
-          continue;
-        }
-        try {
-          const event = JSON.parse(line);
-          absoluteTime += event[0];
-          if (event[1] === 'o') {
-            convertedLines.push(JSON.stringify([parseFloat(absoluteTime.toFixed(6)), 'o', event[2]]));
-          }
-        } catch (_) {
-          // Skip malformed lines.
-        }
-      }
-      input = convertedLines.join('\n') + '\n';
-    }
-  } catch (_) {
-    // Not valid JSON header - let svg-term handle the error.
-  }
-}
+const input = fs.readFileSync(inputFile, 'utf8');
 
 // Atom One Dark palette. svg-term indexes ANSI colours by numeric attribute
 // 0-15 - named keys like 'blue' are silently ignored and fall through to

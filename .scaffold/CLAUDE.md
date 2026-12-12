@@ -1,4 +1,4 @@
-# CLAUDE.md - Scaffold Template Maintenance
+# CLAUDE.md - Scaffold template maintenance
 
 This file provides guidance for **maintaining and developing the scaffold
 template itself**, not for projects created from it.
@@ -14,11 +14,11 @@ contains working examples for Shell, PHP, and NodeJS projects that users
 customize via `./install.sh`. The `.scaffold/` directory contains template-specific
 infrastructure that gets removed after initialization.
 
-## Template Architecture
+## Template architecture
 
-### Initialization System (`install.sh`)
+### Initialization system (`install.sh`)
 
-The initialization script performs three main operations:
+The initialization script performs 3 main operations:
 
 1. **String Replacement** - Converts template placeholders:
   - `yournamespace` → User's namespace
@@ -38,7 +38,7 @@ The initialization script performs three main operations:
 
 When `install.sh` runs without the template present (for example fetched and piped straight from `curl` into an empty directory), it downloads the Scaffold archive into the current directory, extracts it with `tar --strip-components=1`, and re-executes the on-disk copy so init proceeds normally. Presence of the `.scaffold/` directory is the sentinel for "template already here". The archive URL is resolved in precedence order: the `SCAFFOLD_ARCHIVE_URL` environment variable, the `--ref=<tag|branch|commit>` option, then the tag in `SCAFFOLD_VERSION` for a release installer, or the `main` branch for the `dev` installer. The re-exec reconnects stdin to `/dev/tty` in interactive mode so prompts work despite the pipe, and bootstrapping refuses a non-empty directory. The curl-bootstrap PHPUnit tests (`testInstallViaCurlBootstrapsIntoEmptyDir`, `testInstallViaCurlBootstrapRefusesNonEmptyDir`) stay off the network by pointing `SCAFFOLD_ARCHIVE_URL` at a local `file://` tarball built from the SUT.
 
-### Token System for Conditional Content
+### Token system for conditional content
 
 Content blocks can be conditionally included/excluded using special tokens:
 
@@ -66,14 +66,14 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `PHP_SCRIPT` - Standalone script features
 - `PHP_LIBRARY` - Class-library features, selected by declining both PHP entry
   points; `!PHP_SCRIPT` marks what the command app and the library share (the
-  `src` directory), `!PHP_LIBRARY` what the two entry points share
+  `src` directory), `!PHP_LIBRARY` what the 2 entry points share
 - `PHP_PHAR` - PHAR packaging. `composer.json` can't carry markers, so
   `remove_php_command_build()` also deletes the Box `build` script, the
   `bamarni/composer-bin-plugin` requirement and its `allow-plugins` entry, and
   `vendor-bin` from the `reset` script
 - `PHP_RELEASE` - Documentation of `release-php.yml`, which exists only to attach
   an asset to a tag. `remove_php_release()` deletes the workflow, its `zizmor.yml`
-  suppression entries and these blocks for the two modes that release no asset: a
+  suppression entries and these blocks for the 2 modes that release no asset: a
   class library, and a command app built without a PHAR. `!PHP_RELEASE` marks
   what applies only without that workflow, such as the **Publish release** steps
   of `RELEASING.dist.md`, and `remove_non_php_release()` removes it when the
@@ -119,17 +119,17 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `composer.json` - Conditional scripts/dependencies
 - `.github/workflows/` - Conditional CI jobs
 
-### String Conversion Functions
+### String conversion functions
 
-`install.sh` provides `convert_string()` for consistent naming:
+`install.sh` normalizes the identity values with `convert_string()`, which
+takes 1 of 2 conversion types:
 
-- `namespace` / `class_name` - PascalCase for PHP classes
-- `package_name` - kebab-case for package identifiers
-- `package_namespace` - lowercase, no hyphens
-- `file_name` - snake_case for files
-- `function_name` / `cli_command` - snake_case
+- `namespace` - PascalCase for the PHP namespace
+- `package_name` - kebab-case for the package name
 
-### Template Replacement Functions
+`to_lowercase()` and `to_pascalcase()` cover the other conversions.
+
+### Template replacement functions
 
 - `replace_string_content()` - Global find/replace across all files
 - `remove_string_content()` - Remove lines starting with token
@@ -138,10 +138,10 @@ Content blocks can be conditionally included/excluded using special tokens:
 
 ### Sweep scope and the `.claude` allowlist
 
-Five helpers sweep the project for a needle and edit whatever they find:
+5 helpers sweep the project for a needle and edit whatever they find:
 `replace_string_content()`, `remove_string_content()`,
 `remove_string_content_line()`, `remove_tokens_with_content()` and
-`remove_special_comments()`. All five get their file list from `sweep_files()`.
+`remove_special_comments()`. All 5 get their file list from `sweep_files()`.
 (`uncomment_line()` is not one of them - it edits the single file named in its
 argument.) `sweep_files()` searches the project root recursively, skipping
 `.git`, `.idea`, `.claude`, `vendor`, `node_modules` and every `composer.lock`,
@@ -166,9 +166,9 @@ blocks in the shipped `update-architecture-docs` skill.
 `testInstallPreservesConsumerClaudeFiles` fails when a consumer-owned `.claude` file
 is modified at all.
 
-## PHP Template Features
+## PHP template features
 
-### PHP Modes
+### PHP modes
 
 The template carries every PHP pattern at once and `install.sh` keeps the selected
 one:
@@ -194,9 +194,9 @@ one:
   - Commits no `composer.lock`: `remove_composer_lock()` deletes it,
     uncomments `/composer.lock` in the `PHP_LIBRARY` block of `.gitignore`
     and drops the `config.platform` pin from `composer.json`
-  - Keeps one placeholder class and its unit test, because PHPCS and PHPStan
+  - Keeps 1 placeholder class and its unit test, because PHPCS and PHPStan
     both error out when pointed at a project holding no PHP file
-  - The other two modes drop that pair in `remove_php_library()`
+  - The other 2 modes drop that pair in `remove_php_library()`
 
 ### Lock files
 
@@ -282,26 +282,39 @@ them, or each install run slows past the `update-snapshots` timeout.
 `PHP_COMMAND` token blocks. Each tool checks a file named explicitly whatever
 its extension.
 
-## Testing the Template
+## Testing the template
 
-### Template Test Types
+### Template test types
 
-1. **Unit Tests** - Test individual functions/classes
-  - Location: `tests/phpunit/Unit/`
-  - Purpose: Validate business logic
+The repository holds 2 groups of test suites. The template's own suites live in
+`.scaffold/tests/` and test `install.sh` and the maintenance scripts:
 
-2. **Functional Tests** - Test commands end-to-end
-  - Location: `tests/phpunit/Functional/`
-  - Purpose: Validate CLI behavior, outputs
+1. **Template PHPUnit suite** - `.scaffold/tests/phpunit/`
+  - `InstallTest` runs `install.sh` and compares the result with the fixtures
+  - `ComposerScriptsTest`, `ReleaseWorkflowTest`, `UpdateAssetsTest` and
+    `WorkflowPolicyTest` cover the Composer scripts, the release workflows,
+    `update-assets.php` and the workflow policy
 
-3. **BATS Tests** - Test shell scripts
-  - Location: `tests/bats/`
-  - Purpose: Validate `shell-command.sh` and, with Docker, `entrypoint.sh`
-  - Includes: TUI testing helpers, mocking system via `steps_run()`
+2. **Template BATS suite** - `.scaffold/tests/bats/`
+  - `install.bats` - the `install.sh` functions
+  - `install-github.bats` - the GitHub repository configuration in `install.sh`
+  - `verify-release.bats` - `.scaffold/installer/verify-release.sh`
+  - Required for any `install.sh` change, as `CONTRIBUTING.md` states
+
+The example app's suites ship to generated projects:
+
+1. **Unit tests** - `tests/phpunit/Unit/`, for the business logic
+
+2. **Functional tests** - `tests/phpunit/Functional/`, for the CLI behavior
+   and output
+
+3. **BATS tests** - `tests/bats/`
+  - Tests `shell-command.sh` and, with Docker, `entrypoint.sh`
+  - Includes TUI testing helpers and a mocking system through `steps_run()`
   - In the template repo, a `META` block in the `Test shell` kcov step excludes
     `install.sh` and `.scaffold/` from the **Shell code coverage** comment
 
-### Rules for Template Changes
+### Rules for template changes
 
 The init/template machinery has its OWN test suite in `.scaffold/tests/phpunit/`,
 separate from the repo root, with its own `composer.json`, `phpcs.xml`,
@@ -321,8 +334,8 @@ composer test    # InstallTest snapshot suite
 
 - **Coding standard is Drupal.** Comment lines wrap at 80 characters
   (`Drupal.Files.LineLength.TooLong`); code lines have no length limit. Tests may
-  omit parameter docblocks, but annotate any `mixed` value (e.g. a data-provider
-  row) with `@param list<string>` so phpstan level 9 stays clean.
+  omit parameter docblocks, but annotate any `mixed` value (for example, a
+  data-provider row) with `@param list<string>` so phpstan level 9 stays clean.
 
 - **Shell scripts must pass `shfmt`.** The `Shell` and `Test Scaffold` CI jobs
   run `shfmt -i 2 -ci -s` (via `luizm/action-sh-checker`) over `install.sh` and the
@@ -339,7 +352,7 @@ composer test    # InstallTest snapshot suite
 
 - **After changing template files, regenerate fixtures** with
   `composer update-snapshots` from `.scaffold/tests/phpunit` (see "Updating
-  Fixtures"). It auto-commits the regenerated fixtures itself, so review the diff
+  fixtures"). It auto-commits the regenerated fixtures itself, so review the diff
   before running it.
 
 - **Gotcha: a global gitignore of `.claude` / `.artifacts` silently drops fixture
@@ -348,7 +361,20 @@ composer test    # InstallTest snapshot suite
   `fixtures/.gitignore` carries a `!.claude/` negation to override it - keep it,
   and confirm staged files with `git ls-files --others --exclude-standard`.
 
-### Running Template Tests
+### Running template tests
+
+Run the template suites from the repository root:
+
+```bash
+# Template PHPUnit suite
+composer --working-dir=.scaffold/tests/phpunit test
+
+# Template BATS suite
+npm --prefix=.scaffold/tests/bats ci
+./.scaffold/tests/bats/node_modules/.bin/bats .scaffold/tests/bats
+```
+
+Run the example app's suites from the repository root too:
 
 ```bash
 # PHP tests (runs tests in CURRENT scaffold state)
@@ -362,7 +388,7 @@ composer test-coverage
 ./tests/bats/node_modules/bats/bin/bats --filter-tags smoke tests/bats/
 ```
 
-### BATS Testing Features
+### BATS testing features
 
 The scaffold includes advanced BATS testing utilities:
 
@@ -399,12 +425,12 @@ The example script makes no external calls, so `shell-command.bats` has no
 }
 ```
 
-### Init Script Testing with Fixtures
+### Init script testing with fixtures
 
 The `install.sh` script is tested in `.scaffold/tests/phpunit/` using a
 **baseline + diff** fixture pattern similar to Vortex.
 
-#### Fixture Structure
+#### Fixture structure
 
 - **`fixtures/install/_baseline/`** - Full expected state after running `install.sh`
   with default answers
@@ -412,7 +438,7 @@ The `install.sh` script is tested in `.scaffold/tests/phpunit/` using a
   baseline for specific test scenarios
 - **`.expected/`** - Stores the baseline state for comparison
 
-#### Test Scenarios
+#### Test scenarios
 
 Each test scenario in `InstallTest.php` validates a specific configuration:
 
@@ -428,7 +454,7 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
   `windows`, `no_audit`, `test_actions`
 - AI options: `no_ai`, `ai_arch_docs_plantuml`, `no_ai_arch_docs`, `no_docs_no_ai_arch_docs`
 
-#### Running Init Tests
+#### Running init tests
 
 ```bash
 cd .scaffold/tests/phpunit
@@ -441,7 +467,7 @@ composer test
 ./vendor/bin/phpunit --filter 'testInstall with data set "name"'
 ```
 
-#### Updating Fixtures
+#### Updating fixtures
 
 **IMPORTANT:** Only update fixtures when you intentionally changed the
 `install.sh` behavior or template files.
@@ -478,7 +504,7 @@ composer update-snapshots
 5. Verify updated fixtures with: `composer test`
 6. Commit updated fixtures with your changes
 
-## Template Documentation Testing
+## Template documentation testing
 
 The `.scaffold/docs/` directory contains the Docusaurus site that documents the
 scaffold itself, published at getscaffold.dev. The root `docs/` directory is the
@@ -519,7 +545,7 @@ A clean audit alone is not enough. npm applies an override to the whole subtree 
 ## Terminal recordings
 
 The `install.sh` walkthroughs shown in `README.md` and on the getscaffold.dev site
-are 3 asciinema recordings, each rendered two ways by
+are 3 asciinema recordings, each rendered 2 ways by
 `.scaffold/assets/update-assets.php`:
 
 - `install` declines the **Create a GitHub repository** prompt.
@@ -583,11 +609,11 @@ agent-browser screenshot $PWD/.scaffold/docs/static/img/social-card.png
 
 Upload the same PNG to the GitHub repository under **Settings > General > Social preview**, because GitHub has no API for it.
 
-## CI/CD for the Template
+## CI/CD for the template
 
 GitHub Actions workflows test the **scaffold template itself**:
 
-### Test Workflows
+### Test workflows
 
 - `.github/workflows/test-php.yml` - Validate PHP components
 - `.github/workflows/test-shell.yml` - Validate shell scripts
@@ -599,7 +625,7 @@ GitHub Actions workflows test the **scaffold template itself**:
 
 ### GitHub Actions linting (`test-actions.yml`)
 
-`test-actions.yml` runs three checks over `.github/workflows`: `yamllint`,
+`test-actions.yml` runs 3 checks over `.github/workflows`: `yamllint`,
 `actionlint`, and `zizmor` (GitHub Actions security static analysis, uploaded as
 SARIF to the Security tab). Accepted zizmor findings are documented per-rule in
 the repository-root `zizmor.yml`.
@@ -620,7 +646,7 @@ selected, `install.sh` removes `test-actions.yml`, `.github/.yamllint-for-gha.ym
 and `zizmor.yml`. The `scaffold-release-docs.yml` entry in `zizmor.yml` is
 stripped on init because that workflow is template-only.
 
-### Release Workflows
+### Release workflows
 
 - `.github/workflows/release-php.yml` - Build and publish PHAR
 - `.github/workflows/release-docs.yml` - Deploy documentation
@@ -654,9 +680,9 @@ It also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
 `.scaffold/installer`, and posts the per-file summary on a pull request as the
 **Scaffold shell code coverage** comment.
 
-## Adding New Template Features
+## Adding new template features
 
-### Adding a New Stack (e.g., Python)
+### Adding a new stack, such as Python
 
 1. **Add source files** with working example code
 2. **Add token markers** in config files:
@@ -672,7 +698,7 @@ It also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
 5. **Add tests** for the example Python code
 6. **Update documentation** in `.scaffold/docs/content/`
 
-### Adding Conditional Dependencies
+### Adding conditional dependencies
 
 In `composer.json`:
 
@@ -689,7 +715,7 @@ In `composer.json`:
 Note: This requires careful handling as JSON comments aren't valid. Use in
 scripts section instead.
 
-### Adding Conditional CI Jobs
+### Adding conditional CI jobs
 
 In `.github/workflows/`:
 
@@ -700,7 +726,7 @@ In `.github/workflows/`:
 # #;> FEATURE
 ```
 
-## File Ending Requirements
+## File ending requirements
 
 **Critical:** All template files must end with a newline character.
 
@@ -711,7 +737,7 @@ issues when files are concatenated or processed by install.sh.
 
 When asked to "update dependencies" (or the deps, packages, actions or Docker image), read `.scaffold/skills/update-scaffold-dependencies/SKILL.md` and follow it. It moves every dependency of the template to its latest version, majors included, keeps the PHP and Node.js support floor, regenerates the fixtures and opens a PR. Renovate covers minor and patch updates between runs.
 
-## Maintenance Commands
+## Maintenance commands
 
 ```bash
 # Reset and reinstall all dependencies
@@ -728,13 +754,13 @@ composer build
 ./install.sh --namespace=TestProject --name=test-project --author="Test Author"
 ```
 
-## Template Release Process
+## Template release process
 
 When asked to release Scaffold, follow [`RELEASING.md`](../RELEASING.md).
 
 The consumer release guide lives in `RELEASING.dist.md`. It carries the `PHP_RELEASE`, `NODEJS`, `!NODEJS`, `DOCKER`, `DOCS` and `RELEASEDRAFTER` blocks, so update it with any change to a release workflow.
 
-## Key Differences from User Projects
+## Key differences from user projects
 
 When maintaining the template:
 

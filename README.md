@@ -142,7 +142,7 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
 
 ### Non-interactive setup
 
-Pass options to `install.sh` to skip the prompts, for example in automation or from an AI agent. Any option switches the script to non-interactive mode. The `--namespace`, `--name` and `--author` options are required, and every other choice uses its default:
+Pass options to `install.sh` to skip the prompts, for example in automation or from an AI agent. Any option switches the script to non-interactive mode. The `--author` option is always required. The `--namespace` and `--name` options are required unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. Every other choice uses its default:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \

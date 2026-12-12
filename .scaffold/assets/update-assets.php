@@ -16,7 +16,8 @@
  *   Docusaurus `AsciinemaPlayer` component (interactive playback).
  *
  * `install.sh` rewrites the tree in place and deletes itself, so each
- * recording runs in a disposable workspace exported with `git archive HEAD`.
+ * recording runs in a disposable workspace exported with `git archive` from
+ * the `git stash create` commit, or from `HEAD` when the tree is clean.
  * The stand-ins in `record-bin/` replace `gh` and `git push`, so the GitHub
  * steps never reach GitHub.
  *

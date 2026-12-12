@@ -11,7 +11,7 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
- * Class InitFunctionalTest.
+ * Class InstallTest.
  *
  * Functional tests for install.sh script.
  */

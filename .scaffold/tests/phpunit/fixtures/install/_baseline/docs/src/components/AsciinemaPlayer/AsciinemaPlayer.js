@@ -16,6 +16,32 @@ const AsciinemaPlayer = ({
   const containerRef = useRef(null);
 
   useEffect(() => {
+    const createPlayer = () => {
+      if (!containerRef.current || !window.AsciinemaPlayer) {
+        return;
+      }
+
+      const options = {
+        autoPlay,
+        loop,
+        preload,
+        controls,
+        theme,
+        terminalLineHeight,
+        terminalFontFamily,
+      };
+
+      if (poster) {
+        options.poster = poster;
+      }
+
+      if (startAt !== undefined) {
+        options.startAt = startAt;
+      }
+
+      window.AsciinemaPlayer.create(src, containerRef.current, options);
+    };
+
     const loadAsciinemaPlayer = async () => {
       if (typeof window === 'undefined') {
         return;
@@ -30,57 +56,16 @@ const AsciinemaPlayer = ({
           document.head.appendChild(link);
         }
 
-        if (!window.AsciinemaPlayer) {
-          const script = document.createElement('script');
-          script.src =
-            'https://cdn.jsdelivr.net/npm/asciinema-player@__VERSION__/dist/bundle/asciinema-player.min.js';
-          script.onload = () => {
-            if (containerRef.current && window.AsciinemaPlayer) {
-              const options = {
-                autoPlay,
-                loop,
-                preload,
-                controls,
-                theme,
-                terminalLineHeight,
-                terminalFontFamily,
-              };
-
-              if (poster) {
-                options.poster = poster;
-              }
-
-              if (startAt !== undefined) {
-                options.startAt = startAt;
-              }
-
-              window.AsciinemaPlayer.create(src, containerRef.current, options);
-            }
-          };
-          document.head.appendChild(script);
-        } else {
-          if (containerRef.current && window.AsciinemaPlayer) {
-            const options = {
-              autoPlay,
-              loop,
-              preload,
-              controls,
-              theme,
-              terminalLineHeight,
-              terminalFontFamily,
-            };
-
-            if (poster) {
-              options.poster = poster;
-            }
-
-            if (startAt !== undefined) {
-              options.startAt = startAt;
-            }
-
-            window.AsciinemaPlayer.create(src, containerRef.current, options);
-          }
+        if (window.AsciinemaPlayer) {
+          createPlayer();
+          return;
         }
+
+        const script = document.createElement('script');
+        script.src =
+          'https://cdn.jsdelivr.net/npm/asciinema-player@__VERSION__/dist/bundle/asciinema-player.min.js';
+        script.onload = createPlayer;
+        document.head.appendChild(script);
       } catch (error) {
         console.error('Failed to load Asciinema player:', error);
       }

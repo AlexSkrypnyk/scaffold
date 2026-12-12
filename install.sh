@@ -10,8 +10,9 @@
 #
 # The script can run interactively (with prompts) or non-interactively (with
 # options). Passing any option switches to non-interactive mode: prompts are
-# skipped, unspecified choices use their defaults, and --namespace, --name and
-# --author are required.
+# skipped, unspecified choices use their defaults, and --author is required.
+# --namespace and --name are required unless --github-owner, --github-repo or
+# the 'origin' remote supply them.
 #
 # @usage:
 # Interactive prompt:
@@ -184,19 +185,8 @@ interactive=1
 # @param $2 string Conversion type
 #
 # Conversion types:
-#   file_name        : lowercase with underscores (my_file_name)
-#   route_path       : lowercase with underscores (my_route_path)
-#   deployment_id    : lowercase with underscores (my_deployment_id)
-#   domain_name      : lowercase, underscores, no hyphens (mydomain_name)
-#   package_namespace: lowercase, underscores, no hyphens (mypackage_namespace)
-#   namespace        : PascalCase, no spaces/hyphens (MyNamespace)
-#   class_name       : PascalCase, no spaces/hyphens (MyClassName)
-#   package_name     : lowercase with hyphens (my-package-name)
-#   function_name    : lowercase with underscores (my_function_name)
-#   ui_id            : lowercase with underscores (my_ui_id)
-#   cli_command      : lowercase with underscores (my_cli_command)
-#   log_entry        : unchanged (My Log Entry)
-#   code_comment_title: unchanged (My Comment Title)
+#   namespace   : PascalCase, no spaces/hyphens (MyNamespace)
+#   package_name: lowercase with hyphens (my-package-name)
 #
 # @return string Converted string
 #
@@ -205,23 +195,11 @@ convert_string() {
   local conversion_type="${2}"
 
   case "${conversion_type}" in
-    "file_name" | "route_path" | "deployment_id")
-      echo "${input_string}" | tr ' ' '_' | tr '[:upper:]' '[:lower:]'
-      ;;
-    "domain_name" | "package_namespace")
-      echo "${input_string}" | tr ' ' '_' | tr '[:upper:]' '[:lower:]' | tr -d '-'
-      ;;
-    "namespace" | "class_name")
+    "namespace")
       echo "${input_string}" | awk -F" " '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); } 1' | tr -d ' -'
       ;;
     "package_name")
       echo "${input_string}" | tr ' ' '-' | tr '[:upper:]' '[:lower:]'
-      ;;
-    "function_name" | "ui_id" | "cli_command")
-      echo "${input_string}" | tr ' ' '_' | tr '[:upper:]' '[:lower:]'
-      ;;
-    "log_entry" | "code_comment_title")
-      echo "${input_string}"
       ;;
     *)
       echo "Error: Invalid conversion type '${conversion_type}'" >&2
