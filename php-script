@@ -10,12 +10,13 @@
  * external packages.
  *
  * To adopt script template:
- * - Replace "PHP CLI script template" with your script human name.
- * - Replace "php-script" with your script file name.
- * - Update arguments count check to suit your needs.
- * - Update print_help() function with your content.
- * - Copy '/tests' directory into your project and update
- *   ExampleScriptUnitTest.php (with a test class inside) to a script file name.
+ * - Replace "PHP CLI script template" with the script's human name.
+ * - Replace "php-script" with the script's file name.
+ * - Update the argument count check as needed.
+ * - Update the print_help() content.
+ * - Copy '/tests' directory into the project and update
+ *   ExampleScriptUnitTest.php (with a test class inside) to the script's file
+ *   name.
  * - Remove this block of comments.
  * -----------------------------------------------------------------------------
  *
@@ -51,7 +52,7 @@ function main(array $argv, int $argc): void {
     throw new \Exception('Please provide a value of the first argument.');
   }
 
-  // Add your logic here.
+  // Add the script logic here.
   verbose(sprintf('Would execute script business logic with argument %s.', $argv[1]));
 }
 

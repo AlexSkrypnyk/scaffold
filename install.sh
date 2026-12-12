@@ -329,11 +329,10 @@ remove_scaffold_workflows() {
 #
 # @param $1 string Token name (without #;< or #;> prefixes)
 #
-# Example:
+# Example - the whole block below is removed, markers included:
 #   #;< PHP
 #   Some PHP-specific content
 #   #;> PHP
-#   This entire block will be removed
 #
 remove_tokens_with_content() {
   local token="${1}"
@@ -598,8 +597,6 @@ remove_php() {
   rm -f phpunit.xml || true
   rm -f rector.php || true
 
-  rm -Rf docs/php || true
-
   remove_string_content_line "\/tests" ".gitattributes"
   remove_string_content_line "\/phpcs.xml" ".gitattributes"
   remove_string_content_line "\/phpstan.neon" ".gitattributes"
@@ -624,10 +621,8 @@ remove_php_command() {
   rm -f bin/php-command || true
   rmdir bin >/dev/null 2>&1 || true
   rm -Rf src/Command || true
-  rm -f tests/phpunit/Functional/ApplicationFunctionalTestCase.php || true
   rm -f tests/phpunit/Functional/RollDiceCommandTest.php || true
   rm -f tests/phpunit/Functional/SayHelloCommandTest.php || true
-  rm -f docs/content/php/php-command.mdx || true
 
   remove_tokens_with_content "PHP_COMMAND"
 
@@ -636,7 +631,6 @@ remove_php_command() {
 
 remove_php_command_build() {
   rm -f box.json || true
-  rm -f docs/content/ci/php-packaging.mdx || true
   remove_tokens_with_content "PHP_PHAR"
 
   [ -f composer.json ] || return 0
@@ -971,7 +965,7 @@ disable_renovate_runtime_updates() {
   printf -v rule '        {\n            "matchManagers": ["%s"],\n            "matchFileNames": ["%s"],\n            "matchDepTypes": ["%s"],\n            "enabled": false\n        },\n' "${1}" "${2}" "${3}"
 
   # BSD 'sed a\' strips leading whitespace from the appended text, and awk
-  # rejects a newline in a '-v' value, so the rule travels through ENVIRON.
+  # rejects a newline in a '-v' value, so the rule is passed through ENVIRON.
   RULE="${rule}" awk '{ print } /"packageRules": \[/ { printf "%s", ENVIRON["RULE"] }' renovate.json >renovate.json.tmp
   mv renovate.json.tmp renovate.json
 }
@@ -3770,14 +3764,13 @@ fetch_and_stage_template() {
 ##
 # Download the template into the current directory, then re-run in place.
 #
-# Runs only when the template is absent (for example when this script was
-# fetched and piped straight from 'curl'). Requires an empty directory so
-# nothing is clobbered. After the download the freshly written on-disk script is
-# re-executed with stdin reconnected to the terminal, so interactive prompts
-# work even though this instance was fed through a pipe. Does not return.
+# Requires an empty directory so nothing is clobbered. After the download, the
+# extracted script is re-executed with stdin reconnected to the terminal, so
+# interactive prompts work when this instance was read from a pipe. Does not
+# return.
 #
 bootstrap_template() {
-  if ! command -v tar >/dev/null 2>&1; then
+  if ! has_command tar; then
     echo "Error: 'tar' is required to bootstrap the template." >&2
     exit 1
   fi
@@ -3796,11 +3789,10 @@ bootstrap_template() {
     exit 1
   fi
 
-  # Re-run the freshly extracted script as a normal on-disk invocation so init
-  # proceeds against the downloaded files. In interactive mode reconnect stdin to
-  # the terminal (a piped stdin is already at EOF) when one is actually
-  # reachable; other modes keep the inherited stdin so non-interactive and CI
-  # runs, where /dev/tty exists but cannot be opened, are unaffected.
+  # A piped stdin is already at EOF, so interactive mode reads from the terminal
+  # when it can be opened. Other modes keep the inherited stdin, so
+  # non-interactive and CI runs, where /dev/tty exists but cannot be opened, are
+  # unaffected.
   local script
   script="$(bootstrapped_script)"
 
@@ -3824,7 +3816,6 @@ process_project() {
   : "${author:?Author is required}"
 
   if [ "${use_php}" = "y" ]; then
-
     if [ "${use_php_command}" = "y" ]; then
       if [ "${use_php_command_build:-n}" != "y" ]; then
         remove_php_command_build
@@ -3946,8 +3937,6 @@ main() {
     return 0
   fi
 
-  # When the template is absent (for example this script was fetched and piped
-  # straight from 'curl'), download it into the current directory and re-run.
   if ! template_present; then
     bootstrap_template "$@"
   fi
@@ -3968,15 +3957,13 @@ main() {
   remove_self_script
 }
 
-# Run main only when the script is executed, not when it is sourced. When
-# piped through 'bash -s' the script has no source file, so
-# "${BASH_SOURCE[0]}" is empty - that case must still run.
+# Run main only when the script is executed, not when it is sourced. Piped
+# through 'bash -s', the script has no source file and "${BASH_SOURCE[0]}" is
+# empty, so main runs in that case too.
 #
-# main is the final statement, which also bounds the effect of a truncated
-# 'curl ... | bash' download. Every file and network operation lives inside a
-# function that only main invokes, so a cut-off download performs no real
-# work - at most the harmless top-level variable and option setup before it
-# hits EOF.
+# Every file and network operation is inside a function that only main calls,
+# and main is the final statement. A truncated 'curl ... | bash' download
+# runs at most the top-level variable and option setup.
 if [ -z "${BASH_SOURCE[0]:-}" ] || [ "${BASH_SOURCE[0]}" = "${0}" ]; then
   main "$@"
 fi

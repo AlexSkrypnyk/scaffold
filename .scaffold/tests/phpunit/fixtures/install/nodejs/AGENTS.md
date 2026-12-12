@@ -105,7 +105,7 @@
 -
 -1. **PHP_CodeSniffer** - Drupal coding standards + strict types requirement
 -  - Config: `phpcs.xml`
--  - Rules: Drupal standard, Generic.PHP.RequireStrictTypes
+-  - Rules: Drupal standard, DrevOps standard, Generic.PHP.RequireStrictTypes
 -  - Relaxed rules in test files (long arrays, missing function docs)
 -
 -2. **PHPStan** - Level 9 static analysis

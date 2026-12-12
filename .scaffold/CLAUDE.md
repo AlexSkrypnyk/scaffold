@@ -229,7 +229,7 @@ so a lock refreshed on a newer PHP still installs on the 8.3 CI jobs.
 regenerates every lock file weekly. Lock file maintenance has no release
 timestamps, so each package manager enforces the 3-day age itself. npm
 enforces it through `min-release-age=3` in `.npmrc`, which needs npm 11.10.0,
-hence `"npm": ">=11.10.0"` in `engines`. With
+so the `npm` floor in `engines` stays at 11.10.0 or later. With
 `minimumReleaseAgePackageManagerSync`, Renovate skips its own wait for npm lock
 file maintenance only while `engines` allows no older npm, so keep that floor.
 For a `package-lock.json` with no `.npmrc` beside it, such as the docs site's,
@@ -418,14 +418,14 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
 
 - `_baseline` - Default configuration (all features enabled)
 - `name` - Custom namespace/project/author names
-- `php_command`, `php_script`, `php_library`, `nodejs`, `shell` - Individual
-  language selections
+- `php_command`, `php_script`, `php_library`, `nodejs`, `nodejs_library`,
+  `shell` - Individual language selections
 - `no_languages` - No languages selected
 - `docker`, `docker_custom_image_name`, `docker_dockerhub` - Docker enabled,
   with the default and a custom image name on GHCR, and on Docker Hub
 - Feature toggles: `no_release_drafter`, `no_pr_autoassign`, `no_funding`,
   `no_pr_template`, `no_renovate`, `no_docs`, `no_schedule`, `no_phar`,
-  `windows`, `no_audit`
+  `windows`, `no_audit`, `test_actions`
 - AI options: `no_ai`, `ai_arch_docs_plantuml`, `no_ai_arch_docs`, `no_docs_no_ai_arch_docs`
 
 #### Running Init Tests
@@ -480,14 +480,12 @@ composer update-snapshots
 
 ## Template Documentation Testing
 
-The `docs/` directory contains a Docusaurus site that documents the scaffold
-itself.
-
-**Important:** This is documentation ABOUT the scaffold template, not for
-projects created from it.
+The `.scaffold/docs/` directory contains the Docusaurus site that documents the
+scaffold itself, published at getscaffold.dev. The root `docs/` directory is the
+documentation site that ships to generated projects.
 
 ```bash
-cd docs
+cd .scaffold/docs
 npm install
 npm test # Jest tests for React components
 npm run spellcheck # CSpell validation
@@ -672,7 +670,7 @@ It also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
   - Call `remove_tokens_with_content "PYTHON"` if disabled
 4. **Add CI workflow** `.github/workflows/test-python.yml`
 5. **Add tests** for the example Python code
-6. **Update documentation** in `docs/`
+6. **Update documentation** in `.scaffold/docs/content/`
 
 ### Adding Conditional Dependencies
 
