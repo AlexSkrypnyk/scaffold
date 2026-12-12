@@ -2434,6 +2434,35 @@ create_release_project() {
   assert_output_contains "Use Shell                        : n"
 }
 
+@test "collect_interactive publishes Docker images to GHCR by default" {
+  local tmpdir="${BATS_TEST_TMPDIR}/collect_interactive_docker_ghcr"
+  mkdir -p "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\ny\n\n\n')"
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_output_contains "Use Docker                       : y"
+  assert_output_contains "  Docker registry                : ghcr"
+  assert_output_contains "  Docker image name              : acmeapp/acme-app"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --no-php --no-nodejs --no-shell --docker'
+}
+
+@test "collect_interactive asks for the Docker registry and image name" {
+  local tmpdir="${BATS_TEST_TMPDIR}/collect_interactive_docker_hub"
+  mkdir -p "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\ny\ndockerhub\nacme/api-image\n')"
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_output_contains "  Docker registry                : dockerhub"
+  assert_output_contains "  Docker image name              : acme/api-image"
+  assert_output_contains "--docker-image-name=acme/api-image --docker-registry=dockerhub"
+}
+
 @test "template_present detects the .scaffold directory" {
   local tmpdir="${BATS_TEST_TMPDIR}/template_present"
   mkdir -p "${tmpdir}/.scaffold"
