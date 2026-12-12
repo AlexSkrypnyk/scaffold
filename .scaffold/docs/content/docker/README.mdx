@@ -13,7 +13,9 @@ Docker support is off by default. To turn it on, run `install.sh` with `--docker
 
 ## 1 way to use Docker
 
-Docker support sets up 1 form: a container image that people pull from Docker Hub and run. The image name defaults to your `install.sh` namespace in lowercase, a slash and your project name: `AcmeApp` and `acme-app` give `acmeapp/acme-app`. To pick another name, pass `--docker-image-name` or answer the **Docker image name** prompt. `--docker-image-name` also turns Docker support on.
+Docker support sets up 1 form: a container image that people pull from a registry and run. The workflows publish it to GitHub Container Registry (GHCR) or to Docker Hub. GHCR is the default, because it needs no secrets. To pick the registry, pass `--docker-registry=ghcr` or `--docker-registry=dockerhub`, or answer the **Docker registry** prompt.
+
+The image name defaults to your `install.sh` namespace in lowercase, a slash and your project name: `AcmeApp` and `acme-app` give `acmeapp/acme-app`. On GHCR, the published image starts with the registry host: `ghcr.io/acmeapp/acme-app`. To pick another name, pass `--docker-image-name` or answer the **Docker image name** prompt. `--docker-image-name` and `--docker-registry` also turn Docker support on.
 
 ## Pages in this section
 
@@ -22,4 +24,4 @@ Pick the page for your task:
 - [Image](./image.mdx): see what `Dockerfile` and `entrypoint.sh` contain, then build and run the image
 - [Linting](./linting.mdx): check the `Dockerfile` with Hadolint
 - [Testing](./testing.mdx): see what `.github/workflows/test-docker.yml` checks
-- [Publishing](./publishing.mdx): publish the image to Docker Hub
+- [Publishing](./publishing.mdx): publish the image to GHCR or Docker Hub

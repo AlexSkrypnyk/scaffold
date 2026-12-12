@@ -24,10 +24,11 @@ The initialization script performs three main operations:
   - `yournamespace` → User's namespace
   - `yourproject` → User's project name
   - `Your Name` → User's author name
-  - `yournamespace/yourdockerimage` → Docker image name, used only in Docker
-    references (Docker workflows, `DOCKER` blocks, Claude `docker` rules).
-    It is a separate placeholder because the default image name equals the
-    Composer package name, and both appear in the same files
+  - `yournamespace/yourdockerimage` → Docker image reference, used only in
+    Docker references (Docker workflows, `DOCKER` blocks, Claude `docker`
+    rules). It is a separate placeholder because the default image name equals
+    the Composer package name, and both appear in the same files. For GHCR,
+    `docker_image_ref()` prefixes the name with `ghcr.io/`
 
 2. **Feature Selection** - Enables/disables template features using token system
 
@@ -87,6 +88,13 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `NODEJS_LIBRARY` - The commented `/package-lock.json` rule in `.gitignore`,
   uncommented for a NodeJS library (`--nodejs-library`) and removed for an
   application
+- `REGISTRY_GHCR` and `REGISTRY_DOCKERHUB` - The registry login steps, the
+  `packages: write` permission and the registry notes of the Docker workflows
+  and docs. `process_docker_registry()` keeps the family of the selected
+  `--docker-registry` (`ghcr` by default). They are not named `DOCKER_*`,
+  because removing `DOCKER` would prefix-match them. Both families stay live
+  in the template repository, which publishes through `DOCKER_IMAGE` to
+  Docker Hub
 - `SCHEDULE` - Daily scheduled "is it buildable?" trigger in the test workflows
 - `WINDOWS` - The `windows-latest` matrix entries and Windows-only steps in the
   PHP, Node.js and Shell test workflows, removed by `remove_windows()` unless
@@ -413,8 +421,8 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
 - `php_command`, `php_script`, `php_library`, `nodejs`, `shell` - Individual
   language selections
 - `no_languages` - No languages selected
-- `docker`, `docker_custom_image_name` - Docker enabled, with the default and
-  a custom image name
+- `docker`, `docker_custom_image_name`, `docker_dockerhub` - Docker enabled,
+  with the default and a custom image name on GHCR, and on Docker Hub
 - Feature toggles: `no_release_drafter`, `no_pr_autoassign`, `no_funding`,
   `no_pr_template`, `no_renovate`, `no_docs`, `no_schedule`, `no_phar`,
   `windows`, `no_audit`

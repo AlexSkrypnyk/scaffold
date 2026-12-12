@@ -67,6 +67,7 @@ use_shell=""
 shell_command_name=""
 use_docker=""
 docker_image_name=""
+docker_registry=""
 use_release_drafter=""
 use_pr_autoassign=""
 use_funding=""
@@ -831,6 +832,34 @@ remove_docker() {
   rm -f .github/workflows/release-docker.yml || true
 
   remove_tokens_with_content "DOCKER"
+  remove_tokens_with_content "REGISTRY_GHCR"
+  remove_tokens_with_content "REGISTRY_DOCKERHUB"
+}
+
+##
+# Print the image reference that the Docker workflows publish.
+#
+# The image name carries no registry host, so a GitHub Container Registry
+# image gets 'ghcr.io' here. A name that already starts with it is kept.
+#
+docker_image_ref() {
+  if [ "${docker_registry:-ghcr}" != "ghcr" ] || [[ ${docker_image_name} == ghcr.io/* ]]; then
+    echo "${docker_image_name}"
+    return 0
+  fi
+
+  echo "ghcr.io/${docker_image_name}"
+}
+
+##
+# Keep the workflow steps and notes of the selected registry only.
+#
+process_docker_registry() {
+  if [ "${docker_registry:-ghcr}" = "ghcr" ]; then
+    remove_tokens_with_content "REGISTRY_DOCKERHUB"
+  else
+    remove_tokens_with_content "REGISTRY_GHCR"
+  fi
 }
 
 remove_release_drafter() {
@@ -2928,6 +2957,9 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --shell-command-name=VALUE     Shell script name (default: project name).
   --docker, --no-docker          Docker support (default: off).
   --docker-image-name=VALUE      Docker image name (default: namespace/project).
+  --docker-registry=VALUE        Registry the image is published to: ghcr
+                                 (GitHub Container Registry) or dockerhub
+                                 (default: ghcr).
   --release-drafter, --no-release-drafter   GitHub Release Drafter.
   --pr-autoassign, --no-pr-autoassign       GitHub PR author auto-assign.
   --funding, --no-funding        GitHub funding configuration.
@@ -3062,6 +3094,18 @@ parse_args() {
       --no-docker) use_docker="n" ;;
       --docker-image-name=*)
         docker_image_name="${1#*=}"
+        use_docker="y"
+        ;;
+      --docker-registry=*)
+        docker_registry="${1#*=}"
+        case "${docker_registry}" in
+          ghcr | dockerhub) ;;
+          *)
+            echo "Error: Invalid value for --docker-registry: ${docker_registry}. Allowed values: ghcr, dockerhub." >&2
+            echo "Run with --help for usage." >&2
+            exit 1
+            ;;
+        esac
         use_docker="y"
         ;;
 
@@ -3281,7 +3325,10 @@ apply_noninteractive_defaults() {
   fi
 
   [ "${use_shell}" = "y" ] && : "${shell_command_name:=${project}}"
-  [ "${use_docker}" = "y" ] && : "${docker_image_name:=$(to_lowercase "${namespace}")/${project}}"
+  if [ "${use_docker}" = "y" ]; then
+    : "${docker_image_name:=$(to_lowercase "${namespace}")/${project}}"
+    : "${docker_registry:=ghcr}"
+  fi
 
   if [ "${use_ai}" = "y" ]; then
     : "${use_ai_arch_docs:=mermaid}"
@@ -3309,6 +3356,7 @@ print_summary() {
   echo "  Is it a library                : ${use_nodejs_library}"
   echo "Use Shell                        : ${use_shell}"
   echo "Use Docker                       : ${use_docker}"
+  [ "${use_docker}" = "y" ] && echo "  Docker registry                : ${docker_registry}"
   [ "${use_docker}" = "y" ] && echo "  Docker image name              : ${docker_image_name}"
   echo "Use GitHub release drafter       : ${use_release_drafter}"
   echo "Use GitHub PR author auto-assign : ${use_pr_autoassign}"
@@ -3388,11 +3436,13 @@ print_reproduce_command() {
   fi
 
   if [ "${use_docker}" = "y" ]; then
-    if [ "${docker_image_name}" = "$(to_lowercase "${namespace}")/${project}" ]; then
-      args+=("--docker")
-    else
+    if [ "${docker_image_name}" != "$(to_lowercase "${namespace}")/${project}" ]; then
       args+=("--docker-image-name=${docker_image_name}")
+    elif [ "${docker_registry}" = "ghcr" ]; then
+      args+=("--docker")
     fi
+
+    [ "${docker_registry}" = "ghcr" ] || args+=("--docker-registry=${docker_registry}")
   fi
 
   [ "${use_release_drafter}" = "y" ] || args+=("--no-release-drafter")
@@ -3505,6 +3555,7 @@ collect_interactive() {
 
   use_docker="$(ask_yesno "Use Docker" "N")"
   if [ "${use_docker}" = "y" ]; then
+    docker_registry="$(ask_choice "  Docker registry" "ghcr" "ghcr dockerhub")"
     docker_image_name=$(ask "  Docker image name" "$(to_lowercase "${namespace}")/${project}")
   fi
 
@@ -3778,7 +3829,8 @@ process_project() {
   fi
 
   if [ "${use_docker}" = "y" ]; then
-    replace_string_content "yournamespace/yourdockerimage" "${docker_image_name}"
+    process_docker_registry
+    replace_string_content "yournamespace/yourdockerimage" "$(docker_image_ref)"
   else
     remove_docker
   fi

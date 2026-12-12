@@ -1890,6 +1890,7 @@ default_answers() {
   use_shell="y"
   shell_command_name="acme-app"
   use_docker="n"
+  docker_registry="ghcr"
   use_release_drafter="y"
   use_pr_autoassign="y"
   use_funding="y"
@@ -1943,6 +1944,8 @@ default_answers() {
     "use_php_command=n use_php_script=n" " --no-php-command --no-php-script"
     "use_shell=n" " --no-shell"
     "use_docker=y docker_image_name=acme/app" " --docker-image-name=acme/app"
+    "use_docker=y docker_image_name=acmeapp/acme-app docker_registry=dockerhub" " --docker-registry=dockerhub"
+    "use_docker=y docker_image_name=acme/app docker_registry=dockerhub" " --docker-image-name=acme/app --docker-registry=dockerhub"
     "use_ai=n" " --no-ai"
     "use_ai_arch_docs=none" " --ai-arch-docs=none"
   )

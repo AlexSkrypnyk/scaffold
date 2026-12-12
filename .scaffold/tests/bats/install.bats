@@ -1264,6 +1264,55 @@ TOKENS
   assert_equal "${use_docker}" "y"
 }
 
+@test "parse_args --docker-registry=dockerhub selects Docker Hub and implies Docker support" {
+  parse_args --docker-registry=dockerhub
+  assert_equal "${docker_registry}" "dockerhub"
+  assert_equal "${use_docker}" "y"
+}
+
+@test "parse_args --docker-registry=ghcr selects GHCR and implies Docker support" {
+  parse_args --docker-registry=ghcr
+  assert_equal "${docker_registry}" "ghcr"
+  assert_equal "${use_docker}" "y"
+}
+
+@test "parse_args rejects an unknown Docker registry" {
+  run parse_args --docker-registry=gcr
+  assert_failure
+  assert_output_contains "Error: Invalid value for --docker-registry: gcr. Allowed values: ghcr, dockerhub."
+}
+
+@test "apply_noninteractive_defaults publishes Docker images to GHCR" {
+  namespace="AcmeApp"
+  project="acme-app"
+  use_docker="y"
+  apply_noninteractive_defaults
+  assert_equal "${docker_registry}" "ghcr"
+  assert_equal "${docker_image_name}" "acmeapp/acme-app"
+
+  docker_registry="dockerhub"
+  apply_noninteractive_defaults
+  assert_equal "${docker_registry}" "dockerhub"
+}
+
+@test "docker_image_ref adds the registry host for GHCR only" {
+  # Registry, image name, expected reference.
+  local cases=(
+    "ghcr" "acme/app" "ghcr.io/acme/app"
+    "ghcr" "ghcr.io/acme/app" "ghcr.io/acme/app"
+    "dockerhub" "acme/app" "acme/app"
+    "" "acme/app" "ghcr.io/acme/app"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 3)); do
+    docker_registry="${cases[i]}"
+    docker_image_name="${cases[i + 1]}"
+    run docker_image_ref
+    assert_output "${cases[i + 2]}"
+  done
+}
+
 @test "parse_args --test-actions enables GitHub Actions linting" {
   parse_args --test-actions
   assert_equal "${use_test_actions}" "y"
@@ -1468,6 +1517,8 @@ TOKENS
   assert_success
   assert_output_contains "Use PHP                          : n"
   assert_output_contains "Use Docker                       : y"
+  assert_output_contains "Docker registry                : ghcr"
+  assert_output_contains "Docker image name              : acmeapp/acme-app"
 }
 
 @test "collect_noninteractive keeps GitHub Actions linting off by default" {
@@ -2082,6 +2133,7 @@ RELEASING
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_docker="y"
+  docker_registry="dockerhub"
   docker_image_name="acme/api-image"
 
   pushd "${tmpdir}" >/dev/null || return 1
@@ -2093,6 +2145,70 @@ RELEASING
   assert_file_contains "${tmpdir}/README.md" "composer require acmeapp/acme-app"
   assert_file_contains "${tmpdir}/package-meta.json" '"name": "acmeapp/acme-app"'
   assert_file_not_contains "${tmpdir}/package-meta.json" "acme/api-image"
+}
+
+@test "process_docker_registry keeps only the selected registry" {
+  local tmpdir="${BATS_TEST_TMPDIR}/process_docker_registry"
+  local workflow="${tmpdir}/.github/workflows/test-docker.yml"
+  local registry
+
+  for registry in ghcr dockerhub; do
+    mkdir -p "${tmpdir}/.github/workflows"
+    printf '      # yamllint disable-line #;< REGISTRY_GHCR\n      registry: ghcr.io\n      # yamllint disable-line #;> REGISTRY_GHCR\n      # yamllint disable-line #;< REGISTRY_DOCKERHUB\n      username: DOCKER_USER\n      # yamllint disable-line #;> REGISTRY_DOCKERHUB\n' >"${workflow}"
+
+    docker_registry="${registry}"
+    pushd "${tmpdir}" >/dev/null || return 1
+    process_docker_registry
+    popd >/dev/null || return 1
+
+    if [ "${registry}" = "ghcr" ]; then
+      assert_file_contains "${workflow}" "registry: ghcr.io"
+      assert_file_not_contains "${workflow}" "DOCKER_USER"
+    else
+      assert_file_contains "${workflow}" "DOCKER_USER"
+      assert_file_not_contains "${workflow}" "ghcr.io"
+    fi
+  done
+}
+
+@test "remove_docker removes the registry blocks" {
+  local tmpdir="${BATS_TEST_TMPDIR}/remove_docker_registry"
+  mkdir -p "${tmpdir}"
+  printf 'keep\n[//]: # (#;< REGISTRY_GHCR)\nghcr\n[//]: # (#;> REGISTRY_GHCR)\n[//]: # (#;< REGISTRY_DOCKERHUB)\nhub\n[//]: # (#;> REGISTRY_DOCKERHUB)\n' >"${tmpdir}/NOTES.md"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_docker
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/NOTES.md" "keep"
+  assert_file_not_contains "${tmpdir}/NOTES.md" "ghcr"
+  assert_file_not_contains "${tmpdir}/NOTES.md" "hub"
+}
+
+@test "process_project prefixes the GHCR host on Docker references" {
+  local tmpdir="${BATS_TEST_TMPDIR}/process_project_docker_ghcr"
+  mkdir -p "${tmpdir}/.github/workflows"
+  printf '# /.editorconfig   export-ignore\n# /docs            export-ignore\n' >"${tmpdir}/.gitattributes"
+  printf 'docker pull yournamespace/yourdockerimage\ncomposer require yournamespace/yourproject\n' >"${tmpdir}/README.dist.md"
+  echo "Contributing dist content" >"${tmpdir}/CONTRIBUTING.dist.md"
+  echo "tags: yournamespace/yourdockerimage:test" >"${tmpdir}/.github/workflows/test-docker.yml"
+
+  namespace="AcmeApp"
+  project="acme-app"
+  author="Jane Doe"
+  project_pascalcase="AcmeApp"
+  remove_self="n"
+  use_docker="y"
+  docker_registry="ghcr"
+  docker_image_name="acmeapp/acme-app"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_project
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/.github/workflows/test-docker.yml" "tags: ghcr.io/acmeapp/acme-app:test"
+  assert_file_contains "${tmpdir}/README.md" "docker pull ghcr.io/acmeapp/acme-app"
+  assert_file_contains "${tmpdir}/README.md" "composer require acmeapp/acme-app"
 }
 
 @test "process_project scaffolds a class library when both entry points are declined" {

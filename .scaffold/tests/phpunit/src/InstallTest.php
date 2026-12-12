@@ -162,6 +162,7 @@ final class InstallTest extends UnitTestCase {
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
         'use_docker' => self::$tuiYes,
+        'docker_registry' => self::TUI_DEFAULT,
         'docker_image_name' => self::TUI_DEFAULT,
       ],
     ];
@@ -177,7 +178,24 @@ final class InstallTest extends UnitTestCase {
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
         'use_docker' => self::$tuiYes,
+        'docker_registry' => self::TUI_DEFAULT,
         'docker_image_name' => 'acme/api-image',
+      ],
+    ];
+    yield 'docker dockerhub' => [
+      [
+        'use_php' => self::$tuiNo,
+        'use_php_command' => self::TUI_SKIP,
+        'php_command_name' => self::TUI_SKIP,
+        'use_php_command_build' => self::TUI_SKIP,
+        'use_php_script' => self::TUI_SKIP,
+        'use_nodejs' => self::$tuiNo,
+        'use_nodejs_library' => self::TUI_SKIP,
+        'use_shell' => self::$tuiNo,
+        'shell_command_name' => self::TUI_SKIP,
+        'use_docker' => self::$tuiYes,
+        'docker_registry' => 'dockerhub',
+        'docker_image_name' => self::TUI_DEFAULT,
       ],
     ];
     yield 'no release drafter' => [
@@ -1150,7 +1168,8 @@ final class InstallTest extends UnitTestCase {
     $composer = ['Bash(composer install)', 'Bash(composer lint)', 'Bash(composer lint-fix)', 'Bash(composer test)', 'Bash(composer test-coverage)'];
     $npm_nodejs = ['Bash(npm run lint)', 'Bash(npm run lint-fix)', 'Bash(npm run test)', 'Bash(npm run test-coverage)'];
     $npm_docs = ['Bash(npm start)', 'Bash(npm run build)', 'Bash(npm run spellcheck)'];
-    $docker = ['Bash(docker build -t acmeapp/acme-app .)', 'Bash(docker run --rm acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:*)'];
+    $docker = ['Bash(docker build -t ghcr.io/acmeapp/acme-app .)', 'Bash(docker run --rm ghcr.io/acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:*)'];
+    $docker_hub = ['Bash(docker build -t acmeapp/acme-app .)', 'Bash(docker run --rm acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:*)'];
 
     yield 'defaults' => [
       [],
@@ -1161,6 +1180,11 @@ final class InstallTest extends UnitTestCase {
       ['--docker'],
       $docker,
       [...$wildcards, 'Bash(docker build -t yournamespace/yourdockerimage .)'],
+    ];
+    yield 'with docker on docker hub' => [
+      ['--docker-registry=dockerhub'],
+      $docker_hub,
+      [...$wildcards, 'Bash(docker build -t ghcr.io/acmeapp/acme-app .)'],
     ];
     yield 'ai arch docs plantuml' => [
       ['--ai-arch-docs=plantuml'],
@@ -1442,34 +1466,91 @@ final class InstallTest extends UnitTestCase {
       'README.md' => ['https://github.com/acmeapp/acme-app/issues', 'https://img.shields.io/github/v/release/acmeapp/acme-app'],
     ];
 
+    $not_package = [
+      'composer.json' => ['acme/api-image'],
+      'package.json' => ['acme/api-image'],
+      'README.md' => ['github.com/acme/api-image', 'composer require acme/api-image'],
+      'Dockerfile' => ['acme/api-image'],
+      'docs/docusaurus.config.js' => ['acme/api-image'],
+    ];
+    $ghcr = [
+      '.github/workflows/test-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write'],
+      '.github/workflows/release-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write', 'subject-name: ${{ env.IMAGE_SUBJECT }}'],
+      'AGENTS.md' => ['push to GitHub Container Registry'],
+      'RELEASING.md' => ['to GitHub Container Registry', '**Package settings**'],
+    ];
+    $not_ghcr = [
+      '.github/workflows/test-docker.yml' => ['ghcr.io', 'packages: write', 'GITHUB_TOKEN'],
+      '.github/workflows/release-docker.yml' => ['ghcr.io', 'packages: write', 'GITHUB_TOKEN'],
+      'AGENTS.md' => ['GitHub Container Registry'],
+      'RELEASING.md' => ['GitHub Container Registry'],
+    ];
+    $docker_hub = [
+      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS'],
+      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS'],
+      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`'],
+      'RELEASING.md' => ['`DOCKER_USER` secret', '`DOCKER_PASS` secret'],
+      'SECURITY.md' => ['A name without a registry resolves to Docker Hub.'],
+    ];
+    $not_docker_hub = [
+      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub'],
+      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub'],
+      'AGENTS.md' => ['DOCKER_USER', 'DOCKER_PASS'],
+      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS'],
+      'SECURITY.md' => ['resolves to Docker Hub'],
+    ];
+
     yield 'custom image name' => [
       ['--docker-image-name=acme/api-image'],
-      [
-        ...$package,
-        'README.md' => [...$package['README.md'], 'docker pull acme/api-image', 'docker run --rm acme/api-image'],
+      array_merge_recursive($package, $ghcr, [
+        'README.md' => ['docker pull ghcr.io/acme/api-image', 'docker run --rm ghcr.io/acme/api-image'],
         'Dockerfile' => ['org.opencontainers.image.source="https://github.com/acmeapp/acme-app"'],
-        'CONTRIBUTING.md' => ['docker build -t acme/api-image .', 'docker run --rm acme/api-image'],
-        'AGENTS.md' => ['docker build -t acme/api-image .', 'docker run --rm acme/api-image', 'it defaults to `acme/api-image`'],
-        '.claude/settings.json' => ['Bash(docker build -t acme/api-image .)', 'Bash(docker run --rm acme/api-image)'],
-        '.github/workflows/test-docker.yml' => ['tags: acme/api-image:test', 'docker run --rm acme/api-image:test', "vars.DOCKER_IMAGE || 'acme/api-image'"],
-        '.github/workflows/release-docker.yml' => ["vars.DOCKER_IMAGE || 'acme/api-image'"],
-      ],
+        'CONTRIBUTING.md' => ['docker build -t ghcr.io/acme/api-image .', 'docker run --rm ghcr.io/acme/api-image'],
+        'AGENTS.md' => ['docker build -t ghcr.io/acme/api-image .', 'docker run --rm ghcr.io/acme/api-image', 'it defaults to `ghcr.io/acme/api-image`'],
+        '.claude/settings.json' => ['Bash(docker build -t ghcr.io/acme/api-image .)', 'Bash(docker run --rm ghcr.io/acme/api-image)'],
+        '.github/workflows/test-docker.yml' => ['tags: ghcr.io/acme/api-image:test', 'docker run --rm ghcr.io/acme/api-image:test', "vars.DOCKER_IMAGE || 'ghcr.io/acme/api-image'"],
+        '.github/workflows/release-docker.yml' => ["vars.DOCKER_IMAGE || 'ghcr.io/acme/api-image'"],
+      ]),
+      array_merge_recursive($not_package, $not_docker_hub),
+    ];
+    yield 'custom image name with registry host' => [
+      ['--docker-image-name=ghcr.io/acme/api-image'],
+      array_merge_recursive($ghcr, [
+        'README.md' => ['docker pull ghcr.io/acme/api-image'],
+        '.github/workflows/release-docker.yml' => ["vars.DOCKER_IMAGE || 'ghcr.io/acme/api-image'"],
+      ]),
       [
-        'composer.json' => ['acme/api-image'],
-        'package.json' => ['acme/api-image'],
-        'README.md' => ['github.com/acme/api-image', 'composer require acme/api-image'],
-        'Dockerfile' => ['acme/api-image'],
-        'docs/docusaurus.config.js' => ['acme/api-image'],
+        'README.md' => ['ghcr.io/ghcr.io'],
+        '.github/workflows/release-docker.yml' => ['ghcr.io/ghcr.io'],
       ],
+    ];
+    yield 'custom image name on docker hub' => [
+      ['--docker-image-name=acme/api-image', '--docker-registry=dockerhub'],
+      array_merge_recursive($package, $docker_hub, [
+        'README.md' => ['docker pull acme/api-image', 'docker run --rm acme/api-image'],
+        'CONTRIBUTING.md' => ['docker build -t acme/api-image .'],
+        'AGENTS.md' => ['it defaults to `acme/api-image`'],
+        '.claude/settings.json' => ['Bash(docker build -t acme/api-image .)'],
+        '.github/workflows/test-docker.yml' => ['tags: acme/api-image:test', "vars.DOCKER_IMAGE || 'acme/api-image'"],
+        '.github/workflows/release-docker.yml' => ["vars.DOCKER_IMAGE || 'acme/api-image'", 'subject-name: ${{ env.IMAGE_SUBJECT }}'],
+      ]),
+      array_merge_recursive($not_package, $not_ghcr),
     ];
     yield 'default image name' => [
       ['--docker'],
-      [
-        ...$package,
-        'README.md' => [...$package['README.md'], 'docker pull acmeapp/acme-app'],
+      array_merge_recursive($package, $ghcr, [
+        'README.md' => ['docker pull ghcr.io/acmeapp/acme-app'],
+        '.github/workflows/test-docker.yml' => ['tags: ghcr.io/acmeapp/acme-app:test'],
+      ]),
+      $not_docker_hub,
+    ];
+    yield 'default image name on docker hub' => [
+      ['--docker-registry=dockerhub'],
+      array_merge_recursive($package, $docker_hub, [
+        'README.md' => ['docker pull acmeapp/acme-app'],
         '.github/workflows/test-docker.yml' => ['tags: acmeapp/acme-app:test'],
-      ],
-      [],
+      ]),
+      $not_ghcr,
     ];
     yield 'no docker' => [
       ['--no-docker'],
@@ -1535,6 +1616,7 @@ final class InstallTest extends UnitTestCase {
       'use_shell' => self::TUI_DEFAULT,
       'shell_command_name' => self::TUI_DEFAULT,
       'use_docker' => self::TUI_DEFAULT,
+      'docker_registry' => self::TUI_SKIP,
       'docker_image_name' => self::TUI_SKIP,
       'use_release_drafter' => self::TUI_DEFAULT,
       'use_pr_autoassign' => self::TUI_DEFAULT,

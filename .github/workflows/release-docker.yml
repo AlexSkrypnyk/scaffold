@@ -14,6 +14,9 @@ jobs:
 
     permissions:
       contents: read
+      # yamllint disable-line #;< REGISTRY_GHCR
+      packages: write # Push the image to GitHub Container Registry.
+      # yamllint disable-line #;> REGISTRY_GHCR
       id-token: write # Sign the image attestation.
       attestations: write # Record the image attestation.
 
@@ -38,21 +41,38 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # yamllint disable-line #;< REGISTRY_GHCR
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # yamllint disable-line #;> REGISTRY_GHCR
+
+      # yamllint disable-line #;< REGISTRY_DOCKERHUB
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PASS }}
+      # yamllint disable-line #;> REGISTRY_DOCKERHUB
 
-      # The attestation adds the registry itself, so the name drops any
-      # Docker Hub prefix.
+      # A Docker Hub attestation needs the 'index.docker.io' host in its
+      # subject, and a name on another registry already starts with its host.
       - name: Set image name
         env:
           DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE || 'yournamespace/yourdockerimage' }}
         run: |
           image="${DOCKER_IMAGE#index.docker.io/}"
           image="${image#docker.io/}"
+          host="${image%%/*}"
+          subject="index.docker.io/${image}"
+          if [[ "${image}" == */* && ("${host}" == *.* || "${host}" == *:* || "${host}" == localhost) ]]; then
+            subject="${image}"
+          fi
           echo "IMAGE_NAME=${image}" >> "${GITHUB_ENV}"
+          echo "IMAGE_SUBJECT=${subject}" >> "${GITHUB_ENV}"
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta
@@ -77,6 +97,6 @@ jobs:
         if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-name: index.docker.io/${{ env.IMAGE_NAME }}
+          subject-name: ${{ env.IMAGE_SUBJECT }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true

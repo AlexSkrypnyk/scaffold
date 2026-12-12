@@ -78,7 +78,7 @@ chmod +x shell-command.sh
 
 [//]: # (#;> SHELL)
 [//]: # (#;< DOCKER)
-Pull the Docker image from Docker Hub:
+Pull the Docker image:
 
 ```bash
 docker pull yournamespace/yourdockerimage

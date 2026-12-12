@@ -122,6 +122,13 @@ To set up trusted publishing before the first release:
 [//]: # (#;< DOCKER)
 ### Docker image
 
+[//]: # (#;< REGISTRY_GHCR)
+`Release Docker` pushes the `yournamespace/yourdockerimage` image to GitHub Container Registry, tagged with the version and `latest`. It signs in with the workflow's `GITHUB_TOKEN`, so it needs no secrets.
+
+GitHub creates the package as private on its first push. To let anyone pull the image, open the package from the **Packages** list on the repository page. Then change its visibility to public under **Package settings**.
+
+[//]: # (#;> REGISTRY_GHCR)
+[//]: # (#;< REGISTRY_DOCKERHUB)
 `Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version and `latest`.
 
 To add the Docker Hub secrets that `Release Docker` signs in with:
@@ -130,7 +137,8 @@ To add the Docker Hub secrets that `Release Docker` signs in with:
 2. On the **Secrets** tab, add a `DOCKER_USER` secret with your Docker Hub username.
 3. Add a `DOCKER_PASS` secret with a Docker Hub access token.
 
-To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of the same page.
+[//]: # (#;> REGISTRY_DOCKERHUB)
+To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
 
 [//]: # (#;> DOCKER)
 [//]: # (#;< DOCS)

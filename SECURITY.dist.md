@@ -123,6 +123,9 @@ Each image published from a public repository carries a build provenance attesta
 gh attestation verify oci://yournamespace/yourdockerimage:TAG --repo yournamespace/yourproject
 ```
 
-Replace `TAG` with the image tag. A name without a registry resolves to Docker Hub.
+Replace `TAG` with the image tag.
+[//]: # (#;< REGISTRY_DOCKERHUB)
+A name without a registry resolves to Docker Hub.
+[//]: # (#;> REGISTRY_DOCKERHUB)
 
 [//]: # (#;> DOCKER)
