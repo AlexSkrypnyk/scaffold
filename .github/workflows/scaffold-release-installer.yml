@@ -51,12 +51,15 @@ jobs:
           mkdir -p .release
           cp install.sh .release/install.sh
           grep -q '^SCAFFOLD_VERSION="dev"$' .release/install.sh || { echo "::error::install.sh of ${RELEASE_VERSION} holds no SCAFFOLD_VERSION=\"dev\" line to stamp."; exit 1; }
+          grep -q '^SCAFFOLD_COMMIT=""$' .release/install.sh || { echo "::error::install.sh of ${RELEASE_VERSION} holds no SCAFFOLD_COMMIT=\"\" line to stamp."; exit 1; }
           sed -i "s/^SCAFFOLD_VERSION=\"dev\"$/SCAFFOLD_VERSION=\"${RELEASE_VERSION}\"/" .release/install.sh
+          sed -i "s/^SCAFFOLD_COMMIT=\"\"$/SCAFFOLD_COMMIT=\"${GITHUB_SHA}\"/" .release/install.sh
           reported="$(bash .release/install.sh --version)"
           [ "${reported}" = "${RELEASE_VERSION}" ] || { echo "::error::The installer reports version '${reported}', not '${RELEASE_VERSION}'."; exit 1; }
+          grep -qx "SCAFFOLD_COMMIT=\"${GITHUB_SHA}\"" .release/install.sh || { echo "::error::The installer does not pin commit ${GITHUB_SHA}."; exit 1; }
 
       # Pipes the installer into 'bash' in an empty directory, as the one-line
-      # installer does, so it downloads the template of its tag.
+      # installer does, so it downloads the template of its commit.
       - name: Check installer
         run: |
           mkdir installer-check
@@ -180,6 +183,20 @@ jobs:
           for asset in install.sh SHA256SUMS; do
             gh attestation verify ".release/${asset}" --bundle ".release/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}"
           done
+
+      # Tags can move while the job waits for approval, and the assets must
+      # match the commit the tag points to.
+      - name: Check release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+            exit 1
+          fi
 
       # An immutable release takes no assets once published, so on the tag-push
       # path every asset is attached to the draft before it is published.

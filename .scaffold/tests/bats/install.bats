@@ -2575,9 +2575,34 @@ create_release_project() {
   assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/feature-x.tar.gz"
 }
 
-@test "resolve_archive_url uses the release of a release installer" {
+@test "resolve_archive_url prefers --ref over the installer commit" {
   SCAFFOLD_ARCHIVE_URL=""
   SCAFFOLD_VERSION="9.9.9"
+  SCAFFOLD_COMMIT="0123456789abcdef0123456789abcdef01234567"
+  archive_ref="feature-x"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/feature-x.tar.gz"
+}
+
+@test "resolve_archive_url uses the commit of a release installer" {
+  SCAFFOLD_ARCHIVE_URL=""
+  SCAFFOLD_VERSION="9.9.9"
+  SCAFFOLD_COMMIT="0123456789abcdef0123456789abcdef01234567"
+  archive_ref=""
+  curl() {
+    echo "curl must not be called" >&2
+    return 1
+  }
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/0123456789abcdef0123456789abcdef01234567.tar.gz"
+}
+
+@test "resolve_archive_url uses the tag of a release installer with no commit" {
+  SCAFFOLD_ARCHIVE_URL=""
+  SCAFFOLD_VERSION="9.9.9"
+  SCAFFOLD_COMMIT=""
   archive_ref=""
   curl() {
     echo "curl must not be called" >&2

@@ -48,6 +48,11 @@ set -euo pipefail
 # 'install.sh' it attaches to the release; stays "dev" in a plain checkout.
 SCAFFOLD_VERSION="dev"
 
+# Commit of the release tag. The release workflow stamps it with the version,
+# so the signed installer downloads the tree it was built from and not
+# whatever the tag points to later. Empty in a plain checkout.
+SCAFFOLD_COMMIT=""
+
 # Identity values. Populated from options or interactive prompts.
 namespace=""
 project=""
@@ -163,8 +168,8 @@ GITHUB_RULESET_NAME="default-branch"
 GITHUB_TAG_RULESET_NAME="tags"
 
 # Ref (tag, branch, or commit) to bootstrap the template from when the script is
-# run without the template present. Empty means "use the release of
-# SCAFFOLD_VERSION", or the default branch for "dev".
+# run without the template present. Empty means "use SCAFFOLD_COMMIT or the
+# release of SCAFFOLD_VERSION", or the default branch for "dev".
 archive_ref=""
 
 # Sub-command: "install" initialises the template, "github" only configures
@@ -3667,7 +3672,8 @@ bootstrapped_script() {
 #
 # Precedence: an explicit SCAFFOLD_ARCHIVE_URL wins (an exact archive URL);
 # then --ref pins to a tag, branch, or commit; then a release installer uses
-# the archive of its own version, so it installs the release it came from.
+# the archive of its stamped commit, so it installs the release it came from.
+# An installer with a version and no commit uses the archive of the tag.
 # The development installer uses the default branch.
 #
 # @return string Archive URL.
@@ -3680,6 +3686,11 @@ resolve_archive_url() {
 
   if [ -n "${archive_ref}" ]; then
     echo "https://github.com/AlexSkrypnyk/scaffold/archive/${archive_ref}.tar.gz"
+    return 0
+  fi
+
+  if [ -n "${SCAFFOLD_COMMIT}" ]; then
+    echo "https://github.com/AlexSkrypnyk/scaffold/archive/${SCAFFOLD_COMMIT}.tar.gz"
     return 0
   fi
 

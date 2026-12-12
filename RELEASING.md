@@ -41,7 +41,7 @@ To release a version:
 
 Re-run a canceled or failed job from the **Actions** tab. When the published release already holds the same `install.sh`, a re-run of `Publish Scaffold release` skips the upload and passes.
 
-`Release Scaffold installer` rejects a tag whose `install.sh` has no `SCAFFOLD_VERSION="dev"` line.
+`Release Scaffold installer` rejects a tag whose `install.sh` has no `SCAFFOLD_VERSION="dev"` line or no `SCAFFOLD_COMMIT=""` line.
 
 ## What the tag starts
 
@@ -54,13 +54,13 @@ Pushing the tag starts 4 workflows:
 
 `Release Scaffold installer`, defined in `scaffold-release-installer.yml`, runs these steps:
 
-1. Checks that the tag is a version on `main`. Then it replaces `dev` in the `SCAFFOLD_VERSION="dev"` line of `install.sh` with the tag.
-2. Pipes the stamped installer into `bash` in an empty directory, so it bootstraps and initializes the tag's template.
+1. Checks that the tag is a version on `main`. Then it writes the tag into the `SCAFFOLD_VERSION="dev"` line of `install.sh` and the tagged commit into the `SCAFFOLD_COMMIT=""` line. The installer downloads the template archive of that commit, so the signed installer always installs the tree it was built from.
+2. Pipes the stamped installer into `bash` in an empty directory, so it bootstraps and initializes the template of the tagged commit.
 3. Writes `SHA256SUMS`.
 4. Fetches the key that keys.openpgp.org has confirmed for the `RELEASE_GPG_KEY_EMAIL` address, and stops unless it's the key in `GPG_PRIVATE_KEY`. Then it signs `SHA256SUMS` as `SHA256SUMS.asc`, with `GPG_PASSPHRASE` when the key has one, and checks the signature with `gpgv` against the keyserver's copy. The 3 values are secrets of the `release` environment.
 5. Checks the signature against the pinned fingerprint with `.scaffold/installer/verify-release.sh`, which fetches the key from keys.openpgp.org by that fingerprint.
 6. Attests `install.sh` and `SHA256SUMS`, and saves the attestation bundle as `scaffold-installer-TAG.intoto.jsonl`.
-7. Waits for the tag's `Release PHP` run. Then it uploads the 4 installer files to the draft, publishes the release and verifies the uploaded copies.
+7. Checks that the tag still points to the commit the assets were built from, and waits for the tag's `Release PHP` run. Then it uploads the 4 installer files to the draft, publishes the release and verifies the uploaded copies.
 8. For the latest release, checks that `releases/latest/download/install.sh` and getscaffold.dev/install.sh both serve the uploaded installer.
 
 Steps 1-6 run in the `Build Scaffold installer` job, which reads the repository only. Steps 7-8 run in the `Publish Scaffold release` job, which writes the release. `Release PHP` runs the same key check and signing on its own checksum file.
