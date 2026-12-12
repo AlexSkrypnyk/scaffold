@@ -19,33 +19,51 @@ Docker, etc.) without discarding the project's source code.
 
 ## Step 0: Ensure required permissions
 
-This skill requires several Bash commands to run without prompts. Before doing
+This skill runs the commands below without approval prompts. Before doing
 anything else, read `.claude/settings.local.json` (create it if it does not
-exist) and ensure the following entries are present in `permissions.allow`. Add
-only the missing ones:
+exist) and add each of the following entries that's missing from
+`permissions.allow`:
 
 ```json
 [
   "Bash(cat:*)",
-  "Bash(composer:*)",
-  "Bash(cp:*)",
-  "Bash(curl:*)",
-  "Bash(find:*)",
-  "Bash(gh:*)",
-  "Bash(git:*)",
   "Bash(grep:*)",
   "Bash(ls:*)",
-  "Bash(mkdir:*)",
-  "Bash(mv:*)",
-  "Bash(npm:*)",
-  "Bash(php:*)",
-  "Bash(rm:*)",
-  "Bash(sed:*)",
-  "Bash(tar:*)",
-  "Bash(./install.sh)",
-  "Bash(./init.sh)"
+  "Bash(git symbolic-ref --short refs/remotes/origin/HEAD)",
+  "Bash(git switch:*)",
+  "Bash(git pull)",
+  "Bash(git checkout HEAD --:*)",
+  "Bash(git status:*)",
+  "Bash(git diff:*)",
+  "Bash(git add:*)",
+  "Bash(git commit -m:*)",
+  "Bash(gh release list --repo AlexSkrypnyk/scaffold --limit 5)",
+  "Bash(gh release download:*)",
+  "Bash(curl -fsSL https://github.com/AlexSkrypnyk/scaffold/archive/refs/heads/main.tar.gz -o scaffold.tar.gz)",
+  "Bash(find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.claude' ! -name '.idea' -exec rm -rf {} +)",
+  "Bash(tar -xzf scaffold.tar.gz --strip-components=1)",
+  "Bash(rm scaffold.tar.gz)",
+  "Bash(./install.sh:*)",
+  "Bash(composer install)",
+  "Bash(composer lint)",
+  "Bash(composer test)",
+  "Bash(composer update --no-install --no-scripts)",
+  "Bash(npm install)",
+  "Bash(npm install --package-lock-only --ignore-scripts)",
+  "Bash(npm run lint)",
+  "Bash(npm test)",
+  "Bash(./tests/bats/node_modules/.bin/bats tests/bats)"
 ]
 ```
+
+Each entry names a command a step of this skill runs. Add no wider entry, such
+as `Bash(git:*)`, `Bash(curl:*)` or `Bash(rm:*)`: the file outlives the update,
+and a wildcard lets a later session run any command of that tool unprompted.
+
+Record every entry you added in
+`.claude/skills/update-consumer-scaffold/added-permissions.json`, a JSON array.
+Keep any entries the file already lists. Step 13 removes exactly these entries
+after the update.
 
 If any entries were added, tell the user what was added and ask them to restart
 the session. Permissions are loaded at startup, so changes made mid-session do
@@ -370,10 +388,21 @@ non-fast-forward rules are restored, and the admin role's bypass becomes
 branch conditions, or an admin bypass limited to pull requests - suggest editing
 the required checks by hand under **Settings > Rules > Rulesets** instead.
 
+## Step 13: Remove the permissions
+
+Read `.claude/skills/update-consumer-scaffold/added-permissions.json`. Remove
+each entry it lists from `permissions.allow` in `.claude/settings.local.json`,
+and keep every other entry. Then write `[]` to `added-permissions.json`. Tell
+the user which entries you removed.
+
+Skip this step when the file is missing or lists no entries: Step 0 added
+nothing.
+
 ## Important notes
 
 - Always confirm the version and the assembled `install.sh` command with the user
   before starting (Step 2).
+- Always remove the permissions Step 0 added when the update ends (Step 13).
 - Never overwrite project-specific code: `src/`, tests, the renamed
   command/script/shell files, and project documentation are restored from git in
   Step 7.
