@@ -36,7 +36,7 @@ The docs sites are private and never installed by users, so their `engines.node`
 | Docs sites | `.scaffold/docs/` (getscaffold.dev) and `docs/` (the consumer starter), `package.json` and `package-lock.json` | npm, Step 5 |
 | Asciinema player | the `asciinema-player@x.y.z` URL and its 2 `sha384` integrity hashes in `AsciinemaPlayer.js` of both docs sites | Step 5 |
 | Docker | `Dockerfile` base image tag and digest | Step 6 |
-| GitHub Actions | every `uses: owner/repo@<sha> # <tag>` in `.github/workflows/`, and the images workflows start with `docker run` | Step 7 |
+| GitHub Actions | every `uses: owner/repo@<sha> # <tag>` in `.github/workflows/`, the images workflows start with `docker run`, the kcov commit and the zizmor version | Step 7 |
 | Asset recorder | the `svg-term@x.y.z` pin in `.scaffold/assets/update-assets.php` | Step 8 |
 | Docs prose | version mentions in `*.md` and `*.mdx` | Step 9 |
 | Fixtures | `.scaffold/tests/phpunit/fixtures/install/` | regenerated in Step 11, never edited by hand |
@@ -339,11 +339,16 @@ Some steps start a tool image with `docker run` instead of `uses:`. List them:
 grep -rn "docker run" .github/workflows
 ```
 
-Skip `yournamespace/yourdockerimage`, which is the image the template builds. For each tool image, find the latest release with `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` (`rhysd/actionlint`, `semgrep/semgrep`) and set the image tag to it. An image pinned to a digest, such as `semgrep/semgrep:1.185.0@sha256:...`, also gets the new tag's digest:
+Skip `yournamespace/yourdockerimage`, which is the image the template builds. For each tool image, find the latest release with `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` (`rhysd/actionlint`, `semgrep/semgrep`) and set the image tag to it. Every tool image is pinned to a digest, such as `semgrep/semgrep:1.185.0@sha256:...`, so set the new tag's digest with it:
 
 ```bash
 docker buildx imagetools inspect semgrep/semgrep:1.190.0 --format "{{.Manifest.Digest}}"
 ```
+
+2 more tools are built or installed in `run:` steps, each by a fixed reference:
+
+- kcov in `test-shell.yml` and `scaffold-test.yml` is cloned at the commit in `KCOV_COMMIT`, with its tag in the step comment. Find the latest tag with `gh api repos/SimonKagstrom/kcov/releases/latest --jq .tag_name`, resolve it with `gh api repos/SimonKagstrom/kcov/commits/<tag> --jq .sha`, and update the commit and the comment in both files.
+- zizmor in `scaffold-test.yml` is installed with `pipx install zizmor==<version>`. Set the version to the latest release that's at least 3 days old.
 
 Leave `php-version`, `node-version` and the version matrices alone; they're the support floor. Commit:
 
@@ -461,7 +466,7 @@ Hold it back when the fix means rewriting test infrastructure or touching most f
 | Running `update-snapshots` with uncommitted sources | Its own commit lands ahead of the sources that produced the fixtures |
 | Editing fixtures by hand | The baseline and the scenario patches disagree; always regenerate |
 | Updating `docs/` and `.scaffold/docs/` separately | The 2 sites drift apart |
-| Forgetting the `svg-term` pin, the `asciinema-player` pin, the action SHAs or the `docker run` images | They aren't in any manifest, so a manifest-only sweep misses them |
+| Forgetting the `svg-term` pin, the `asciinema-player` pin, the action SHAs, the `docker run` images, the kcov commit or the zizmor version | They aren't in any manifest, so a manifest-only sweep misses them |
 | Trusting the docs sites' `engines.node` | It can lag behind the root floor and hold back updates the template supports |
 
 ## Command pattern rules
