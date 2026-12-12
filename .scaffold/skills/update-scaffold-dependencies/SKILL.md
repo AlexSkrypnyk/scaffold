@@ -34,6 +34,7 @@ The docs sites are private and never installed by users, so their `engines.node`
 | Root npm | `package.json` and `package-lock.json` | npm, Step 4 |
 | BATS helpers | `tests/bats/` and `.scaffold/tests/bats/` `package.json` and `package-lock.json` | npm, Step 4 |
 | Docs sites | `.scaffold/docs/` (getscaffold.dev) and `docs/` (the consumer starter), `package.json` and `package-lock.json` | npm, Step 5 |
+| Asciinema player | the `asciinema-player@x.y.z` URL and its 2 `sha384` integrity hashes in `AsciinemaPlayer.js` of both docs sites | Step 5 |
 | Docker | `Dockerfile` base image tag and digest | Step 6 |
 | GitHub Actions | every `uses: owner/repo@<sha> # <tag>` in `.github/workflows/`, and the images workflows start with `docker run` | Step 7 |
 | Asset recorder | the `svg-term@x.y.z` pin in `.scaffold/assets/update-assets.php` | Step 8 |
@@ -260,6 +261,14 @@ npm run build --prefix .scaffold/docs
 npm test --prefix .scaffold/docs
 ```
 
+The `AsciinemaPlayer` component loads the player from jsDelivr by an exact version, with an integrity hash on the script and the stylesheet. Compare its version with `npm view asciinema-player version`. When it's behind, set the new version in `.scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js`, download `asciinema-player.min.js` and `asciinema-player.css` of that version from `https://cdn.jsdelivr.net/npm/asciinema-player@<version>/dist/bundle/` into `.artifacts/tmp/`, and set each hash to the output of:
+
+```bash
+php -r 'echo "sha384-", base64_encode(hash_file("sha384", $argv[1], true)), "\n";' .artifacts/tmp/asciinema-player.min.js
+```
+
+A stale hash makes the browser refuse the file, so the player stops loading while the build and the tests still pass. Copy the file to `docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js`: `UpdateAssetsTest` fails when the 2 copies differ.
+
 Repeat the 3 commands for `docs`. CI builds only `docs/` on pull requests, so the local build is the only check `.scaffold/docs` gets before a release. `npm test` also runs cspell, so a cspell major can flag new words; add them to the site's `cspell.json` rather than rewording. Commit both sites together:
 
 ```bash
@@ -452,7 +461,7 @@ Hold it back when the fix means rewriting test infrastructure or touching most f
 | Running `update-snapshots` with uncommitted sources | Its own commit lands ahead of the sources that produced the fixtures |
 | Editing fixtures by hand | The baseline and the scenario patches disagree; always regenerate |
 | Updating `docs/` and `.scaffold/docs/` separately | The 2 sites drift apart |
-| Forgetting the `svg-term` pin, the action SHAs or the `docker run` images | They aren't in any manifest, so a manifest-only sweep misses them |
+| Forgetting the `svg-term` pin, the `asciinema-player` pin, the action SHAs or the `docker run` images | They aren't in any manifest, so a manifest-only sweep misses them |
 | Trusting the docs sites' `engines.node` | It can lag behind the root floor and hold back updates the template supports |
 
 ## Command pattern rules
