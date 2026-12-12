@@ -85,6 +85,6 @@
 -   ```
 -
 -Replace `TAG` with the release's tag. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
-+Replace `TAG` with the image tag.
++Replace `TAG` with the image tag. When the `DOCKER_IMAGE` repository variable sets another image name, replace the image name with it too.
 +A name without a registry resolves to Docker Hub.
  
