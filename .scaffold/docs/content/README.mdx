@@ -43,7 +43,7 @@ To have `install.sh` do steps 4 and 5, answer `y` to its **Create a GitHub repos
 
 ## Run without prompts
 
-Any command-line option turns off the prompts. You must then pass `--namespace`, `--name` and `--author`. The script uses the default for every other choice. For automation and AI agents, run the following command in place of the step 2 command:
+Any command-line option turns off the prompts. You must then pass `--author`. You must also pass `--namespace` and `--name` unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. The script uses the default for every other choice. For automation and AI agents, run the following command in place of the step 2 command:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \

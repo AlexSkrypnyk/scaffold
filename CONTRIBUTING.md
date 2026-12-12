@@ -10,7 +10,8 @@ Make sure you have the following:
 
 - PHP 8.3 or later with the `pcov` extension
 - Composer 2.11.0 or later
-- Node.js with npm: 20.20.1 or a later 20.x, 22.13.0 or a later 22.x or any release from 24
+- Node.js 20.20.1 or a later 20.x, 22.13.0 or a later 22.x or any release from 24
+- npm at the minimum version that the `engines` field of `package.json` sets, or later
 
 ## Local development
 

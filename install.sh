@@ -10,8 +10,9 @@
 #
 # The script can run interactively (with prompts) or non-interactively (with
 # options). Passing any option switches to non-interactive mode: prompts are
-# skipped, unspecified choices use their defaults, and --namespace, --name and
-# --author are required.
+# skipped, unspecified choices use their defaults, and --author is required.
+# --namespace and --name are required unless --github-owner, --github-repo or
+# the 'origin' remote supply them.
 #
 # @usage:
 # Interactive prompt:
