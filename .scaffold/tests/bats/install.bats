@@ -2666,3 +2666,17 @@ create_template_tarball() {
   assert_output_contains "failed to download"
   assert_dir_not_exists "${target}/.scaffold-bootstrap"
 }
+
+@test "bootstrap_template fails without tar" {
+  local target="${BATS_TEST_TMPDIR}/bootstrap_no_tar_target"
+  mkdir -p "${target}"
+  has_command() { [ "${1}" != "tar" ]; }
+
+  pushd "${target}" >/dev/null || return 1
+  run bootstrap_template
+  popd >/dev/null || return 1
+
+  assert_failure
+  assert_output_contains "Error: 'tar' is required to bootstrap the template."
+  assert_dir_not_exists "${target}/.scaffold-bootstrap"
+}
