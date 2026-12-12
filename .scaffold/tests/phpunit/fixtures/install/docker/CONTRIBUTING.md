@@ -13,8 +13,8 @@
 -composer lint
 -composer test
 +docker run --rm -i hadolint/hadolint < Dockerfile
-+docker build -t yodashut/force-crystal .
-+docker run --rm yodashut/force-crystal
++docker build -t ghcr.io/yodashut/force-crystal .
++docker run --rm ghcr.io/yodashut/force-crystal
  ```
  
 -To fix the PHP_CodeSniffer and Rector issues that the linters report, run `composer lint-fix`. To write a coverage report to `.logs/`, enable the PCOV or Xdebug extension and run `composer test-coverage`. Xdebug also needs `XDEBUG_MODE=coverage`.

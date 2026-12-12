@@ -94,6 +94,8 @@ checkout for the full list).
 | `--ai` / `--no-ai`          | `CLAUDE.md` or `AGENTS.md` exists                           |
 | `--ai-arch-docs[=VALUE]`    | `.claude/skills/update-architecture-docs/SKILL.md` exists   |
 
+For a project with a `Dockerfile`, pick the registry from `.github/workflows/test-docker.yml`. When `grep -q 'secrets.DOCKER_USER' .github/workflows/test-docker.yml` matches, pass `--docker-registry=dockerhub`. Otherwise pass `--docker-registry=ghcr`. Without the option, the update moves a Docker Hub project to GHCR, the default.
+
 For `--ai-arch-docs`, probe the shipped skill file to pick the value: when `.claude/skills/update-architecture-docs/SKILL.md` is absent, pass `--no-ai-arch-docs`; when `grep -q 'plantuml -tsvg' .claude/skills/update-architecture-docs/SKILL.md` matches, pass `--ai-arch-docs=plantuml`; otherwise pass `--ai-arch-docs=mermaid`.
 
 **Custom names** (only when they differ from the project name):
@@ -103,7 +105,8 @@ For `--ai-arch-docs`, probe the shipped skill file to pick the value: when `.cla
 - `--php-script-name=<file>` - the single-file PHP script.
 - `--shell-command-name=<file>` - the `*.sh` file name without the extension.
 - `--docker-image-name=<image>` - read from the `Dockerfile`/CI, defaulting to
-  `<namespace-lowercase>/<name>`.
+  `<namespace-lowercase>/<name>`. Drop a leading `ghcr.io/`, which
+  `--docker-registry=ghcr` adds back.
 
 Also detect the repository **default branch** (not the current checkout):
 

@@ -1,0 +1,11 @@
+@@ -6,10 +6,3 @@
+ /docs            export-ignore
+ /logo.svg        export-ignore
+ /logo-dark.svg   export-ignore
+-/tests           export-ignore
+-/phpcs.xml       export-ignore
+-/phpstan.neon    export-ignore
+-/phpunit.xml     export-ignore
+-/rector.php      export-ignore
+-/.npmignore      export-ignore
+-/.npmrc          export-ignore

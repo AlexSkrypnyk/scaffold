@@ -51,7 +51,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
 - **Docker**, off by default
   - [`Dockerfile`](Dockerfile) for a minimal Alpine-based image, with an [`entrypoint.sh`](entrypoint.sh)
   - CI workflow to [lint and test](.github/workflows/test-docker.yml) the image with Hadolint and a Buildx build
-  - CI workflow to [publish](.github/workflows/release-docker.yml) multi-arch images (`linux/amd64`, `linux/arm64`) to Docker Hub
+  - CI workflow to [publish](.github/workflows/release-docker.yml) multi-arch images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry (the default) or Docker Hub
 - **CI**
   - [Release drafter](.github/workflows/draft-release-notes.yml)
   - Release workflows that attach the [PHAR or PHP script](.github/workflows/release-php.yml) and the [Node.js script](.github/workflows/release-nodejs.yml) to each GitHub release

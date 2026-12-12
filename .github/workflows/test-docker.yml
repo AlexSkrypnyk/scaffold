@@ -60,6 +60,9 @@ jobs:
 
     permissions:
       contents: read
+      # yamllint disable-line #;< REGISTRY_GHCR
+      packages: write # Push the image to GitHub Container Registry.
+      # yamllint disable-line #;> REGISTRY_GHCR
 
     steps:
       - name: Checkout code
@@ -73,11 +76,21 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # yamllint disable-line #;< REGISTRY_GHCR
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # yamllint disable-line #;> REGISTRY_GHCR
+      # yamllint disable-line #;< REGISTRY_DOCKERHUB
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PASS }}
+      # yamllint disable-line #;> REGISTRY_DOCKERHUB
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta

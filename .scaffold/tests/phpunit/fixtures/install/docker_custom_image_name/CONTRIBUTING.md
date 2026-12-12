@@ -13,8 +13,8 @@
 -composer lint
 -composer test
 +docker run --rm -i hadolint/hadolint < Dockerfile
-+docker build -t acme/api-image .
-+docker run --rm acme/api-image
++docker build -t ghcr.io/acme/api-image .
++docker run --rm ghcr.io/acme/api-image
  ```
  
 -To fix the PHP_CodeSniffer and Rector issues that the linters report, run `composer lint-fix`. To write a coverage report to `.logs/`, enable the PCOV or Xdebug extension and run `composer test-coverage`. Xdebug also needs `XDEBUG_MODE=coverage`.
