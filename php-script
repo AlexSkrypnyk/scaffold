@@ -109,7 +109,7 @@ function verbose(string $string, ...$args): array {
 ini_set('display_errors', 1);
 
 if (PHP_SAPI !== 'cli' || !empty($_SERVER['REMOTE_ADDR'])) {
-  die('This script can be only ran from the command line.');
+  die('This script can only be run from the command line.');
 }
 
 if (getenv('SCRIPT_RUN_SKIP') != 1) {
