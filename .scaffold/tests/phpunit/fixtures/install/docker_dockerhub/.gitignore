@@ -1,0 +1,13 @@
+@@ -1,12 +1,6 @@
+ # To ignore OS temporary files use global .gitignore
+ # https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files#configuring-ignored-files-for-all-repositories-on-your-computer
+ 
+-/dist
+-/.phpunit.cache
+-/vendor
+-/vendor-bin
+-/node_modules
+-/yarn.lock
+ 
+ # Code coverage and test logs.
+ /.logs

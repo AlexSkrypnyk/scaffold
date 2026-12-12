@@ -21,7 +21,7 @@
 -    V->>K: Fetch the key confirmed for SIGNING_ADDRESS
 -    V->>V: Check the signature, then the checksum
 +```bash
-+gh attestation verify oci://yodashut/force-crystal:TAG --repo yodashut/force-crystal
++gh attestation verify oci://ghcr.io/yodashut/force-crystal:TAG --repo yodashut/force-crystal
  ```
  
 -keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
@@ -85,5 +85,5 @@
 -   ```
 -
 -Replace `TAG` with the release's tag. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
-+Replace `TAG` with the image tag. A name without a registry resolves to Docker Hub.
++Replace `TAG` with the image tag.
  

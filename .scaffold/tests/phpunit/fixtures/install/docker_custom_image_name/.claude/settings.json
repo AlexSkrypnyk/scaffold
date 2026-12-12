@@ -22,8 +22,8 @@
        "Bash(npm run build)",
 -      "Bash(npm run spellcheck)"
 +      "Bash(npm run spellcheck)",
-+      "Bash(docker build -t acme/api-image .)",
-+      "Bash(docker run --rm acme/api-image)",
++      "Bash(docker build -t ghcr.io/acme/api-image .)",
++      "Bash(docker run --rm ghcr.io/acme/api-image)",
 +      "Bash(docker run --rm -i hadolint/hadolint:*)"
      ]
    }

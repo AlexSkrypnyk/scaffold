@@ -1,4 +1,4 @@
-@@ -10,232 +10,50 @@
+@@ -10,232 +10,48 @@
  for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
  testing, code quality tools, and CI/CD workflows.
  
@@ -50,7 +50,7 @@
 -# Run all linters (PHPCS, PHPStan, Rector)
 -composer lint
 +# Build the Docker image
-+docker build -t yodashut/force-crystal .
++docker build -t ghcr.io/yodashut/force-crystal .
  
 -# Auto-fix code style issues
 -composer lint-fix
@@ -61,7 +61,7 @@
 -./vendor/bin/phpstan # Static analysis (level 9)
 -./vendor/bin/rector --dry-run # Check Rector suggestions
 +# Run the container
-+docker run --rm yodashut/force-crystal
++docker run --rm ghcr.io/yodashut/force-crystal
  ```
  
 -### Testing
@@ -88,12 +88,10 @@
  
 -## NodeJS Application Architecture
 +- `.github/workflows/test-docker.yml` - Build and lint the Docker image, and push a `canary`-tagged image on merge to `main`
-+- `.github/workflows/release-docker.yml` - Build and push multi-arch image to Docker Hub on tag, with provenance, an SBOM and an attestation
++- `.github/workflows/release-docker.yml` - Build and push multi-arch image on tag, with provenance, an SBOM and an attestation
  
 -### Standalone Single-File Script
-+Docker Hub credentials are stored as repository secrets:
-+- `DOCKER_USER` - Docker Hub username
-+- `DOCKER_PASS` - Docker Hub access token
++Both workflows push to GitHub Container Registry and sign in with the workflow's `GITHUB_TOKEN`, so they need no secrets.
  
 -Single-file CLI script structure:
 -
@@ -252,7 +250,7 @@
 -`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and, on PHP
 -projects, Semgrep. The results appear under **Security > Code scanning** in the
 -GitHub repository.
-+Override the published image name (release and canary) by setting the `DOCKER_IMAGE` repository or organization variable; it defaults to `yodashut/force-crystal`.
++Override the published image name (release and canary) by setting the `DOCKER_IMAGE` repository or organization variable; it defaults to `ghcr.io/yodashut/force-crystal`.
  
  
  ## Documentation

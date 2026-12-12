@@ -13,11 +13,11 @@
  ## Installation
  
 -Install the PHP package with Composer:
-+Pull the Docker image from Docker Hub:
++Pull the Docker image:
  
  ```bash
 -composer require yodashut/force-crystal
-+docker pull yodashut/force-crystal
++docker pull ghcr.io/yodashut/force-crystal
  ```
  
 -Install the Node.js package with npm:
@@ -65,7 +65,7 @@
 -
 -```bash
 -./force-crystal.sh
-+docker run --rm yodashut/force-crystal
++docker run --rm ghcr.io/yodashut/force-crystal
  ```
  
  ## Contribute
