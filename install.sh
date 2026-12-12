@@ -853,6 +853,18 @@ docker_image_name_default() {
 }
 
 ##
+# Fill an empty Docker image name with its default.
+#
+# Runs after the GitHub answers, which can set the owner that the GHCR default
+# takes.
+#
+apply_docker_image_default() {
+  [ "${use_docker}" = "y" ] || return 0
+
+  : "${docker_image_name:=$(docker_image_name_default)}"
+}
+
+##
 # Print the image reference that the Docker workflows publish.
 #
 # The image name carries no registry host, so a GitHub Container Registry
@@ -3343,10 +3355,7 @@ apply_noninteractive_defaults() {
   fi
 
   [ "${use_shell}" = "y" ] && : "${shell_command_name:=${project}}"
-  if [ "${use_docker}" = "y" ]; then
-    : "${docker_registry:=ghcr}"
-    : "${docker_image_name:=$(docker_image_name_default)}"
-  fi
+  [ "${use_docker}" = "y" ] && : "${docker_registry:=ghcr}"
 
   if [ "${use_ai}" = "y" ]; then
     : "${use_ai_arch_docs:=mermaid}"
@@ -3454,7 +3463,15 @@ print_reproduce_command() {
   fi
 
   if [ "${use_docker}" = "y" ]; then
-    if [ "${docker_image_name}" != "$(docker_image_name_default)" ]; then
+    local image_default
+    image_default="$(docker_image_name_default)"
+
+    # Without '--github', only an owner read from 'origin' comes back on replay.
+    if [ "${use_github}" != "y" ] && [ "${github_owner_source}" != "the 'origin' remote" ]; then
+      image_default="$(github_owner="" docker_image_name_default)"
+    fi
+
+    if [ "${docker_image_name}" != "${image_default}" ]; then
       args+=("--docker-image-name=${docker_image_name}")
     elif [ "${docker_registry}" = "ghcr" ]; then
       args+=("--docker")
@@ -3574,7 +3591,12 @@ collect_interactive() {
   use_docker="$(ask_yesno "Use Docker" "N")"
   if [ "${use_docker}" = "y" ]; then
     docker_registry="$(ask_choice "  Docker registry" "ghcr" "ghcr dockerhub")"
-    docker_image_name=$(ask "  Docker image name" "$(docker_image_name_default)")
+
+    local docker_image_default
+    docker_image_default="$(docker_image_name_default)"
+    docker_image_name=$(ask "  Docker image name" "${docker_image_default}")
+    # An accepted default is recomputed once the GitHub answers set the owner.
+    [ "${docker_image_name}" != "${docker_image_default}" ] || docker_image_name=""
   fi
 
   use_release_drafter="$(ask_yesno "Use GitHub release drafter")"
@@ -3596,6 +3618,8 @@ collect_interactive() {
   remove_self="$(ask_yesno "Remove this script")"
 
   collect_github_interactive
+
+  apply_docker_image_default
 
   print_summary
 
@@ -3623,6 +3647,8 @@ collect_noninteractive() {
   apply_noninteractive_defaults
 
   collect_github_noninteractive
+
+  apply_docker_image_default
 
   print_summary
 }

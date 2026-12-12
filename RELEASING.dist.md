@@ -139,6 +139,9 @@ To add the Docker Hub secrets that `Release Docker` signs in with:
 
 [//]: # (#;> REGISTRY_DOCKERHUB)
 To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
+[//]: # (#;< REGISTRY_GHCR)
+Start the value with `ghcr.io/` and the repository owner, such as `ghcr.io/yournamespace/other-image`, because `GITHUB_TOKEN` pushes only to the owner's packages.
+[//]: # (#;> REGISTRY_GHCR)
 
 [//]: # (#;> DOCKER)
 [//]: # (#;< DOCS)

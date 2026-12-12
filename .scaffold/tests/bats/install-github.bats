@@ -1762,6 +1762,44 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_contains "  Default branch ruleset         : y"
 }
 
+@test "collect_noninteractive names the GHCR image after the owner the GitHub step resolves" {
+  github_setup
+  enter_repo "docker_owner"
+  github_owner=""
+  github_repo=""
+  GH_LOGIN="acme-tools"
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --github --docker
+
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Repository                     : acme-tools/app"
+  assert_output_contains "  Docker image name              : acme-tools/app"
+}
+
+@test "collect_noninteractive keeps a given Docker image name when the GitHub step resolves the owner" {
+  github_setup
+  enter_repo "docker_owner_name"
+  github_owner=""
+  github_repo=""
+  GH_LOGIN="acme-tools"
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --github --docker-image-name=acme/custom
+
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Docker image name              : acme/custom"
+}
+
+@test "print_reproduce_command keeps the GHCR image name an origin owner derives" {
+  default_answers
+  use_docker="y"
+  github_owner="acme-tools"
+  github_owner_source="the 'origin' remote"
+  docker_image_name="acme-tools/acme-app"
+
+  run print_reproduce_command
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --docker'
+}
+
 @test "collect_noninteractive keeps GitHub off by default" {
   enter_repo "summary_off"
   parse_args --namespace=AcmeApp --name=app --author="Jane Doe"
@@ -1946,7 +1984,7 @@ default_answers() {
     "use_docker=y docker_image_name=acme/app" " --docker-image-name=acme/app"
     "use_docker=y docker_image_name=acmeapp/acme-app docker_registry=dockerhub" " --docker-registry=dockerhub"
     "use_docker=y docker_image_name=acme/app docker_registry=dockerhub" " --docker-image-name=acme/app --docker-registry=dockerhub"
-    "use_docker=y github_owner=acme-tools docker_image_name=acme-tools/acme-app" " --docker"
+    "use_docker=y github_owner=acme-tools docker_image_name=acme-tools/acme-app" " --docker-image-name=acme-tools/acme-app"
     "use_ai=n" " --no-ai"
     "use_ai_arch_docs=none" " --ai-arch-docs=none"
   )

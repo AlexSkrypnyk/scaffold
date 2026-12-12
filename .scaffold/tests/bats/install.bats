@@ -1288,20 +1288,38 @@ TOKENS
   use_docker="y"
   apply_noninteractive_defaults
   assert_equal "${docker_registry}" "ghcr"
-  assert_equal "${docker_image_name}" "acmeapp/acme-app"
+  assert_equal "${docker_image_name}" ""
 
   docker_registry="dockerhub"
   apply_noninteractive_defaults
   assert_equal "${docker_registry}" "dockerhub"
 }
 
-@test "apply_noninteractive_defaults names a GHCR image after the GitHub owner" {
+@test "apply_docker_image_default names a GHCR image after the GitHub owner" {
   namespace="AcmeApp"
   project="acme-app"
   github_owner="acme-tools"
   use_docker="y"
-  apply_noninteractive_defaults
+  apply_docker_image_default
   assert_equal "${docker_image_name}" "acme-tools/acme-app"
+}
+
+@test "apply_docker_image_default leaves the name empty without Docker" {
+  namespace="AcmeApp"
+  project="acme-app"
+  use_docker="n"
+  apply_docker_image_default
+  assert_equal "${docker_image_name}" ""
+}
+
+@test "apply_docker_image_default keeps a given image name" {
+  namespace="AcmeApp"
+  project="acme-app"
+  github_owner="acme-tools"
+  use_docker="y"
+  docker_image_name="acme/custom"
+  apply_docker_image_default
+  assert_equal "${docker_image_name}" "acme/custom"
 }
 
 @test "docker_image_name_default uses the GitHub owner on GHCR only" {
