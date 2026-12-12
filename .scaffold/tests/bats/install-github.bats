@@ -1946,6 +1946,7 @@ default_answers() {
     "use_docker=y docker_image_name=acme/app" " --docker-image-name=acme/app"
     "use_docker=y docker_image_name=acmeapp/acme-app docker_registry=dockerhub" " --docker-registry=dockerhub"
     "use_docker=y docker_image_name=acme/app docker_registry=dockerhub" " --docker-image-name=acme/app --docker-registry=dockerhub"
+    "use_docker=y github_owner=acme-tools docker_image_name=acme-tools/acme-app" " --docker"
     "use_ai=n" " --no-ai"
     "use_ai_arch_docs=none" " --ai-arch-docs=none"
   )

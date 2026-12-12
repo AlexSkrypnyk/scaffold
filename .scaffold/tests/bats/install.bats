@@ -1295,6 +1295,35 @@ TOKENS
   assert_equal "${docker_registry}" "dockerhub"
 }
 
+@test "apply_noninteractive_defaults names a GHCR image after the GitHub owner" {
+  namespace="AcmeApp"
+  project="acme-app"
+  github_owner="acme-tools"
+  use_docker="y"
+  apply_noninteractive_defaults
+  assert_equal "${docker_image_name}" "acme-tools/acme-app"
+}
+
+@test "docker_image_name_default uses the GitHub owner on GHCR only" {
+  namespace="AcmeApp"
+  project="acme-app"
+  # Registry, GitHub owner, expected default.
+  local cases=(
+    "ghcr" "Acme-Tools" "acme-tools/acme-app"
+    "ghcr" "" "acmeapp/acme-app"
+    "dockerhub" "Acme-Tools" "acmeapp/acme-app"
+    "" "Acme-Tools" "acme-tools/acme-app"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 3)); do
+    docker_registry="${cases[i]}"
+    github_owner="${cases[i + 1]}"
+    run docker_image_name_default
+    assert_output "${cases[i + 2]}"
+  done
+}
+
 @test "docker_image_ref adds the registry host for GHCR only" {
   # Registry, image name, expected reference.
   local cases=(

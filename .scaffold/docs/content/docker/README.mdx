@@ -15,7 +15,7 @@ Docker support is off by default. To turn it on, run `install.sh` with `--docker
 
 Docker support sets up 1 form: a container image that people pull from a registry and run. The workflows publish it to GitHub Container Registry (GHCR) or to Docker Hub. GHCR is the default, because it needs no secrets. To pick the registry, answer the **Docker registry** prompt or pass `--docker-registry` with `ghcr` or `dockerhub`.
 
-The image name defaults to your `install.sh` namespace in lowercase, a slash and your project name: `AcmeApp` and `acme-app` give `acmeapp/acme-app`. On GHCR, the published image starts with the registry host: `ghcr.io/acmeapp/acme-app`. To pick another name, pass `--docker-image-name` or answer the **Docker image name** prompt. `--docker-image-name` and `--docker-registry` also turn Docker support on.
+The image name defaults to your `install.sh` namespace in lowercase, a slash and your project name: `AcmeApp` and `acme-app` give `acmeapp/acme-app`. On GHCR, the published image starts with the registry host: `ghcr.io/acmeapp/acme-app`. GHCR accepts the workflows' push only under the repository's GitHub owner. When `install.sh` reads the owner from `--github-owner` or the `origin` remote, the owner replaces the namespace in the default name. To pick another name, pass `--docker-image-name` or answer the **Docker image name** prompt. `--docker-image-name` and `--docker-registry` also turn Docker support on.
 
 ## Pages in this section
 
