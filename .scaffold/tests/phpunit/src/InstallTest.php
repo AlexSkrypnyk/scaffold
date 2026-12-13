@@ -607,7 +607,9 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessOutputContains('Initialization complete.');
 
     $agents = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'AGENTS.md');
-    $this->assertStringContainsString('https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md', $agents);
+    $this->assertStringContainsString('https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md', $agents);
+    $this->assertStringContainsString('gh release view --repo AlexSkrypnyk/scaffold', $agents);
+    $this->assertStringNotContainsString('scaffold/main/.scaffold/skills', $agents);
     $this->assertStringContainsString('"update scaffold"', $agents);
     $this->assertStringNotContainsString('update-consumer-acme-app', $agents);
 

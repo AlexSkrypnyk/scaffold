@@ -1228,7 +1228,8 @@ process_releasing() {
 # put back afterwards by restore_skill_references().
 #
 protect_skill_references() {
-  replace_string_content "https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md" "__SCAFFOLD_SKILL_URL__"
+  replace_string_content "https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md" "__SCAFFOLD_SKILL_URL__"
+  replace_string_content "gh release view --repo AlexSkrypnyk/scaffold" "__SCAFFOLD_SKILL_RELEASE__"
   replace_string_content "update-consumer-scaffold" "__SCAFFOLD_SKILL_NAME__"
   replace_string_content "update scaffold" "__SCAFFOLD_SKILL_TRIGGER__"
 }
@@ -1237,7 +1238,8 @@ protect_skill_references() {
 # Restore the self-update skill references hidden by protect_skill_references().
 #
 restore_skill_references() {
-  replace_string_content "__SCAFFOLD_SKILL_URL__" "https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md"
+  replace_string_content "__SCAFFOLD_SKILL_URL__" "https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md"
+  replace_string_content "__SCAFFOLD_SKILL_RELEASE__" "gh release view --repo AlexSkrypnyk/scaffold"
   replace_string_content "__SCAFFOLD_SKILL_NAME__" "update-consumer-scaffold"
   replace_string_content "__SCAFFOLD_SKILL_TRIGGER__" "update scaffold"
 }
