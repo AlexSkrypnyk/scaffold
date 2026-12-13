@@ -1,6 +1,6 @@
 @@ -78,33 +78,3 @@
  
- Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. A release of a private repository carries no attestation, so skip step 4 for it.
+ Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case. A release of a private repository carries no attestation, so skip step 4 for it.
  
 -## Verify a Node.js release
 -
@@ -24,11 +24,11 @@
 -
 -   `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
 -
--4. Check the attestation with [GitHub CLI](https://cli.github.com/):
+-4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
 -
 -   ```bash
--   gh attestation verify nodejs-script --repo yodashut/force-crystal
+-   gh attestation verify nodejs-script --repo yodashut/force-crystal --cert-identity-regex '(?i)^https://github\.com/yodashut/force-crystal/\.github/workflows/release-nodejs\.yml@refs/tags/TAG$'
 -   ```
 -
--Replace `TAG` with the release's tag. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
+-Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
 -
