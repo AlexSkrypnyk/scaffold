@@ -78,7 +78,8 @@ The `Publish Node.js release` job has write access to the repository contents an
 4. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
 5. On a project that also has `release-php.yml`, waits for the `Release PHP` run of the same tag, which attaches its assets to the draft first. The job stops when that run fails.
 6. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a release with generated notes.
-7. Attaches `nodejs-script`, the checksum file, the attestation bundle and the signature, then publishes the release.
+7. Attaches `nodejs-script`, the checksum file, the attestation bundle and the signature.
+8. Checks every asset on the draft, as the [release checks](../ci/release.mdx#release-checks) describe, and publishes the release.
 
 A release becomes the latest GitHub release only when no published release has a higher version. Push 1 version tag at a time. GitHub starts no workflow for a push that holds more than 3 tags. Release runs for different tags publish 1 at a time. When 2 or more runs wait behind a running release, GitHub cancels every waiting run except the newest, so re-run each canceled release from the **Actions** tab.
 

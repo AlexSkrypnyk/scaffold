@@ -54,7 +54,7 @@ The `Publish PHP release` job has write access to the repository contents and ru
 2. Stops with an error when the tag no longer points to the commit the assets were built from, or when the release for the tag is already published.
 3. Waits for any running `Draft release notes` run, then moves Release Drafter's draft to the tag. Without a draft, it creates a draft release with generated notes.
 4. Attaches the asset, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
-5. On a project without Node.js, publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release.
+5. On a project without Node.js, checks every asset on the draft, as the [release checks](../ci/release.mdx#release-checks) describe, and publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release.
 
 ## Verify a release
 

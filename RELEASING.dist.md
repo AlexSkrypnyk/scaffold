@@ -9,7 +9,7 @@ To change how this project releases, follow [Change the release process](#change
 A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc.1`, with no `v`. A version tag starts the release workflows. Each workflow that publishes to the release or to a registry checks the tag before it builds anything. It stops when the tag doesn't match the version format or the tagged commit isn't on `main`.
 
 [//]: # (#;< RELEASEDRAFTER)
-The `Draft release notes` workflow keeps a draft release, with notes for every pull request merged into `main`.
+The `Draft release notes` workflow keeps a draft release, with notes for every pull request merged into `main`. The release workflows use only this draft, which `github-actions[bot]` creates. They skip a draft that a person created.
 
 [//]: # (#;> RELEASEDRAFTER)
 In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
@@ -85,6 +85,8 @@ Replace `SIGNING_ADDRESS` with the project's signing address and `KEY_FINGERPRIN
 The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
 
 To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
+
+The workflow that publishes the release checks every asset on the draft release first. It stops and names the asset when the draft holds an asset that the tag's release workflows didn't build, or lacks one they built. It also stops when a `.sha256.asc` signature doesn't verify, or when an asset doesn't match its signed checksum.
 
 [//]: # (#;> RELEASE_SIGNING)
 [//]: # (#;< PHP_RELEASE)

@@ -666,6 +666,8 @@ getscaffold.dev/install.sh and /init.sh serve the `install.sh` attached to the l
 
 The `Sign checksums` step of `release-php.yml`, `release-nodejs.yml` and `scaffold-release-installer.yml` signs a checksum file after it checks `GPG_PRIVATE_KEY` against the key keys.openpgp.org has confirmed for `RELEASE_GPG_KEY_EMAIL`. The step is inlined in each workflow, because zizmor flags a local `./` action and actionlint rejects the `$/` self-repository form. Keep the key check the same in all 3 copies. Each copy fails without the key, so a project that ships release assets always signs them. A project with no release asset has no copy, and `remove_unused_release_signing()` removes its signing documentation. `remove_unused_release_signing()` removes the `RELEASE_SIGNING` blocks from a project with neither PHP nor Node.js release workflow.
 
+The job that publishes the release runs a `Check release assets` step before `gh release edit --draft=false`. The step is inlined with the same script in all 3 workflows, and `ReleaseWorkflowTest` fails when the copies differ. It reads the job's `.release` directory, the artifacts of earlier release runs of the tag under `$RUNNER_TEMP/sibling-assets` and the signing key at `$RUNNER_TEMP/release-key.gpg`. A workflow that publishes after another release workflow downloads that run's artifact into `sibling-assets`, so the check knows every expected asset name.
+
 
 ### Testing `install.sh`
 

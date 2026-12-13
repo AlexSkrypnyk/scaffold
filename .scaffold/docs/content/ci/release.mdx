@@ -35,6 +35,14 @@ A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or
 
 A tag that fails either check stops the workflow, so nothing gets published from it.
 
+The workflow that publishes the release, Release PHP or Release Node.js, checks every asset on the draft release first. It stops and names the asset when any of these checks fails:
+
+- The draft holds every asset the tag's release workflows built, and no other asset.
+- Each `.sha256.asc` signature verifies against the signing key.
+- Each asset matches its checksum in a signed `.sha256` file. Every asset except a checksum file, a signature or an attestation bundle is listed in one.
+
+The workflows use only the draft that Release Drafter keeps, which `github-actions[bot]` creates. They skip a draft that a person created.
+
 ## Release signing
 
 Release PHP and Release Node.js sign every asset they attach. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file and signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
