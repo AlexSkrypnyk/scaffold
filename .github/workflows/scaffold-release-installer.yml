@@ -184,20 +184,6 @@ jobs:
             gh attestation verify ".release/${asset}" --bundle ".release/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}"
           done
 
-      # Tags can move while the job waits for approval, and the assets must
-      # match the commit the tag points to.
-      - name: Check release tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
-          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
-            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
-            exit 1
-          fi
-
       # An immutable release takes no assets once published, so on the tag-push
       # path every asset is attached to the draft before it is published.
       - name: Publish the release
@@ -260,6 +246,14 @@ jobs:
           fi
           if ! gh run watch "${php_run}" --exit-status > /dev/null; then
             echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
+            exit 1
+          fi
+
+          # Tags can move while the job waits, and the assets must match the
+          # commit the tag points to. No wait follows this check.
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
             exit 1
           fi
 

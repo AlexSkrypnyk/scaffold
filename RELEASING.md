@@ -60,7 +60,7 @@ Pushing the tag starts 4 workflows:
 4. Fetches the key that keys.openpgp.org has confirmed for the `RELEASE_GPG_KEY_EMAIL` address, and stops unless it's the key in `GPG_PRIVATE_KEY`. Then it signs `SHA256SUMS` as `SHA256SUMS.asc`, with `GPG_PASSPHRASE` when the key has one, and checks the signature with `gpgv` against the keyserver's copy. The 3 values are secrets of the `release` environment.
 5. Checks the signature against the pinned fingerprint with `.scaffold/installer/verify-release.sh`, which fetches the key from keys.openpgp.org by that fingerprint.
 6. Attests `install.sh` and `SHA256SUMS`, and saves the attestation bundle as `scaffold-installer-TAG.intoto.jsonl`.
-7. Checks that the tag still points to the commit the assets were built from, and waits for the tag's `Release PHP` run. Then it uploads the 4 installer files to the draft, publishes the release and verifies the uploaded copies.
+7. Waits for the tag's `Release PHP` run, then checks that the tag still points to the commit the assets were built from. It uploads the 4 installer files to the draft, publishes the release and verifies the uploaded copies.
 8. For the latest release, checks that `releases/latest/download/install.sh` and getscaffold.dev/install.sh both serve the uploaded installer.
 
 Steps 1-6 run in the `Build Scaffold installer` job, which reads the repository only. Steps 7-8 run in the `Publish Scaffold release` job, which writes the release. `Release PHP` runs the same key check and signing on its own checksum file.
