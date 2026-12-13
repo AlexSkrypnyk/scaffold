@@ -633,7 +633,7 @@ COMPOSER
 create_nodejs_project() {
   mkdir -p "${1}/.github/workflows"
   printf '/node_modules\n#;< NODEJS_LIBRARY\n# /package-lock.json\n#;> NODEJS_LIBRARY\n/.logs\n' >"${1}/.gitignore"
-  printf '      - name: Install dependencies\n        run: npm ci --ignore-scripts\n' >"${1}/.github/workflows/test-nodejs.yml"
+  printf '      # yamllint disable-line #;< NODEJS_LIBRARY\n      - name: Install npm from the engines floor\n\n      # yamllint disable-line #;> NODEJS_LIBRARY\n      - name: Install dependencies\n        run: npm ci --ignore-scripts\n' >"${1}/.github/workflows/test-nodejs.yml"
   printf 'npm ci\nnpm run lint\n\nnpm ci --prefix tests/bats\n' >"${1}/CONTRIBUTING.dist.md"
   echo '{}' >"${1}/package-lock.json"
   create_renovate_json "${1}"
@@ -653,6 +653,7 @@ create_nodejs_project() {
   assert_file_not_contains "${tmpdir}/.gitignore" '# /package-lock.json'
   assert_file_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'run: npm install --ignore-scripts'
   assert_file_not_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'npm ci'
+  assert_file_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'Install npm from the engines floor'
   assert_file_contains "${tmpdir}/CONTRIBUTING.dist.md" 'npm install'
   assert_file_contains "${tmpdir}/CONTRIBUTING.dist.md" 'npm ci --prefix tests/bats'
   assert_file_contains "${tmpdir}/renovate.json" '"matchDepTypes": ["dependencies"],'
@@ -689,6 +690,8 @@ create_nodejs_project() {
   assert_file_contains "${tmpdir}/.gitignore" '/node_modules'
   assert_file_contains "${tmpdir}/.gitignore" '/.logs'
   assert_file_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'run: npm ci --ignore-scripts'
+  assert_file_not_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'Install npm from the engines floor'
+  assert_file_not_contains "${tmpdir}/.github/workflows/test-nodejs.yml" 'NODEJS_LIBRARY'
 }
 
 @test "process_composer_lock is a no-op without a lock" {

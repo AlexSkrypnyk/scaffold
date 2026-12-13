@@ -86,8 +86,8 @@ Content blocks can be conditionally included/excluded using special tokens:
   such as the `Release PHP` publish step and the tag-push steps of
   `RELEASING.dist.md` for a PHP project
 - `NODEJS_LIBRARY` - The commented `/package-lock.json` rule in `.gitignore`,
-  uncommented for a NodeJS library (`--nodejs-library`) and removed for an
-  application
+  uncommented for a NodeJS library (`--nodejs-library`), and the npm install
+  step of `test-nodejs.yml`. Both are removed for an application
 - `REGISTRY_GHCR` and `REGISTRY_DOCKERHUB` - The registry login steps, the
   `packages: write` permission and the registry notes of the Docker workflows
   and docs. `process_docker_registry()` keeps the family of the selected
@@ -209,8 +209,16 @@ off by default). For a Node.js library, `process_nodejs_library()` deletes
 `package-lock.json`, uncomments `/package-lock.json` in the `NODEJS_LIBRARY`
 block of `.gitignore`, switches `test-nodejs.yml` to `npm install`, because
 `npm ci` refuses to run without a lock, and disables Renovate updates to the
-root `dependencies`. An application drops the block in
+root `dependencies`. An application drops the blocks in
 `remove_nodejs_library()`. The script and its tests are the same in both.
+
+`npm install` resolves fresh on every library run, so the `NODEJS_LIBRARY`
+step of `test-nodejs.yml` first installs npm at the `engines.npm` floor. The
+npm bundled with Node 20 and 22 predates 11.10.0 and ignores
+`min-release-age`. Renovate raises the floor only after the 3-day
+`minimumReleaseAge`, so the installed npm is always outside the cooldown and
+needs no version pin of its own. The step runs in the template's own CI too,
+which exercises it on every leg.
 
 `install.sh` renames the package and, without a PHAR, drops
 `bamarni/composer-bin-plugin`, so the shipped `composer.lock` is stale after

@@ -51,7 +51,7 @@ In a command app with a PHAR, a separate `Build PHAR` job runs on PHP 8.4. It bu
 
 ## Test Node.js
 
-The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 20, 22 and 24. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. With [Windows](#windows) on, the same 3 jobs also run on `windows-latest`.
+The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 20, 22 and 24. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. Before that install, each library job installs the npm version from the `npm` floor in `engines`, because the npm bundled with Node.js 20 and 22 ignores the [3-day release age](../dotfiles.mdx#npmrc). With [Windows](#windows) on, the same 3 jobs also run on `windows-latest`.
 
 The following table lists which jobs run each check:
 
