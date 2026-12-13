@@ -29,12 +29,17 @@
     ```
  
  6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
-@@ -85,11 +85,11 @@
+@@ -85,15 +85,15 @@
  
  ### PHP release asset
  
 -`Release PHP` builds `force-crystal.phar` and attaches it to the release. Its checksum and attestation go in `force-crystal-php-TAG.sha256` and `force-crystal-php-TAG.intoto.jsonl`.
 +`Release PHP` builds `star-forge.phar` and attaches it to the release. Its checksum and attestation go in `star-forge-php-TAG.sha256` and `star-forge-php-TAG.intoto.jsonl`.
+ 
+ ### Shell release asset
+ 
+-`Release Shell` attaches `force-crystal.sh` to the release. Its checksum and attestation go in `force-crystal-shell-TAG.sha256` and `force-crystal-shell-TAG.intoto.jsonl`.
++`Release Shell` attaches `star-forge.sh` to the release. Its checksum and attestation go in `star-forge-shell-TAG.sha256` and `star-forge-shell-TAG.intoto.jsonl`.
  
  ### npm package
  

@@ -1,4 +1,4 @@
-@@ -10,219 +10,6 @@
+@@ -10,220 +10,6 @@
  for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
  testing, code quality tools, and CI/CD workflows.
  
@@ -210,6 +210,7 @@
 -
 -
 -- `.github/workflows/test-shell.yml` - Shell script testing
+-- `.github/workflows/release-shell.yml` - Runs on a pushed version tag: checks it, then attaches the script, its checksum and its provenance attestation to the draft release before the release is published
 -
 -
 -- `.github/workflows/test-nodejs.yml` - NodeJS testing

@@ -1,4 +1,4 @@
-@@ -249,18 +249,6 @@
+@@ -249,30 +249,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  
@@ -11,6 +11,18 @@
 -          fi
 -          if ! gh run watch "${php_run}" --exit-status > /dev/null; then
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
+-            exit 1
+-          fi
+-
+-          # The Shell release of the same tag attaches its assets to the draft
+-          # first, and the release needs them.
+-          shell_run="$(gh run list --workflow release-shell.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
+-          if [ -z "${shell_run}" ]; then
+-            echo "::error::No 'Release Shell' run found for '${TAG}'."
+-            exit 1
+-          fi
+-          if ! gh run watch "${shell_run}" --exit-status > /dev/null; then
+-            echo "::error::The 'Release Shell' run for '${TAG}' failed, so the release is not published."
 -            exit 1
 -          fi
 -

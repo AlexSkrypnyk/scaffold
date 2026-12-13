@@ -1,0 +1,15 @@
+@@ -36,12 +36,12 @@
+           echo "RELEASE_NAME=${REPOSITORY_NAME}-shell-${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
+ 
+       - name: Check script syntax
+-        run: bash -n force-crystal.sh
++        run: bash -n star-forge.sh
+ 
+       - name: Collect release assets
+         run: |
+           mkdir -p .release
+-          cp force-crystal.sh .release/
++          cp star-forge.sh .release/
+ 
+       - name: Generate checksums
+         working-directory: .release
