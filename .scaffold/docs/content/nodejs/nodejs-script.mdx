@@ -53,4 +53,4 @@ The [`tests/nodejs`](https://github.com/AlexSkrypnyk/scaffold/tree/main/tests/no
 
 ## Ship the script
 
-`package.json` lists the script under `bin`, so npm links it into `node_modules/.bin` in projects that install your package. When you push a version tag, the [`Release Node.js`](./release.mdx) workflow publishes the package to npm and attaches the script to the GitHub release for the tag.
+`package.json` lists the script under `bin`, so npm links it into `node_modules/.bin` in projects that install your package. When you push a version tag, the [`Release Node.js`](./release.mdx) workflow attaches the script to the GitHub release for the tag. For a package without `"private": true` in `package.json`, the workflow also publishes it to npm.
