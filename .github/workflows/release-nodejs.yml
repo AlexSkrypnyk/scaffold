@@ -346,6 +346,15 @@ jobs:
             failed='true'
           done < <(comm -23 <(printf '%s\n' "${expected[@]}" | sort -u) <(printf '%s\n' "${actual[@]}" | sort -u))
 
+          # A signature verifies an older checksum file too, so every built
+          # file must reach the draft byte for byte.
+          for file in .release/* "${RUNNER_TEMP}"/sibling-assets/*/*; do
+            if [ -f "${draft}/${file##*/}" ] && ! cmp -s "${file}" "${draft}/${file##*/}"; then
+              echo "::error::'${file##*/}' on draft release '${TAG}' differs from the file the release workflow built."
+              failed='true'
+            fi
+          done
+
           declare -A covered=()
 
           for signature in "${draft}"/*.asc; do
@@ -376,8 +385,8 @@ jobs:
             done < "${checksums}"
           done
 
-          # A signature or an attestation bundle carries its own proof of
-          # origin, and a checksum file is covered by its signature.
+          # No checksum file lists a signature, a checksum file or an
+          # attestation bundle.
           for name in "${actual[@]}"; do
             case "${name}" in
               *.asc | *.sha256 | SHA256SUMS | *.intoto.jsonl) continue ;;

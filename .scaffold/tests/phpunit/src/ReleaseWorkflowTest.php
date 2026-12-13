@@ -196,6 +196,9 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     yield 'replaced asset and checksum file' => [['php-script' => 'payload', 'scaffold-php-1.2.3.sha256' => hash('sha256', 'payload') . "  php-script\n"], [], ["'scaffold-php-1.2.3.sha256.asc' on draft release '1.2.3' is not a signature of 'scaffold-php-1.2.3.sha256' by the release signing key.", "'php-script' on draft release '1.2.3' is in no signed checksum file."]];
     yield 'missing asset' => [['install.sh' => NULL], [], ["Draft release '1.2.3' lacks 'install.sh', which a release workflow of the tag built.", "'SHA256SUMS' lists 'install.sh', which draft release '1.2.3' doesn't hold."]];
     yield 'missing sibling signature' => [['scaffold-php-1.2.3.sha256.asc' => NULL], [], ["Draft release '1.2.3' lacks 'scaffold-php-1.2.3.sha256.asc', which a release workflow of the tag built.", "'php-script' on draft release '1.2.3' is in no signed checksum file."]];
+    $old_checksums = hash('sha256', 'old script') . "  php-script\n";
+    yield 'asset of another build with its signed checksum' => [['php-script' => 'old script', 'scaffold-php-1.2.3.sha256' => $old_checksums, 'scaffold-php-1.2.3.sha256.asc' => hash('sha256', $old_checksums)], [], ["'php-script' on draft release '1.2.3' differs from the file the release workflow built.", "'scaffold-php-1.2.3.sha256' on draft release '1.2.3' differs from the file the release workflow built."]];
+    yield 'replaced attestation bundle' => [['scaffold-php-1.2.3.intoto.jsonl' => 'old bundle'], [], ["'scaffold-php-1.2.3.intoto.jsonl' on draft release '1.2.3' differs from the file the release workflow built."]];
     yield 'built asset in no checksum file' => [['notes.txt' => 'notes'], ['notes.txt' => 'notes'], ["'notes.txt' on draft release '1.2.3' is in no signed checksum file."]];
   }
 
