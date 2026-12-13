@@ -101,6 +101,6 @@ The `Release PHP` and `Release Node.js` workflows attach `REPO-STACK-TAG.intoto.
 - For a PHP command app with a PHAR, or a single-file PHP script, follow [PHP release](php/release.mdx).
 - For a Node.js project, follow [Node.js release](nodejs/release.mdx).
 
-A PHP class library and a PHP command app without a PHAR have no release workflow. `Release Docker` publishes an image and attaches nothing to the release. On those projects, Signed-Releases has nothing to score.
+A PHP class library, a PHP command app without a PHAR and a Shell script have no release workflow. `Release Docker` publishes an image and attaches nothing to the release. On those projects, Signed-Releases has nothing to score.
 
 The next `Audit` run scores the new release. That run starts on the next push to `main`, or on Monday's scheduled run.

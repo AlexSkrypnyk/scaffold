@@ -69,7 +69,7 @@ const config = {
         // Matches the 'path' and 'routeBasePath' of the docs preset above, so
         // the links in 'llms.txt' resolve.
         docsDir: [{ path: 'content', routeBasePath: '/' }],
-        description: 'Scaffold is a project template for Shell, PHP, NodeJS and Docker projects. Each project you create from it starts with working example code, tests, linters and CI workflows for the stacks you pick.',
+        description: 'Scaffold is a project template for Shell, PHP, Node.js and Docker projects. Each project you create from it starts with working example code, tests, linters and CI workflows for the stacks you pick.',
         excludeImports: true,
         removeDuplicateHeadings: true,
       },

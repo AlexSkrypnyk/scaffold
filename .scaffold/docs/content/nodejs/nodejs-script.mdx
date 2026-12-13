@@ -1,11 +1,11 @@
 ---
-title: NodeJS CLI script
+title: Node.js CLI script
 sidebar_position: 2
 ---
 
 # CLI script
 
-[`nodejs-script`](https://github.com/AlexSkrypnyk/scaffold/blob/main/nodejs-script) is a template for a single-file NodeJS command-line interface (CLI) script. It uses only the Node.js standard library, so you can distribute and run it as 1 file. This page is for developers who build their own script from the template in a project generated from Scaffold. Follow it to turn the template into your script.
+[`nodejs-script`](https://github.com/AlexSkrypnyk/scaffold/blob/main/nodejs-script) is a template for a single-file Node.js command-line interface (CLI) script. It uses only the Node.js standard library, so you can distribute and run it as 1 file. This page is for developers who build their own script from the template in a project generated from Scaffold. Follow it to turn the template into your script.
 
 ## Template features
 
@@ -50,3 +50,7 @@ To adapt the script:
 ## Test the script
 
 The [`tests/nodejs`](https://github.com/AlexSkrypnyk/scaffold/tree/main/tests/nodejs) directory holds example tests for the template. After you adapt the script, update those tests to match its arguments and output. See [Write tests](./testing.mdx#write-tests).
+
+## Ship the script
+
+`package.json` lists the script under `bin`, so npm links it into `node_modules/.bin` in projects that install your package. When you push a version tag, the [`Release Node.js`](./release.mdx) workflow publishes the package to npm and attaches the script to the GitHub release for the tag.
