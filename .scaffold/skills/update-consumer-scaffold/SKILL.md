@@ -44,10 +44,10 @@ exist) and add each of the following entries that's missing from
   "Bash(tar -xzf scaffold.tar.gz --strip-components=1)",
   "Bash(rm scaffold.tar.gz)",
   "Bash(./install.sh:*)",
-  "Bash(composer install)",
-  "Bash(composer lint)",
-  "Bash(composer test)",
-  "Bash(composer update --no-install --no-scripts)",
+  "Bash(composer install:*)",
+  "Bash(composer lint:*)",
+  "Bash(composer test:*)",
+  "Bash(composer update --no-install --no-scripts:*)",
   "Bash(npm install)",
   "Bash(npm install --package-lock-only --ignore-scripts)",
   "Bash(npm run lint)",
@@ -430,6 +430,7 @@ call must contain exactly ONE simple command. No exceptions.
 
 - Use multiple separate Bash tool calls, one command per call.
 - Use non-interactive flags or options for scripts that support them (e.g.
-  `composer --no-interaction`, the `--namespace=`/`--name=`/`--author=` and
-  feature options for `install.sh`).
+  `composer install --no-interaction`, the `--namespace=`/`--name=`/`--author=`
+  and feature options for `install.sh`). Put each flag after the command name,
+  so the command matches the entries Step 0 added.
 - For git commits, use `git commit -m "Message here."`.
