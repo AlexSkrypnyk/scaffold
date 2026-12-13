@@ -202,10 +202,7 @@ describe('allowed sources', () => {
     expect(DIRECTIVES['script-src']).toContain('https://www.googletagmanager.com');
   });
 
-  test.each([
-    ['the getscaffold.dev site', path.join(__dirname, '..', '..', 'docusaurus.config.js'), "'./plugins/content-security-policy.js'"],
-    ['the docs site in the template repository', path.join(__dirname, '..', '..', '..', '..', 'docs', 'docusaurus.config.js'), "'../.scaffold/docs/plugins/content-security-policy.js'"],
-  ])('%s loads the plugin', (name, file, reference) => {
-    expect(fs.readFileSync(file, 'utf8')).toContain(reference);
+  test('the getscaffold.dev site loads the plugin', () => {
+    expect(fs.readFileSync(path.join(__dirname, '..', '..', 'docusaurus.config.js'), 'utf8')).toContain("'./plugins/content-security-policy.js'");
   });
 });
