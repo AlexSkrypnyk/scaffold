@@ -354,7 +354,7 @@ Both workflows push to GitHub Container Registry and sign in with the workflow's
 
 [//]: # (#;> REGISTRY_GHCR)
 [//]: # (#;< REGISTRY_DOCKERHUB)
-Both workflows push to Docker Hub. Docker Hub credentials are stored as repository secrets:
+Both workflows push to Docker Hub. Docker Hub credentials are secrets of the `docker` environment, which allows only `main` and version tags to deploy:
 - `DOCKER_USER` - Docker Hub username
 - `DOCKER_PASS` - Docker Hub access token
 

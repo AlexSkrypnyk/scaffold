@@ -134,11 +134,26 @@ GitHub creates the package as private on its first push. To let anyone pull the 
 [//]: # (#;< REGISTRY_DOCKERHUB)
 `Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version and `latest`.
 
-To add the Docker Hub secrets that `Release Docker` signs in with:
+`Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with 2 secrets of the `docker` environment. To store them:
 
-1. In the repository, open **Settings > Secrets and variables > Actions**.
-2. On the **Secrets** tab, add a `DOCKER_USER` secret with your Docker Hub username.
-3. Add a `DOCKER_PASS` secret with a Docker Hub access token.
+1. Create the `docker` environment, and let only `main` and version tags deploy to it:
+
+   ```bash
+   gh api -X PUT repos/yournamespace/yourproject/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name=main -f type=branch
+   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
+   ```
+
+   A job reads the credentials only when it runs from `main` or a version tag. Without this policy, a collaborator with write access can push a branch whose workflow reads them and pushes any image under the project's name.
+
+2. Store your Docker Hub username and a Docker Hub access token. Each command prompts for its value:
+
+   ```bash
+   gh secret set DOCKER_USER --env docker --repo yournamespace/yourproject
+   gh secret set DOCKER_PASS --env docker --repo yournamespace/yourproject
+   ```
+
+3. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
 
 [//]: # (#;> REGISTRY_DOCKERHUB)
 To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.

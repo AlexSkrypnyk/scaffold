@@ -41,12 +41,14 @@ On GHCR, both workflows sign in with the workflow's `GITHUB_TOKEN`, so they need
 
 ## Set up Docker Hub credentials
 
-On Docker Hub, both workflows sign in with 2 repository secrets. To add them:
+On Docker Hub, both workflows sign in with 2 secrets of the `docker` environment. A job reads them only when it runs from `main` or a version tag, so a workflow on another branch can't push an image under the project's name. To add them:
 
-1. In your repository, open **Settings > Secrets and variables > Actions**.
-2. On the **Secrets** tab, add a `DOCKER_USER` secret with your Docker Hub username.
-3. Add a `DOCKER_PASS` secret with a Docker Hub access token.
-4. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
+1. In your repository, open **Settings > Environments** and create a `docker` environment.
+2. Under **Deployment branches and tags**, select **Selected branches and tags**. Add a rule with the **Branch** ref type and the `main` name pattern, and a rule with the **Tag** ref type and the `*.*.*` name pattern.
+3. Under **Environment secrets**, add a `DOCKER_USER` secret with your Docker Hub username.
+4. Add a `DOCKER_PASS` secret with a Docker Hub access token.
+5. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them under **Settings > Secrets and variables > Actions**. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
+6. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
 
 ## Override the image name
 
