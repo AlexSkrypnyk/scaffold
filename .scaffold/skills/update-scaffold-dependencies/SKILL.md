@@ -261,10 +261,16 @@ npm run build --prefix .scaffold/docs
 npm test --prefix .scaffold/docs
 ```
 
-The `AsciinemaPlayer` component loads the player from jsDelivr by an exact version, with an integrity hash on the script and the stylesheet. Compare its version with `npm view asciinema-player version`. When it's behind, set the new version in `.scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js`, download `asciinema-player.min.js` and `asciinema-player.css` of that version from `https://cdn.jsdelivr.net/npm/asciinema-player@<version>/dist/bundle/` into `.artifacts/tmp/`, and set each hash to the output of:
+The `AsciinemaPlayer` component loads the player from jsDelivr by an exact version, with an integrity hash on the script and the stylesheet. Compare its version with `npm view asciinema-player version`. When it's behind, set the new version in `.scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js` and download `asciinema-player.min.js` and `asciinema-player.css` of that version from `https://cdn.jsdelivr.net/npm/asciinema-player@<version>/dist/bundle/` into `.artifacts/tmp/`. Set `PLAYER_JS_INTEGRITY` to the output of:
 
 ```bash
 php -r 'echo "sha384-", base64_encode(hash_file("sha384", $argv[1], true)), "\n";' .artifacts/tmp/asciinema-player.min.js
+```
+
+Set `PLAYER_CSS_INTEGRITY` to the output of:
+
+```bash
+php -r 'echo "sha384-", base64_encode(hash_file("sha384", $argv[1], true)), "\n";' .artifacts/tmp/asciinema-player.css
 ```
 
 A stale hash makes the browser refuse the file, so the player stops loading while the build and the tests still pass. Copy the file to `docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js`: `UpdateAssetsTest` fails when the 2 copies differ.
@@ -272,7 +278,7 @@ A stale hash makes the browser refuse the file, so the player stops loading whil
 Repeat the 3 commands for `docs`. CI builds only `docs/` on pull requests, so the local build is the only check `.scaffold/docs` gets before a release. `npm test` also runs cspell, so a cspell major can flag new words; add them to the site's `cspell.json` rather than rewording. Commit both sites together:
 
 ```bash
-git add docs/package.json docs/package-lock.json docs/cspell.json .scaffold/docs/package.json .scaffold/docs/package-lock.json .scaffold/docs/cspell.json .scaffold/CLAUDE.md
+git add docs/package.json docs/package-lock.json docs/cspell.json docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js .scaffold/docs/package.json .scaffold/docs/package-lock.json .scaffold/docs/cspell.json .scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js .scaffold/CLAUDE.md
 ```
 
 ```bash

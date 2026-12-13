@@ -29,6 +29,7 @@ exist) and add each of the following entries that's missing from
   "Bash(cat:*)",
   "Bash(grep:*)",
   "Bash(ls:*)",
+  "Bash(git config user.name)",
   "Bash(git symbolic-ref --short refs/remotes/origin/HEAD)",
   "Bash(git switch:*)",
   "Bash(git pull)",
@@ -37,6 +38,7 @@ exist) and add each of the following entries that's missing from
   "Bash(git diff:*)",
   "Bash(git add:*)",
   "Bash(git commit -m:*)",
+  "Bash(git push -u origin feature/update-scaffold-:*)",
   "Bash(gh release list --repo AlexSkrypnyk/scaffold --limit 5)",
   "Bash(gh release download:*)",
   "Bash(curl -fsSL https://github.com/AlexSkrypnyk/scaffold/archive/refs/heads/main.tar.gz -o scaffold.tar.gz)",
@@ -60,9 +62,10 @@ Each entry names a command a step of this skill runs. Add no wider entry, such
 as `Bash(git:*)`, `Bash(curl:*)` or `Bash(rm:*)`: the file outlives the update,
 and a wildcard lets a later session run any command of that tool unprompted.
 
-Record every entry you added in
+Before you add any entry to `permissions.allow`, record each missing entry in
 `.claude/skills/update-consumer-scaffold/added-permissions.json`, a JSON array.
-Keep any entries the file already lists. Step 13 removes exactly these entries
+Keep any entries the file already lists. A run that stops between the 2 writes
+then still has the entry on record, and Step 13 removes exactly these entries
 after the update.
 
 If any entries were added, tell the user what was added and ask them to restart
@@ -341,8 +344,12 @@ separate commit.
 
 ## Step 11: Open the PR
 
-Push the branch and open a pull request summarising the update (use the
-`/open-pr` skill if available).
+Open a pull request summarising the update with the `/open-pr` skill. Without
+it, push the branch and open the pull request yourself:
+
+```bash
+git push -u origin feature/update-scaffold-<version>
+```
 
 If Step 8 found workflow or job changes and the default branch has a ruleset
 with required status checks, the PR can show old checks as "Expected - Waiting
