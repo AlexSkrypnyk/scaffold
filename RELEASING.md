@@ -43,15 +43,13 @@ Re-run a canceled or failed job from the **Actions** tab. When the published rel
 
 `Release Scaffold installer` rejects a tag whose `install.sh` has no `SCAFFOLD_VERSION="dev"` line or no `SCAFFOLD_COMMIT=""` line.
 
-`Release Scaffold docs` fails and lists the pages when a built page has no Content Security Policy tag. To fix it, register `./plugins/content-security-policy.js` again in `.scaffold/docs/docusaurus.config.js` on `main`. Then run `Release Scaffold docs` from the **Actions** tab on `main`, with the tag as the `version` input.
-
 ## What the tag starts
 
 Pushing the tag starts 4 workflows:
 
 - `Release PHP` signs the checksum file of the PHAR and the PHP script, then attaches all of them to the draft release.
 - `Release Scaffold installer` attaches the installer files and publishes the release.
-- `Release Scaffold docs` builds getscaffold.dev from the tag and checks that every page has a Content Security Policy tag. Then it deploys the site to GitHub Pages.
+- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages from the tag.
 - `Release Docker` builds the example Docker image and pushes it to Docker Hub. The optional `DOCKER_IMAGE` repository variable sets the image name, and the workflow falls back to `yournamespace/yourdockerimage` without it.
 
 `Release Scaffold installer`, defined in `scaffold-release-installer.yml`, runs these steps:

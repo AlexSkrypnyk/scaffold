@@ -539,7 +539,6 @@ The policy allows scripts from the site, `www.googletagmanager.com` and the pinn
 - A new third-party script, stylesheet, image or API on the site needs its host added to `DIRECTIVES` in the plugin, or the browser blocks it.
 - `PLAYER_SOURCE` in the plugin repeats the version in the `AsciinemaPlayer` component's `PLAYER_BASE_URL`. A Jest test fails when they differ, so update the version, both integrity hashes and `PLAYER_SOURCE` together.
 - `npm start` runs no `postBuild`, so the development server serves no policy. Check a change with `npm run build` and `npm run serve`, and watch the browser console for violations.
-- `scaffold-release-docs.yml` fails when a built page lacks the policy.
 - `docs/docusaurus.config.js` loads the same plugin from `../.scaffold/docs/plugins/` inside a `META` block, so a generated project carries neither the plugin nor the policy.
 
 ### npm overrides
