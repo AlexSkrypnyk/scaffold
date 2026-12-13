@@ -81,7 +81,7 @@
 -# Run specific test method
 -./vendor/bin/phpunit --filter testMethodName
 +# Lint Dockerfile with hadolint
-+docker run --rm -i hadolint/hadolint < Dockerfile
++docker run --rm -i hadolint/hadolint:__VERSION__ < Dockerfile
  ```
  
 +### CI/CD
@@ -91,7 +91,7 @@
 +- `.github/workflows/release-docker.yml` - Build and push multi-arch image on tag, with provenance, an SBOM and an attestation
  
 -### Standalone Single-File Script
-+Both workflows push to Docker Hub. Docker Hub credentials are stored as repository secrets:
++Both workflows push to Docker Hub. Docker Hub credentials are secrets of the `docker` environment, which allows only `main` and version tags to deploy:
 +- `DOCKER_USER` - Docker Hub username
 +- `DOCKER_PASS` - Docker Hub access token
  

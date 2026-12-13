@@ -12,7 +12,7 @@
 -composer install
 -composer lint
 -composer test
-+docker run --rm -i hadolint/hadolint < Dockerfile
++docker run --rm -i hadolint/hadolint:__VERSION__ < Dockerfile
 +docker build -t yodashut/force-crystal .
 +docker run --rm yodashut/force-crystal
  ```

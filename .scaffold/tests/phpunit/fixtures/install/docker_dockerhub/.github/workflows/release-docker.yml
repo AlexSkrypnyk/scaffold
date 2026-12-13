@@ -12,6 +12,10 @@ jobs:
   push-release-to-registry:
     runs-on: ubuntu-latest
 
+    # The Docker Hub credentials are secrets of this environment, so its
+    # deployment policy applies before the job can read them.
+    environment: docker
+
     permissions:
       contents: read
       id-token: write # Sign the image attestation.
