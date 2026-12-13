@@ -73,6 +73,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: '[ ! -e .scaffold/docs/build/install.sh ] || { echo "::error::The release build holds install.sh."; exit 1; }'
 
+      - name: Check that every page has a Content Security Policy
+        working-directory: ${{ github.workspace }}
+        run: |
+          missing="$(grep -rL --include='*.html' 'http-equiv="Content-Security-Policy"' .scaffold/docs/build || true)"
+          [ -z "${missing}" ] || { echo "::error::Pages without a Content Security Policy: ${missing}"; exit 1; }
+
       - name: Setup GitHub pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
         id: pages
