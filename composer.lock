@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3b7d01fc434140e6abbd18ed531ef1f6",
+    "content-hash": "5c1dba74d8079b8e7f3b4b76d7c0c671",
     "packages": [
         {
             "name": "psr/container",
@@ -975,16 +975,16 @@
         },
         {
             "name": "drevops/phpcs-standard",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/drevops/phpcs-standard.git",
-                "reference": "bac6e849c906925b9d4fed6fa7468da59c23b497"
+                "reference": "3cb31477a7f05b2b4b1019ef3c8b98dda7dda42a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/drevops/phpcs-standard/zipball/bac6e849c906925b9d4fed6fa7468da59c23b497",
-                "reference": "bac6e849c906925b9d4fed6fa7468da59c23b497",
+                "url": "https://api.github.com/repos/drevops/phpcs-standard/zipball/3cb31477a7f05b2b4b1019ef3c8b98dda7dda42a",
+                "reference": "3cb31477a7f05b2b4b1019ef3c8b98dda7dda42a",
                 "shasum": ""
             },
             "require": {
@@ -1013,7 +1013,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "GPL-2.0-or-later"
+                "GPL-3.0-or-later"
             ],
             "authors": [
                 {
@@ -1037,6 +1037,7 @@
                 "standards"
             ],
             "support": {
+                "email": "support@drevops.com",
                 "issues": "https://github.com/drevops/phpcs-standard/issues",
                 "source": "https://github.com/drevops/phpcs-standard"
             },
@@ -1044,14 +1045,10 @@
                 {
                     "url": "https://github.com/drevops",
                     "type": "github"
-                },
-                {
-                    "url": "https://www.patreon.com/drevops",
-                    "type": "patreon"
                 }
             ],
-            "time": "2026-10-03T02:26:44+00:00",
-            "published-time": "2026-10-03T02:54:06+00:00"
+            "time": "2026-12-10T06:48:43+00:00",
+            "published-time": "2026-12-10T06:49:30+00:00"
         },
         {
             "name": "drupal/coder",
