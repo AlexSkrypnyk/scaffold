@@ -215,10 +215,11 @@ jobs:
 
           if [ "${state}" = 'none' ]; then
             # Release Drafter names its draft after the version it guesses,
-            # which can differ from the pushed tag. A draft whose tag exists
-            # already belongs to another release.
+            # which can differ from the pushed tag. It runs with the workflow
+            # token, so 'github-actions[bot]' authors its draft. A draft whose
+            # tag exists already belongs to another release.
             draft=''
-            for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
+            for candidate in $(gh api --paginate "repos/${GH_REPO}/releases" --jq '.[] | select(.draft and .author.login == "github-actions[bot]") | .tag_name'); do
               if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
                 draft="${candidate}"
                 break
@@ -237,6 +238,101 @@ jobs:
 
           gh release upload "${TAG}" .release/* --clobber
       # yamllint disable-line #;< !NODEJS
+
+      # An immutable release keeps whatever the draft holds, so every asset
+      # must be one the tag's release workflows built and signed.
+      - name: Check release assets
+        #;< META
+        if: github.repository != 'AlexSkrypnyk/scaffold'
+        #;> META
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          export LC_ALL=C
+
+          draft="${RUNNER_TEMP}/draft-assets"
+          rm -rf "${draft}"
+          mkdir -p "${draft}"
+          gh release download "${TAG}" --dir "${draft}"
+
+          # Each publishing job signs its checksum file after the build, so a
+          # sibling run's artifact holds no signature.
+          expected=()
+          for file in .release/* "${RUNNER_TEMP}"/sibling-assets/*/*; do
+            expected+=("${file##*/}")
+            case "${file##*/}" in
+              *.sha256 | SHA256SUMS) expected+=("${file##*/}.asc") ;;
+            esac
+          done
+
+          actual=()
+          for file in "${draft}"/*; do
+            actual+=("${file##*/}")
+          done
+
+          failed='false'
+
+          while read -r name; do
+            echo "::error::Draft release '${TAG}' holds '${name}', which no release workflow of the tag built."
+            failed='true'
+          done < <(comm -13 <(printf '%s\n' "${expected[@]}" | sort -u) <(printf '%s\n' "${actual[@]}" | sort -u))
+
+          while read -r name; do
+            echo "::error::Draft release '${TAG}' lacks '${name}', which a release workflow of the tag built."
+            failed='true'
+          done < <(comm -23 <(printf '%s\n' "${expected[@]}" | sort -u) <(printf '%s\n' "${actual[@]}" | sort -u))
+
+          declare -A covered=()
+
+          for signature in "${draft}"/*.asc; do
+            checksums="${signature%.asc}"
+
+            if ! gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" "${signature}" "${checksums}" 2> /dev/null; then
+              echo "::error::'${signature##*/}' on draft release '${TAG}' is not a signature of '${checksums##*/}' by the release signing key."
+              failed='true'
+              continue
+            fi
+
+            while read -r sum name; do
+              name="${name#\*}"
+
+              if [ ! -f "${draft}/${name}" ]; then
+                echo "::error::'${checksums##*/}' lists '${name}', which draft release '${TAG}' doesn't hold."
+                failed='true'
+                continue
+              fi
+
+              if [ "$(sha256sum -- "${draft}/${name}" | cut -d ' ' -f 1)" != "${sum}" ]; then
+                echo "::error::'${name}' on draft release '${TAG}' doesn't match its checksum in '${checksums##*/}'."
+                failed='true'
+                continue
+              fi
+
+              covered["${name}"]=1
+            done < "${checksums}"
+          done
+
+          # A signature or an attestation bundle carries its own proof of
+          # origin, and a checksum file is covered by its signature.
+          for name in "${actual[@]}"; do
+            case "${name}" in
+              *.asc | *.sha256 | SHA256SUMS | *.intoto.jsonl) continue ;;
+            esac
+
+            if [ -z "${covered["${name}"]:-}" ]; then
+              echo "::error::'${name}' on draft release '${TAG}' is in no signed checksum file."
+              failed='true'
+            fi
+          done
+
+          if [ "${failed}" = 'true' ]; then
+            exit 1
+          fi
+
+          echo "Every asset on draft release '${TAG}' was built for the tag and matches a signed checksum."
 
       - name: Publish the release
         #;< META

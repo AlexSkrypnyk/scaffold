@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AlexSkrypnyk\Scaffold\Tests;
 
+use AlexSkrypnyk\File\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Yaml\Yaml;
@@ -16,17 +17,25 @@ use Symfony\Component\Yaml\Yaml;
  * attaches its attestation bundle, as Scorecard reads provenance from release
  * assets only, and checks each attestation against its own workflow file and
  * the pushed tag.
+ *
+ * The job that publishes the release first checks every asset on the draft
+ * with the "Check release assets" step, whose script is the same in every
+ * workflow.
  */
 final class ReleaseWorkflowTest extends UnitTestCase {
+
+  protected const CHECK_STEP = 'Check release assets';
 
   /**
    * @param list<string>|null $arguments
    *   Arguments for install.sh, or NULL to check the template itself.
    * @param list<string> $expected
    *   File names of the workflows expected to upload release assets.
+   * @param list<string> $expected_publishing
+   *   File names of the workflows expected to publish the release.
    */
   #[DataProvider('dataProviderReleaseWorkflows')]
-  public function testReleaseWorkflows(?array $arguments, array $expected): void {
+  public function testReleaseWorkflows(?array $arguments, array $expected, array $expected_publishing): void {
     self::$fixtures = NULL;
 
     if ($arguments !== NULL) {
@@ -37,6 +46,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     $finder = (new Finder())->files()->in(self::$sut . '/.github/workflows')->name(['*.yml', '*.yaml'])->sortByName();
 
     $uploading = [];
+    $publishing = [];
+    $check_scripts = [];
     $violations = [];
 
     foreach ($finder as $file) {
@@ -48,16 +59,144 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       }
 
       $uploading[] = $file->getFilename();
-      $violations = array_merge($violations, self::releaseViolations($file->getFilename(), $workflow));
+      $violations = array_merge($violations, self::releaseViolations($file->getFilename(), $workflow), self::publishViolations($file->getFilename(), $workflow));
+
+      if (self::publishesRelease($workflow)) {
+        $publishing[] = $file->getFilename();
+      }
+
+      $check_scripts = array_merge($check_scripts, self::checkScripts($workflow));
     }
 
     $this->assertSame($expected, $uploading);
+    $this->assertSame($expected_publishing, $publishing);
     $this->assertSame([], $violations);
+    $this->assertCount(1, array_unique($check_scripts), sprintf('The "%s" steps differ between workflows.', self::CHECK_STEP));
   }
 
   public static function dataProviderReleaseWorkflows(): \Iterator {
-    yield 'template' => [NULL, ['release-nodejs.yml', 'release-php.yml', 'scaffold-release-installer.yml']];
-    yield 'generated project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'], ['release-nodejs.yml', 'release-php.yml']];
+    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'];
+
+    yield 'template' => [NULL, ['release-nodejs.yml', 'release-php.yml', 'scaffold-release-installer.yml'], ['release-nodejs.yml', 'release-php.yml', 'scaffold-release-installer.yml']];
+    yield 'generated project' => [$identity, ['release-nodejs.yml', 'release-php.yml'], ['release-nodejs.yml']];
+    yield 'generated project without nodejs' => [[...$identity, '--no-nodejs'], ['release-php.yml'], ['release-php.yml']];
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   * @param list<string> $expected
+   *   The expected violation messages.
+   */
+  #[DataProvider('dataProviderPublishViolations')]
+  public function testPublishViolations(array $workflow, array $expected): void {
+    $this->assertSame($expected, self::publishViolations('release.yml', $workflow));
+  }
+
+  public static function dataProviderPublishViolations(): \Iterator {
+    $check = ['name' => self::CHECK_STEP, 'run' => 'gh release download "${TAG}"'];
+    $publish = ['run' => 'gh release edit "${TAG}" --draft=false'];
+    $unchecked = 'release.yml publishes the release in job "publish" without a "Check release assets" step before it.';
+    $any_draft = 'release.yml accepts a draft that Release Drafter didn\'t create.';
+
+    yield 'check before publish' => [['jobs' => ['publish' => ['steps' => [$check, $publish]]]], []];
+    yield 'no check' => [['jobs' => ['publish' => ['steps' => [$publish]]]], [$unchecked]];
+    yield 'check after publish' => [['jobs' => ['publish' => ['steps' => [$publish, $check]]]], [$unchecked]];
+    yield 'check in another job' => [['jobs' => ['build' => ['steps' => [$check]], 'publish' => ['steps' => [$publish]]]], [$unchecked]];
+    yield 'no publish' => [['jobs' => ['publish' => ['steps' => [['run' => 'gh release upload "${TAG}" .release/*']]]]], []];
+    yield 'Release Drafter draft' => [['jobs' => ['publish' => ['steps' => [['run' => 'gh api "repos/${GH_REPO}/releases" --jq \'.[] | select(.draft and .author.login == "github-actions[bot]") | .tag_name\'']]]]], []];
+    yield 'any draft by the REST API' => [['jobs' => ['publish' => ['steps' => [['run' => 'gh api "repos/${GH_REPO}/releases" --jq \'.[] | select(.draft) | .tag_name\'']]]]], [$any_draft]];
+    yield 'any draft by the CLI' => [['jobs' => ['publish' => ['steps' => [['run' => "gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'"]]]]], [$any_draft]];
+  }
+
+  /**
+   * @param array<string, string|null> $draft_changes
+   *   Draft assets to add or replace, or to remove with NULL.
+   * @param array<string, string> $built_changes
+   *   Assets to add to the publishing job's own build.
+   * @param list<string> $expected
+   *   Messages expected in the output, or an empty list when the check passes.
+   */
+  #[DataProvider('dataProviderCheckReleaseAssets')]
+  public function testCheckReleaseAssets(array $draft_changes, array $built_changes, array $expected): void {
+    $workflow = Yaml::parseFile(self::$sut . '/.github/workflows/release-php.yml');
+    $this->assertIsArray($workflow);
+    $scripts = self::checkScripts($workflow);
+    $this->assertCount(1, $scripts);
+
+    $work = self::$tmp . '/check';
+    $runner = $work . '/runner';
+
+    $built = [
+      'install.sh' => 'installer',
+      'SHA256SUMS' => hash('sha256', 'installer') . "  install.sh\n",
+      'scaffold-installer-1.2.3.intoto.jsonl' => 'installer bundle',
+    ];
+    $built['SHA256SUMS.asc'] = hash('sha256', $built['SHA256SUMS']);
+    $built = array_merge($built, $built_changes);
+
+    $sibling = [
+      'php-script' => 'script',
+      'scaffold-php-1.2.3.sha256' => hash('sha256', 'script') . "  php-script\n",
+      'scaffold-php-1.2.3.intoto.jsonl' => 'php bundle',
+    ];
+
+    $draft = array_merge($built, $sibling, ['scaffold-php-1.2.3.sha256.asc' => hash('sha256', $sibling['scaffold-php-1.2.3.sha256'])]);
+
+    foreach ($draft_changes as $name => $content) {
+      if ($content === NULL) {
+        unset($draft[$name]);
+        continue;
+      }
+
+      $draft[$name] = $content;
+    }
+
+    self::dumpFiles($work . '/.release', $built);
+    self::dumpFiles($runner . '/sibling-assets/release-php', $sibling);
+    self::dumpFiles($work . '/draft', $draft);
+
+    // 'gh release download TAG --dir DIR' copies the draft fixture, and 'gpgv'
+    // accepts a signature that holds the checksum of the signed file.
+    self::dumpFiles($work . '/bin', [
+      'gh' => "#!/usr/bin/env bash\n[ \"\$1 \$2 \$3 \$4\" = 'release download 1.2.3 --dir' ] || exit 1\ncp \"\${DRAFT_FIXTURE}\"/* \"\$5\"/\n",
+      'gpgv' => "#!/usr/bin/env bash\n[ -f \"\$4\" ] && [ \"\$(cat \"\$3\")\" = \"\$(sha256sum < \"\$4\" | cut -d ' ' -f 1)\" ]\n",
+    ]);
+    chmod($work . '/bin/gh', 0755);
+    chmod($work . '/bin/gpgv', 0755);
+
+    self::dumpFiles($work, ['check.sh' => $scripts[0]]);
+
+    $this->processCwd = $work;
+    $this->processRun('bash', ['-e', $work . '/check.sh'], [], [
+      'PATH' => $work . '/bin:' . getenv('PATH'),
+      'RUNNER_TEMP' => $runner,
+      'TAG' => '1.2.3',
+      'DRAFT_FIXTURE' => $work . '/draft',
+    ]);
+
+    if ($expected === []) {
+      $this->assertProcessSuccessful();
+      $this->assertProcessOutputContains("Every asset on draft release '1.2.3' was built for the tag and matches a signed checksum.");
+
+      return;
+    }
+
+    $this->assertProcessFailed();
+
+    foreach ($expected as $message) {
+      $this->assertProcessOutputContains('::error::' . $message);
+    }
+  }
+
+  public static function dataProviderCheckReleaseAssets(): \Iterator {
+    yield 'clean draft' => [[], [], []];
+    yield 'extra asset' => [['payload.sh' => 'payload'], [], ["Draft release '1.2.3' holds 'payload.sh', which no release workflow of the tag built."]];
+    yield 'replaced asset' => [['php-script' => 'payload'], [], ["'php-script' on draft release '1.2.3' doesn't match its checksum in 'scaffold-php-1.2.3.sha256'."]];
+    yield 'replaced asset and checksum file' => [['php-script' => 'payload', 'scaffold-php-1.2.3.sha256' => hash('sha256', 'payload') . "  php-script\n"], [], ["'scaffold-php-1.2.3.sha256.asc' on draft release '1.2.3' is not a signature of 'scaffold-php-1.2.3.sha256' by the release signing key.", "'php-script' on draft release '1.2.3' is in no signed checksum file."]];
+    yield 'missing asset' => [['install.sh' => NULL], [], ["Draft release '1.2.3' lacks 'install.sh', which a release workflow of the tag built.", "'SHA256SUMS' lists 'install.sh', which draft release '1.2.3' doesn't hold."]];
+    yield 'missing sibling signature' => [['scaffold-php-1.2.3.sha256.asc' => NULL], [], ["Draft release '1.2.3' lacks 'scaffold-php-1.2.3.sha256.asc', which a release workflow of the tag built.", "'php-script' on draft release '1.2.3' is in no signed checksum file."]];
+    yield 'built asset in no checksum file' => [['notes.txt' => 'notes'], ['notes.txt' => 'notes'], ["'notes.txt' on draft release '1.2.3' is in no signed checksum file."]];
   }
 
   /**
@@ -173,15 +312,110 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   /**
    * @param array<mixed> $workflow
    *   The parsed workflow.
+   */
+  protected static function publishesRelease(array $workflow): bool {
+    foreach (self::steps($workflow) as $step) {
+      if (str_contains(self::stepScript($step), '--draft=false')) {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return list<string>
+   *   1 message per violation.
+   */
+  protected static function publishViolations(string $name, array $workflow): array {
+    $violations = [];
+
+    foreach (self::jobSteps($workflow) as $job => $steps) {
+      $checked = FALSE;
+
+      foreach ($steps as $step) {
+        if (($step['name'] ?? NULL) === self::CHECK_STEP) {
+          $checked = TRUE;
+        }
+
+        if (!$checked && str_contains(self::stepScript($step), '--draft=false')) {
+          $violations[] = sprintf('%s publishes the release in job "%s" without a "%s" step before it.', $name, $job, self::CHECK_STEP);
+        }
+
+        foreach (preg_split('/\R/', self::stepScript($step)) ?: [] as $line) {
+          if (preg_match('/select\(\.(isDraft|draft)\b/', $line) && !str_contains($line, '.author.login == "github-actions[bot]"')) {
+            $violations[] = sprintf("%s accepts a draft that Release Drafter didn't create.", $name);
+          }
+        }
+      }
+    }
+
+    return $violations;
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return list<string>
+   *   The script of every "Check release assets" step.
+   */
+  protected static function checkScripts(array $workflow): array {
+    $scripts = [];
+
+    foreach (self::steps($workflow) as $step) {
+      if (($step['name'] ?? NULL) === self::CHECK_STEP) {
+        $scripts[] = self::stepScript($step);
+      }
+    }
+
+    return $scripts;
+  }
+
+  /**
+   * @param array<mixed> $step
+   *   The parsed step.
+   */
+  protected static function stepScript(array $step): string {
+    return is_string($step['run'] ?? NULL) ? $step['run'] : '';
+  }
+
+  /**
+   * @param array<string, string> $files
+   *   File contents keyed by file name.
+   */
+  protected static function dumpFiles(string $dir, array $files): void {
+    foreach ($files as $name => $content) {
+      File::dump($dir . '/' . $name, $content);
+    }
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
    *
    * @return list<array<mixed>>
    *   The steps of every job, in order.
    */
   protected static function steps(array $workflow): array {
-    $steps = [];
+    return array_merge([], ...array_values(self::jobSteps($workflow)));
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return array<string, list<array<mixed>>>
+   *   The steps of each job, in order, keyed by job ID.
+   */
+  protected static function jobSteps(array $workflow): array {
+    $job_steps = [];
     $jobs = is_array($workflow['jobs'] ?? NULL) ? $workflow['jobs'] : [];
 
-    foreach ($jobs as $job) {
+    foreach ($jobs as $id => $job) {
       if (!is_array($job)) {
         continue;
       }
@@ -190,14 +424,16 @@ final class ReleaseWorkflowTest extends UnitTestCase {
         continue;
       }
 
+      $job_steps[(string) $id] = [];
+
       foreach ($job['steps'] as $step) {
         if (is_array($step)) {
-          $steps[] = $step;
+          $job_steps[(string) $id][] = $step;
         }
       }
     }
 
-    return $steps;
+    return $job_steps;
   }
 
 }
