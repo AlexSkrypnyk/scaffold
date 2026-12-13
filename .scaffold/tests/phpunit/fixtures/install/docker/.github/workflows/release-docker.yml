@@ -12,6 +12,7 @@ jobs:
   push-release-to-registry:
     runs-on: ubuntu-latest
 
+
     permissions:
       contents: read
       packages: write # Push the image to GitHub Container Registry.

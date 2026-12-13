@@ -73,13 +73,14 @@ To verify the install script with the [GitHub CLI](https://cli.github.com), then
    curl -fsSLO https://getscaffold.dev/install.sh
    ```
 
-2. Verify the attestation of the install script:
+2. Verify the attestation of the install script with GitHub CLI 2.102.0 or later:
 
    ```bash
-   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold
+   TAG="$(gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName)"
+   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold --signer-workflow AlexSkrypnyk/scaffold/.github/workflows/scaffold-release-installer.yml --source-ref "refs/tags/${TAG}"
    ```
 
-   The command fails when the file changed after the build or came from another repository's workflows.
+   The command fails when the file changed after the build, or when it wasn't built by the release workflow from the latest release's tag. Earlier GitHub CLI versions match `--signer-workflow` against only the start of the workflow path.
 
 3. Create an empty project directory and run the verified install script from it:
 
@@ -98,8 +99,8 @@ KEY=86F077A2E80667D7CF4A3320EDEAF2FCD434756C
 curl -fsSLO $BASE/SHA256SUMS
 curl -fsSLO $BASE/SHA256SUMS.asc
 
-gpg --keyserver hkps://keys.openpgp.org --recv-keys $KEY
-gpg --verify SHA256SUMS.asc SHA256SUMS
+curl -fsSL https://keys.openpgp.org/vks/v1/by-fingerprint/$KEY | gpg --dearmor > release-key.gpg
+gpgv --keyring ./release-key.gpg SHA256SUMS.asc SHA256SUMS
 sha256sum -c SHA256SUMS    # macOS: shasum -a 256 -c SHA256SUMS
 ```
 
@@ -109,11 +110,9 @@ The signing key is `Scaffold Release Signing`, published on [keys.openpgp.org](h
 86F0 77A2 E806 67D7 CF4A  3320 EDEA F2FC D434 756C
 ```
 
-Confirm that `gpg --verify` reports a good signature from `alex+scaffold@drevops.com` and this fingerprint. A good signature from any other key in your keyring proves nothing about Scaffold.
+`gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails. Confirm that it reports a good signature from `alex+scaffold@drevops.com`, made with the key that has this fingerprint.
 
-`gpg` also warns that the key isn't certified with a trusted signature. That warning is normal for a newly imported key, and the fingerprint match is the check that counts.
-
-To verify a specific release, download its files from `https://github.com/AlexSkrypnyk/scaffold/releases/download/1.5.0/` in place of the latest ones, with your version in place of `1.5.0`.
+To verify a specific release, download its files from `https://github.com/AlexSkrypnyk/scaffold/releases/download/1.5.0/` in place of the latest ones, with your version in place of `1.5.0`. In step 2, set `TAG` to that version, such as `TAG=1.5.0`, in place of the `gh release view` line, because the attestation check accepts only the tag you name.
 
 The attestation trusts the `AlexSkrypnyk/scaffold` repository: anyone who controls the repository can rebuild it. The signature is also tied to the maintainer's address. keys.openpgp.org publishes an address on a key only after it's confirmed from that mailbox. The release workflow stops unless its signing key is the key confirmed for `alex+scaffold@drevops.com`. Both checks cover only the `install.sh` you downloaded, which then runs the unchecked `install.sh` from the release's source archive. Record the fingerprint on your first download and compare it on every later one.
 

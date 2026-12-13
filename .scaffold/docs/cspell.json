@@ -25,6 +25,7 @@
         "cooldown",
         "daemonized",
         "getscaffold",
+        "gpgv",
         "lhotari",
         "llms",
         "llmstxt",

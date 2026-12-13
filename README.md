@@ -100,11 +100,14 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
    curl -fsSLO https://getscaffold.dev/install.sh
    ```
 
-2. Verify the install script with [GitHub CLI](https://cli.github.com):
+2. Verify the install script with [GitHub CLI](https://cli.github.com) 2.102.0 or later:
 
    ```bash
-   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold
+   TAG="$(gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName)"
+   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold --signer-workflow AlexSkrypnyk/scaffold/.github/workflows/scaffold-release-installer.yml --source-ref "refs/tags/${TAG}"
    ```
+
+   The check passes only for a file that the release workflow built from the latest release's tag.
 
    Or verify it with GPG:
 
@@ -115,18 +118,12 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
    curl -fsSLO $BASE/SHA256SUMS
    curl -fsSLO $BASE/SHA256SUMS.asc
 
-   gpg --keyserver hkps://keys.openpgp.org --recv-keys $KEY
-   gpg --verify SHA256SUMS.asc SHA256SUMS
+   curl -fsSL https://keys.openpgp.org/vks/v1/by-fingerprint/$KEY | gpg --dearmor > release-key.gpg
+   gpgv --keyring ./release-key.gpg SHA256SUMS.asc SHA256SUMS
    sha256sum -c SHA256SUMS    # macOS: shasum -a 256 -c SHA256SUMS
    ```
 
-   Confirm that `gpg --verify` reports a good signature from `alex+scaffold@drevops.com` and the key with this fingerprint:
-
-   ```text
-   86F0 77A2 E806 67D7 CF4A  3320 EDEA F2FC D434 756C
-   ```
-
-   `gpg` also warns that the key isn't certified with a trusted signature. That warning is normal for a newly imported key, and the fingerprint match is the check that counts.
+   `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails. Confirm that it reports a good signature from `alex+scaffold@drevops.com`, made with the key `86F077A2E80667D7CF4A3320EDEAF2FCD434756C`.
 
 3. Create an empty project directory and run the verified install script from it:
 

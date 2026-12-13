@@ -58,11 +58,14 @@ To set up signing:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Create the `release` environment:
+4. Create the `release` environment, and let only version tags deploy to it:
 
    ```bash
-   gh api -X PUT repos/yournamespace/yourproject/environments/release
+   gh api -X PUT repos/yournamespace/yourproject/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/yournamespace/yourproject/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
    ```
+
+   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset that `./install.sh github` applies lets only the Maintain and Admin roles create, move or delete tags.
 
 5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
 
@@ -78,7 +81,7 @@ Replace `SIGNING_ADDRESS` with the project's signing address and `KEY_FINGERPRIN
 
 The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
 
-To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**. If you limit the environment's deployment branches, allow the version tags.
+To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
 
 [//]: # (#;> RELEASE_SIGNING)
 [//]: # (#;< PHP_RELEASE)
@@ -131,11 +134,26 @@ GitHub creates the package as private on its first push. To let anyone pull the 
 [//]: # (#;< REGISTRY_DOCKERHUB)
 `Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version and `latest`.
 
-To add the Docker Hub secrets that `Release Docker` signs in with:
+`Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with 2 secrets of the `docker` environment. To store them:
 
-1. In the repository, open **Settings > Secrets and variables > Actions**.
-2. On the **Secrets** tab, add a `DOCKER_USER` secret with your Docker Hub username.
-3. Add a `DOCKER_PASS` secret with a Docker Hub access token.
+1. Create the `docker` environment, and let only `main` and version tags deploy to it:
+
+   ```bash
+   gh api -X PUT repos/yournamespace/yourproject/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name=main -f type=branch
+   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
+   ```
+
+   A job reads the credentials only when it runs from `main` or a version tag. Without this policy, a collaborator with write access can push a branch whose workflow reads them and pushes any image under the project's name.
+
+2. Store your Docker Hub username and a Docker Hub access token. Each command prompts for its value:
+
+   ```bash
+   gh secret set DOCKER_USER --env docker --repo yournamespace/yourproject
+   gh secret set DOCKER_PASS --env docker --repo yournamespace/yourproject
+   ```
+
+3. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
 
 [//]: # (#;> REGISTRY_DOCKERHUB)
 To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.

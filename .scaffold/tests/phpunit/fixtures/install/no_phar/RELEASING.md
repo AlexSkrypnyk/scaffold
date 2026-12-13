@@ -1,6 +1,6 @@
-@@ -77,10 +77,6 @@
+@@ -80,10 +80,6 @@
  
- To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**. If you limit the environment's deployment branches, allow the version tags.
+ To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
  
 -### PHP release asset
 -

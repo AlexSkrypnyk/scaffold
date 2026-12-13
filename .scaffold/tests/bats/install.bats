@@ -802,7 +802,8 @@ COMPOSER
   local tmpdir="${BATS_TEST_TMPDIR}/skill_refs"
   mkdir -p "${tmpdir}"
   cat >"${tmpdir}/AGENTS.md" <<'AGENTS'
-curl https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md
+gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName
+curl https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md
 Invoke the update-consumer-scaffold skill
 ask Claude Code to "update scaffold"
 AGENTS
@@ -812,6 +813,7 @@ AGENTS
   popd >/dev/null || return 1
 
   assert_file_contains "${tmpdir}/AGENTS.md" '__SCAFFOLD_SKILL_URL__'
+  assert_file_contains "${tmpdir}/AGENTS.md" '__SCAFFOLD_SKILL_RELEASE__'
   assert_file_contains "${tmpdir}/AGENTS.md" '__SCAFFOLD_SKILL_NAME__'
   assert_file_contains "${tmpdir}/AGENTS.md" '__SCAFFOLD_SKILL_TRIGGER__'
   assert_file_not_contains "${tmpdir}/AGENTS.md" 'AlexSkrypnyk/scaffold'
@@ -820,7 +822,8 @@ AGENTS
   restore_skill_references
   popd >/dev/null || return 1
 
-  assert_file_contains "${tmpdir}/AGENTS.md" 'https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md'
+  assert_file_contains "${tmpdir}/AGENTS.md" 'https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md'
+  assert_file_contains "${tmpdir}/AGENTS.md" 'gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName'
   assert_file_contains "${tmpdir}/AGENTS.md" 'Invoke the update-consumer-scaffold skill'
   assert_file_contains "${tmpdir}/AGENTS.md" '"update scaffold"'
   assert_file_not_contains "${tmpdir}/AGENTS.md" '__SCAFFOLD_SKILL'
@@ -1669,7 +1672,7 @@ create_claude_settings() {
       "Bash(npm run spellcheck)",
       "Bash(docker build -t yournamespace/yourdockerimage .)",
       "Bash(docker run --rm yournamespace/yourdockerimage)",
-      "Bash(docker run --rm -i hadolint/hadolint:*)"
+      "Bash(docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d:*)"
     ]
   }
 }
@@ -1698,7 +1701,7 @@ SETTINGS
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run build)"'
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker build '
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run '
-  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run --rm -i hadolint/hadolint:*)"'
+  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d:*)"'
 }
 
 @test "process_claude_settings removes PHP rules when PHP is not selected" {
@@ -2573,6 +2576,38 @@ create_release_project() {
   run resolve_archive_url
   assert_success
   assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/feature-x.tar.gz"
+}
+
+@test "resolve_archive_url names the tag of a version --ref" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2.3"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/1.2.3.tar.gz"
+}
+
+@test "resolve_archive_url names the tag of a prerelease --ref" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2.3-rc.1"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/1.2.3-rc.1.tar.gz"
+}
+
+@test "resolve_archive_url keeps a commit --ref bare" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="0123456789abcdef0123456789abcdef01234567"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/0123456789abcdef0123456789abcdef01234567.tar.gz"
+}
+
+@test "resolve_archive_url keeps a near-version branch --ref bare" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/1.2.tar.gz"
 }
 
 @test "resolve_archive_url prefers --ref over the installer commit" {

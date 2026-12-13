@@ -14,7 +14,8 @@ use Symfony\Component\Yaml\Yaml;
  * Each such workflow runs on a pushed tag only, so a release event or a manual
  * run can't attach assets to a release outside the tag's flow. It also
  * attaches its attestation bundle, as Scorecard reads provenance from release
- * assets only.
+ * assets only, and checks each attestation against its own workflow file and
+ * the pushed tag.
  */
 final class ReleaseWorkflowTest extends UnitTestCase {
 
@@ -82,6 +83,15 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     yield 'branch push' => [['on' => ['push' => ['branches' => ['main']]], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on a push without "tags".']];
     yield 'attestation without id' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [['uses' => $attest['uses']], $bundle, $upload]]]], ['release.yml attaches no ".intoto.jsonl" attestation bundle.']];
     yield 'no bundle' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$attest, $upload]]]], ['release.yml attaches no ".intoto.jsonl" attestation bundle.']];
+
+    $verify = 'gh attestation verify "${asset}" --repo "${GITHUB_REPOSITORY}"';
+    $pinned = ['run' => $verify . ' --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" --source-ref "${GITHUB_REF}"'];
+    $unpinned = 'release.yml runs "gh attestation verify" without pinning its own workflow and "${GITHUB_REF}".';
+
+    yield 'verify pinned' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle, $pinned]], 'publish' => ['steps' => [$upload]]]], []];
+    yield 'verify unpinned' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle, ['run' => $verify]]], 'publish' => ['steps' => [$upload]]]], [$unpinned]];
+    yield 'verify without source ref' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle, ['run' => $verify . ' --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml"']]], 'publish' => ['steps' => [$upload]]]], [$unpinned]];
+    yield 'verify pinned to another workflow' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle, ['run' => $verify . ' --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/other.yml" --source-ref "${GITHUB_REF}"']]], 'publish' => ['steps' => [$upload]]]], [$unpinned]];
   }
 
   /**
@@ -120,6 +130,20 @@ final class ReleaseWorkflowTest extends UnitTestCase {
 
     if (!is_array($push) || !isset($push['tags']) || isset($push['branches'])) {
       $violations[] = sprintf('%s runs on a push without "tags".', $name);
+    }
+
+    // Without both pins, an attestation from another workflow file or from a
+    // branch of the same repository passes the check.
+    $signer = sprintf('--signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/%s"', $name);
+
+    foreach (self::steps($workflow) as $step) {
+      $run = is_string($step['run'] ?? NULL) ? $step['run'] : '';
+
+      foreach (preg_split('/\R/', $run) ?: [] as $line) {
+        if (str_contains($line, 'gh attestation verify') && (!str_contains($line, $signer) || !str_contains($line, '--source-ref "${GITHUB_REF}"'))) {
+          $violations[] = sprintf('%s runs "gh attestation verify" without pinning its own workflow and "${GITHUB_REF}".', $name);
+        }
+      }
     }
 
     $attest_ids = [];

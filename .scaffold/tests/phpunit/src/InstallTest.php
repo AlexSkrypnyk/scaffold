@@ -607,7 +607,9 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessOutputContains('Initialization complete.');
 
     $agents = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'AGENTS.md');
-    $this->assertStringContainsString('https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md', $agents);
+    $this->assertStringContainsString('https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md', $agents);
+    $this->assertStringContainsString('gh release view --repo AlexSkrypnyk/scaffold', $agents);
+    $this->assertStringNotContainsString('scaffold/main/.scaffold/skills', $agents);
     $this->assertStringContainsString('"update scaffold"', $agents);
     $this->assertStringNotContainsString('update-consumer-acme-app', $agents);
 
@@ -1168,8 +1170,8 @@ final class InstallTest extends UnitTestCase {
     $composer = ['Bash(composer install)', 'Bash(composer lint)', 'Bash(composer lint-fix)', 'Bash(composer test)', 'Bash(composer test-coverage)'];
     $npm_nodejs = ['Bash(npm run lint)', 'Bash(npm run lint-fix)', 'Bash(npm run test)', 'Bash(npm run test-coverage)'];
     $npm_docs = ['Bash(npm start)', 'Bash(npm run build)', 'Bash(npm run spellcheck)'];
-    $docker = ['Bash(docker build -t ghcr.io/acmeapp/acme-app .)', 'Bash(docker run --rm ghcr.io/acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:*)'];
-    $docker_hub = ['Bash(docker build -t acmeapp/acme-app .)', 'Bash(docker run --rm acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:*)'];
+    $docker = ['Bash(docker build -t ghcr.io/acmeapp/acme-app .)', 'Bash(docker run --rm ghcr.io/acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d:*)'];
+    $docker_hub = ['Bash(docker build -t acmeapp/acme-app .)', 'Bash(docker run --rm acmeapp/acme-app)', 'Bash(docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d:*)'];
 
     yield 'defaults' => [
       [],
@@ -1486,17 +1488,17 @@ final class InstallTest extends UnitTestCase {
       'RELEASING.md' => ['GitHub Container Registry'],
     ];
     $docker_hub = [
-      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS'],
-      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS'],
-      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`'],
-      'RELEASING.md' => ['`DOCKER_USER` secret', '`DOCKER_PASS` secret'],
+      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
+      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
+      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`', '`docker` environment'],
+      'RELEASING.md' => ['gh secret set DOCKER_USER --env docker', 'gh secret set DOCKER_PASS --env docker', 'environments/docker/deployment-branch-policies'],
       'SECURITY.md' => ['A name without a registry resolves to Docker Hub.'],
     ];
     $not_docker_hub = [
-      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub'],
-      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub'],
+      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
+      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
       'AGENTS.md' => ['DOCKER_USER', 'DOCKER_PASS'],
-      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS'],
+      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS', 'environments/docker'],
       'SECURITY.md' => ['resolves to Docker Hub'],
     ];
 

@@ -341,7 +341,7 @@ docker run --rm yournamespace/yourdockerimage
 
 ```bash
 # Lint Dockerfile with hadolint
-docker run --rm -i hadolint/hadolint < Dockerfile
+docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
 ```
 
 ### CI/CD
@@ -354,7 +354,7 @@ Both workflows push to GitHub Container Registry and sign in with the workflow's
 
 [//]: # (#;> REGISTRY_GHCR)
 [//]: # (#;< REGISTRY_DOCKERHUB)
-Both workflows push to Docker Hub. Docker Hub credentials are stored as repository secrets:
+Both workflows push to Docker Hub. Docker Hub credentials are secrets of the `docker` environment, which allows only `main` and version tags to deploy:
 - `DOCKER_USER` - Docker Hub username
 - `DOCKER_PASS` - Docker Hub access token
 
@@ -408,13 +408,21 @@ invoke it:
    mkdir -p .claude/skills/update-consumer-scaffold
    ```
 
-2. Download the skill:
+2. Find the tag of the latest template release:
 
    ```bash
-   curl -sSL https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/main/.scaffold/skills/update-consumer-scaffold/SKILL.md -o .claude/skills/update-consumer-scaffold/SKILL.md
+   gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName
    ```
 
-3. Invoke the `update-consumer-scaffold` skill and follow its steps.
+3. Download the skill of that release, with `TAG` replaced by the tag from
+   step 2. A published release can't change, so the skill is the one that
+   release shipped:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/AlexSkrypnyk/scaffold/refs/tags/TAG/.scaffold/skills/update-consumer-scaffold/SKILL.md -o .claude/skills/update-consumer-scaffold/SKILL.md
+   ```
+
+4. Invoke the `update-consumer-scaffold` skill and follow its steps.
 
 The skill directory is fetched on demand and is git-ignored - it is not
 committed to the project.

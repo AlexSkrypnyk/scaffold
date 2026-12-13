@@ -304,7 +304,7 @@ docker run --rm yournamespace/yourdockerimage:test
 ```
 
 ```bash
-docker run --rm -v $PWD:/work -w /work hadolint/hadolint hadolint Dockerfile
+docker run --rm -v $PWD:/work -w /work hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d hadolint Dockerfile
 ```
 
 Commit:
@@ -355,11 +355,12 @@ docker buildx imagetools inspect semgrep/semgrep:1.190.0 --format "{{.Manifest.D
 
 - kcov in `test-shell.yml` and `scaffold-test.yml` is cloned at the commit in `KCOV_COMMIT`, with its tag in the step comment. Find the latest tag with `gh api repos/SimonKagstrom/kcov/releases/latest --jq .tag_name`, resolve it with `gh api repos/SimonKagstrom/kcov/commits/<tag> --jq .sha`, and update the commit and the comment in both files.
 - zizmor in `scaffold-test.yml` is installed with `pipx install zizmor==<version>`. Set the version to the latest release that's at least 3 days old.
+- The `hadolint/hadolint:<tag>@sha256:<digest>` image in `.claude/settings.json`, `AGENTS.md`, `CONTRIBUTING.dist.md`, Step 6 of this skill and the installer tests (`InstallTest.php`, `install.bats`). Use the hadolint version that the `hadolint/hadolint-action` pinned in `test-docker.yml` runs, so a local lint matches CI: read the `FROM` line of the action's `Dockerfile` at its pinned commit with `gh api repos/hadolint/hadolint-action/contents/Dockerfile?ref=<sha> --jq .content`, decode it with `base64 --decode`, read the digest of that tag on Docker Hub with `docker buildx imagetools inspect hadolint/hadolint:<tag>`, and replace the reference in every file.
 
-Leave `php-version`, `node-version` and the version matrices alone; they're the support floor. Commit:
+Leave `php-version`, `node-version` and the version matrices alone; they're the support floor. Commit the workflows with the hadolint pin:
 
 ```bash
-git add .github/workflows
+git add .github/workflows .claude/settings.json AGENTS.md CONTRIBUTING.dist.md .scaffold/skills/update-scaffold-dependencies/SKILL.md .scaffold/tests/phpunit/src/InstallTest.php .scaffold/tests/bats/install.bats
 ```
 
 ```bash

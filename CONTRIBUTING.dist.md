@@ -51,7 +51,7 @@ To apply the formatting that shfmt reports, run the shfmt command with `-w` in p
 Lint the `Dockerfile`, build the image and run a container from it:
 
 ```bash
-docker run --rm -i hadolint/hadolint < Dockerfile
+docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
 docker build -t yournamespace/yourdockerimage .
 docker run --rm yournamespace/yourdockerimage
 ```

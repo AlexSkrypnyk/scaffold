@@ -11,7 +11,7 @@ Make sure you have the following:
 - Write access to `AlexSkrypnyk/scaffold`
 - A `main` with every change of the release merged and every required check passing
 - The signing key stored in `release`, the GitHub Actions environment that holds the signing secrets, as [Store the signing key](#store-the-signing-key) describes
-- The `DOCKER_USER` and `DOCKER_PASS` repository secrets, which `Release Docker` signs in to Docker Hub with
+- The `DOCKER_USER` and `DOCKER_PASS` secrets of the `docker` environment, which `Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with, as [Store the Docker Hub credentials](#store-the-docker-hub-credentials) describes
 
 ## Release a version
 
@@ -80,11 +80,14 @@ To publish the key and store its secrets in the `release` environment:
    ```
 
 2. Open the link that the upload prints, and request verification of `alex+scaffold@drevops.com`. Confirm the address from the email that keys.openpgp.org sends.
-3. Create the `release` environment:
+3. Create the `release` environment, and let only version tags deploy to it:
 
    ```bash
-   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release
+   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
    ```
+
+   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset lets only the Maintain and Admin roles create, move or delete tags.
 
 4. Store the private key as `GPG_PRIVATE_KEY`:
 
@@ -133,3 +136,29 @@ To replace the key with a new one:
 2. Publish the new key and store its secrets with the steps in [Store the signing key](#store-the-signing-key). Put the new key's fingerprint in place of `86F077A2E80667D7CF4A3320EDEAF2FCD434756C` before you run them. keys.openpgp.org links the address to the newly confirmed key, and releases stop until both secrets hold that key.
 3. Put the new fingerprint in `.scaffold/installer/verify-release.sh`, in the GPG step of "Verify the installer" in `README.md` and `.scaffold/docs/content/README.mdx`, and in [Manage the signing key](#manage-the-signing-key).
 4. Add a note about the new key to the release notes of the next version.
+
+## Store the Docker Hub credentials
+
+`Release Docker` and the canary push of `Test Docker` read `DOCKER_USER` and `DOCKER_PASS` from the `docker` environment. A job reads them only when it runs from `main` or a version tag, so a workflow on another branch can't push an image under the project's name. To set it up:
+
+1. Create the `docker` environment, and let only `main` and version tags deploy to it:
+
+   ```bash
+   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/docker/deployment-branch-policies -f name=main -f type=branch
+   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
+   ```
+
+2. Store the Docker Hub username and access token. Each command prompts for its value:
+
+   ```bash
+   gh secret set DOCKER_USER --env docker --repo AlexSkrypnyk/scaffold
+   gh secret set DOCKER_PASS --env docker --repo AlexSkrypnyk/scaffold
+   ```
+
+3. Delete the repository secrets of the same names. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone:
+
+   ```bash
+   gh secret delete DOCKER_USER --repo AlexSkrypnyk/scaffold
+   gh secret delete DOCKER_PASS --repo AlexSkrypnyk/scaffold
+   ```

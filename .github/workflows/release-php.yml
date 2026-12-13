@@ -105,7 +105,7 @@ jobs:
         run: |
           for asset in *; do
             case "${asset}" in *.intoto.jsonl) continue ;; esac
-            gh attestation verify "${asset}" --bundle "${RELEASE_NAME}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}"
+            gh attestation verify "${asset}" --bundle "${RELEASE_NAME}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release-php.yml" --source-ref "${GITHUB_REF}"
           done
 
       - name: Upload release assets as an artifact

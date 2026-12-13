@@ -23,13 +23,13 @@ The `canary` tag points to the last image that the `Docker canary` job pushed fr
 
 `release-docker.yml` builds each release image with a build provenance record in `mode=max` and a software bill of materials (SBOM), a list of the packages in the image. Both are stored with the image in the registry. The workflow then signs an attestation for the pushed image digest and pushes it to the registry too. On a private repository, it skips the attestation, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud.
 
-To verify a release image with [GitHub CLI](https://cli.github.com/), run the following command:
+To verify a release image with [GitHub CLI](https://cli.github.com/), run the following command. It passes only for an image that `release-docker.yml` built from the release's tag:
 
 ```bash
-gh attestation verify oci://IMAGE:TAG --repo OWNER/REPO
+gh attestation verify oci://IMAGE:TAG --repo OWNER/REPO --cert-identity-regex '^https://github\.com/(?i:OWNER/REPO)/\.github/workflows/release-docker\.yml@refs/tags/\QTAG\E$'
 ```
 
-Replace `IMAGE` with the image name and its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`. Replace `TAG` with the release tag and `OWNER/REPO` with the repository.
+Replace `IMAGE` with the image name and its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`. Replace `TAG` with the release's version tag, such as `1.2.3`, which is also the image tag, and `OWNER/REPO` with the repository. The `latest` and `canary` tags have no release tag to check against, so verify a version-tagged image. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally.
 
 ## Set up GitHub Container Registry
 
@@ -41,12 +41,14 @@ On GHCR, both workflows sign in with the workflow's `GITHUB_TOKEN`, so they need
 
 ## Set up Docker Hub credentials
 
-On Docker Hub, both workflows sign in with 2 repository secrets. To add them:
+On Docker Hub, both workflows sign in with 2 secrets of the `docker` environment. A job reads them only when it runs from `main` or a version tag, so a workflow on another branch can't push an image under the project's name. To add them:
 
-1. In your repository, open **Settings > Secrets and variables > Actions**.
-2. On the **Secrets** tab, add a `DOCKER_USER` secret with your Docker Hub username.
-3. Add a `DOCKER_PASS` secret with a Docker Hub access token.
-4. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
+1. In your repository, open **Settings > Environments** and create a `docker` environment.
+2. Under **Deployment branches and tags**, select **Selected branches and tags**. Add a rule with the **Branch** ref type and the `main` name pattern, and a rule with the **Tag** ref type and the `*.*.*` name pattern.
+3. Under **Environment secrets**, add a `DOCKER_USER` secret with your Docker Hub username.
+4. Add a `DOCKER_PASS` secret with a Docker Hub access token.
+5. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them under **Settings > Secrets and variables > Actions**. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
+6. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
 
 ## Override the image name
 

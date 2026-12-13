@@ -58,6 +58,12 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
+    # yamllint disable-line #;< REGISTRY_DOCKERHUB
+    # The Docker Hub credentials are secrets of this environment, so its
+    # deployment policy applies before the job can read them.
+    environment: docker
+    # yamllint disable-line #;> REGISTRY_DOCKERHUB
+
     permissions:
       contents: read
       # yamllint disable-line #;< REGISTRY_GHCR

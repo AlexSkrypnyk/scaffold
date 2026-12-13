@@ -6,7 +6,7 @@
 +## Verify a Docker image
  
 -Each release asset comes with a `.sha256` file that holds its SHA-256 checksum, and a `.sha256.asc` file that holds a GPG signature of that checksum file. The release workflow signs with the maintainers' key. The public half of that key is on [keys.openpgp.org](https://keys.openpgp.org), under the project's signing address SIGNING_ADDRESS:
-+Each image published from a public repository carries a build provenance attestation. Check it with [GitHub CLI](https://cli.github.com/):
++Each release image published from a public repository carries a build provenance attestation. Check it with [GitHub CLI](https://cli.github.com/). The check passes only for an image that `release-docker.yml` built from the release's tag:
  
 -```mermaid
 -sequenceDiagram
@@ -21,7 +21,7 @@
 -    V->>K: Fetch the key confirmed for SIGNING_ADDRESS
 -    V->>V: Check the signature, then the checksum
 +```bash
-+gh attestation verify oci://ghcr.io/acme/api-image:TAG --repo yodashut/force-crystal
++gh attestation verify oci://ghcr.io/acme/api-image:TAG --repo yodashut/force-crystal --cert-identity-regex '^https://github\.com/(?i:yodashut/force-crystal)/\.github/workflows/release-docker\.yml@refs/tags/\QTAG\E$'
  ```
  
 -keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
@@ -48,13 +48,13 @@
 -
 -   `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
 -
--4. Check the attestation with [GitHub CLI](https://cli.github.com/):
+-4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
 -
 -   ```bash
--   gh attestation verify ASSET --repo yodashut/force-crystal
+-   gh attestation verify ASSET --repo yodashut/force-crystal --cert-identity-regex '^https://github\.com/(?i:yodashut/force-crystal)/\.github/workflows/release-php\.yml@refs/tags/\QTAG\E$'
 -   ```
 -
--Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. A release of a private repository carries no attestation, so skip step 4 for it.
+-Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it.
 -
 -## Verify a Node.js release
 -
@@ -78,12 +78,12 @@
 -
 -   `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
 -
--4. Check the attestation with [GitHub CLI](https://cli.github.com/):
+-4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
 -
 -   ```bash
--   gh attestation verify nodejs-script --repo yodashut/force-crystal
+-   gh attestation verify nodejs-script --repo yodashut/force-crystal --cert-identity-regex '^https://github\.com/(?i:yodashut/force-crystal)/\.github/workflows/release-nodejs\.yml@refs/tags/\QTAG\E$'
 -   ```
 -
--Replace `TAG` with the release's tag. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
-+Replace `TAG` with the image tag. When the `DOCKER_IMAGE` repository variable sets another image name, replace the image name with it too.
+-Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
++Replace `TAG` with the release's version tag, such as `__VERSION__`, which is also the image tag. The `latest` and `canary` tags have no release tag to check against, so verify a version-tagged image. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. When the `DOCKER_IMAGE` repository variable sets another image name, replace the image name with it too.
  

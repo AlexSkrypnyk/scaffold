@@ -78,10 +78,10 @@ Anyone who downloads the PHAR or the script can confirm that your repository's r
 
    `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
 
-4. Check the attestation with [GitHub CLI](https://cli.github.com/):
+4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that `release-php.yml` built from the release's tag:
 
    ```bash
-   gh attestation verify ASSET --repo OWNER/REPO
+   gh attestation verify ASSET --repo OWNER/REPO --cert-identity-regex '^https://github\.com/(?i:OWNER/REPO)/\.github/workflows/release-php\.yml@refs/tags/\QTAG\E$'
    ```
 
-Replace `OWNER/REPO` with the repository, `SIGNING_ADDRESS` with the address that `SECURITY.md` names, `TAG` with the release's tag and `ASSET` with the downloaded filename. To check the attestation without reading it from GitHub, download `REPO-php-TAG.intoto.jsonl` too and add `--bundle REPO-php-TAG.intoto.jsonl` to the `gh attestation verify` command.
+Replace `OWNER/REPO` with the repository, `SIGNING_ADDRESS` with the address that `SECURITY.md` names, `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. To check the attestation without reading it from GitHub, download `REPO-php-TAG.intoto.jsonl` too and add `--bundle REPO-php-TAG.intoto.jsonl` to the `gh attestation verify` command.
