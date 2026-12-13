@@ -304,7 +304,7 @@ docker run --rm yournamespace/yourdockerimage:test
 ```
 
 ```bash
-docker run --rm -v $PWD:/work -w /work hadolint/hadolint hadolint Dockerfile
+docker run --rm -v $PWD:/work -w /work hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d hadolint Dockerfile
 ```
 
 Commit:
@@ -355,6 +355,7 @@ docker buildx imagetools inspect semgrep/semgrep:1.190.0 --format "{{.Manifest.D
 
 - kcov in `test-shell.yml` and `scaffold-test.yml` is cloned at the commit in `KCOV_COMMIT`, with its tag in the step comment. Find the latest tag with `gh api repos/SimonKagstrom/kcov/releases/latest --jq .tag_name`, resolve it with `gh api repos/SimonKagstrom/kcov/commits/<tag> --jq .sha`, and update the commit and the comment in both files.
 - zizmor in `scaffold-test.yml` is installed with `pipx install zizmor==<version>`. Set the version to the latest release that's at least 3 days old.
+- The `hadolint/hadolint:<tag>@sha256:<digest>` image in `.claude/settings.json`, `AGENTS.md`, `CONTRIBUTING.dist.md`, Step 6 of this skill and the installer tests (`InstallTest.php`, `install.bats`). Find the latest tag with `gh api repos/hadolint/hadolint/releases/latest --jq .tag_name`, read its digest with `docker buildx imagetools inspect`, and replace the reference in every file.
 
 Leave `php-version`, `node-version` and the version matrices alone; they're the support floor. Commit:
 

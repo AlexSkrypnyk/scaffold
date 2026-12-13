@@ -1672,7 +1672,7 @@ create_claude_settings() {
       "Bash(npm run spellcheck)",
       "Bash(docker build -t yournamespace/yourdockerimage .)",
       "Bash(docker run --rm yournamespace/yourdockerimage)",
-      "Bash(docker run --rm -i hadolint/hadolint:*)"
+      "Bash(docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d:*)"
     ]
   }
 }
@@ -1701,7 +1701,7 @@ SETTINGS
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run build)"'
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker build '
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run '
-  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run --rm -i hadolint/hadolint:*)"'
+  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d:*)"'
 }
 
 @test "process_claude_settings removes PHP rules when PHP is not selected" {
