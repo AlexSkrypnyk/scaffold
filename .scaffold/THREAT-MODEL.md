@@ -1,0 +1,144 @@
+# Threat model: Scaffold template
+<!-- threat-model-format: 1 -->
+
+## System
+Scaffold is a GitHub template repository. `install.sh` turns a copy of it into a PHP, Node.js or shell project and,
+with `./install.sh github`, configures that project's GitHub repository. It is also fetched and piped into `bash`
+from getscaffold.dev and from the release assets. The template ships CI and release workflows, release and security
+docs, AI agent settings and skills, and example code into every generated project. `.scaffold/` (tests, fixtures,
+the getscaffold.dev docs site, maintainer skills) is deleted at init and never ships, but its workflows and docs
+site run in this repository. Every file that ships is a default that many projects inherit unchanged.
+
+## Principals
+- P1 Anyone on GitHub: opens issues, comments, and fork pull requests. Controls: issue and PR titles and bodies, PR
+  code, branch and file names, test output. Trusted for: nothing.
+- P2 Write collaborator below Maintain: pushes branches, runs `workflow_dispatch`, edits titles of merged PRs.
+  Controls: any workflow file on a branch they push, dispatch inputs, PR titles after review. Trusted for: proposing
+  changes. Not trusted for: creating or moving tags, releasing, or reading release secrets.
+- P3 Upstream supply chain: GitHub Actions, npm, Packagist, PyPI, Docker Hub, jsDelivr and other tool publishers.
+  Controls: the content behind a tag, a version range or an unpinned name. Trusted for: the content of a pinned
+  commit, digest or exact version.
+- P4 Verifier: downloads a release asset and follows `SECURITY.md` or `README.md` to check it. Controls: nothing.
+  Relies on the documented commands to reject an asset the release workflow did not build from the release tag.
+- P5 Installer operator: runs `install.sh` or `./install.sh github` with their own options and token. Controls:
+  options, prompts answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`. Trusted for: their own machine and repo.
+- P6 AI agent in a generated project: follows `AGENTS.md`, `.claude/settings.json` and the update skill. Controls:
+  commands it runs. Trusted for: what the user approves; it reads untrusted text from P1 and P3.
+- P7 Maintainer or Admin: creates tags, approves the `release` environment. Trusted for: releasing.
+
+## Assets
+- A1 Release signing secrets of the `release` environment: `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`.
+- A2 Release integrity: `install.sh`, PHAR, npm package, Docker image, checksums, signatures and attestations.
+- A3 Published sites: getscaffold.dev and each generated project's GitHub Pages site.
+- A4 Workflow tokens and secrets: `GITHUB_TOKEN` write scopes, `CODECOV_TOKEN`, registry credentials.
+- A5 The operator's machine, `SCAFFOLD_GITHUB_TOKEN` and the generated project's defaults.
+- A6 Release notes and release pages that users read.
+
+## Wanted
+- W1 P1 or P2 reads A1, or publishes or alters a release asset, attestation, image or Pages site, with only their
+  own rights. Where: S2, S4, S5. Why: one leaked key signs anything for every user. (assumed)
+- W2 A documented verification command that accepts an asset not built by the release workflow from the release
+  tag. Where: S5. Why: verifiers trust the docs, not the workflow. (assumed)
+- W3 The installer or an update skill runs or extracts content that the signed release does not cover, or leaks
+  `SCAFFOLD_GITHUB_TOKEN`. Where: S1, S6. (assumed)
+- W4 P1 or P2 text (titles, bodies, dispatch inputs, file names) reaching a shell, `GITHUB_ENV`, HTML, release notes
+  or a decision in a privileged job. Where: S2, S3, S4. (assumed)
+- W5 Fork PR code reaching secrets or write tokens. Where: S3. (assumed)
+- W6 A shipped default weaker than the template's own setup: a `.dist` doc, workflow or setting that drops a control
+  the template relies on. Where: S5, S6, S8. (assumed)
+- W7 Third-party code in CI, docs or releases referenced by a mutable name. Where: S3, S4, S8. (assumed)
+
+## Not wanted
+- N1 Defects in `.scaffold/tests/phpunit/fixtures/**`. Reason: expected-output snapshots that never ship; report the
+  template file that produces them. Source: `.scaffold/CLAUDE.md`, "Init Script Testing with Fixtures".
+- N2 `config.policy.advisories.block` set to `false` in `composer.json`. Reason: an advisory must not block installs;
+  `audit` stays `fail`. Source: issue 521, `.scaffold/docs/content/php/composer.mdx`.
+- N3 Renovate lock-file maintenance for Composer without `minimumReleaseAge`. Reason: Composer's own
+  `config.policy.cooldown` enforces the age. Source: `.scaffold/CLAUDE.md`, "Lock files".
+
+## Validation
+- V1 A finding names the principal (P1-P7), the action they take with only that principal's rights, and the file and
+  line where the missing control belongs.
+- V2 Repository settings that `RELEASING.md`, `RELEASING.dist.md`, `SECURITY*.md` or `./install.sh github` create or
+  document are in scope: read them as the deployed state. A control those steps leave out is a finding, not an
+  unknown deployed setting.
+- V3 A PR author can edit a merged PR's title, so maintainer review of a PR does not cover text taken from its title.
+- V4 Checks: `composer test` in `.scaffold/tests/phpunit`, BATS in `.scaffold/tests/bats`, `npm test` in each docs site.
+
+## Surfaces
+### S1 Installer
+- paths: `install.sh`, `.scaffold/installer/**`
+- reached by: P3, P5
+- input: the template archive, options and prompt answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`
+- invariants:
+  - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
+  - I2 The token stays out of xtrace and the command line. Enforced: `install.sh` `xtrace_suspend`, `github_token_set`.
+  - I3 Release signatures come from the pinned fingerprint. Enforced: `.scaffold/installer/verify-release.sh`.
+  - I4 Only Maintain and Admin create, move or delete tags. Enforced: `install.sh` `github_tag_ruleset_body`.
+- sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
+
+### S2 Release workflows
+- paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`
+- reached by: P2, P7, P3
+- input: the tag, dispatch inputs, PR titles in release notes, the workflow file of the pushed ref
+- invariants:
+  - I5 The tag is a version on the default branch. Enforced: `Check release tag` step of each release workflow.
+  - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
+    the release`, `release-nodejs.yml` `Check release tag`, `scaffold-release-installer.yml` `Publish the release`.
+  - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
+  - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
+- sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy
+
+### S3 CI workflows
+- paths: `.github/workflows/test-*.yml`, `.github/workflows/scaffold-test.yml`, `.github/workflows/audit.yml`, `.github/workflows/assign-author.yml`, `.github/workflows/update-dependencies.yml`
+- reached by: P1, P2, P3
+- input: PR code, titles, file names, test and coverage output, third-party tools
+- invariants:
+  - I9 Every workflow sets `permissions: {}`, every job its own permissions, every action a commit SHA and every
+    checkout `persist-credentials: false`. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
+- sinks: `run:` scripts, `GITHUB_ENV`, PR comments, Codecov upload
+
+### S4 Docs sites
+- paths: `docs/**`, `.scaffold/docs/**`
+- reached by: P2, P3
+- input: `RELEASE_VERSION`, CDN scripts, MDX content
+- invariants:
+  - I10 CDN assets carry an SRI hash. Enforced: `AsciinemaPlayer.js` `PLAYER_JS_INTEGRITY`, `PLAYER_CSS_INTEGRITY`.
+  - I11 A release build holds no `install.sh`. Enforced: `.scaffold/docs/scripts/copy-installer.js`.
+- sinks: the footer HTML in `docusaurus.config.js`, the Pages deploy
+
+### S5 Release and security docs
+- paths: `RELEASING.md`, `RELEASING.dist.md`, `SECURITY.md`, `SECURITY.dist.md`, `README.md`, `.scaffold/docs/content/**/*.mdx`
+- reached by: P4, P5, P7
+- input: commands a maintainer or verifier copies
+- invariants:
+  - I12 Signature checks use `gpgv` with only the key keys.openpgp.org confirmed for the signing address. Enforced:
+    `SECURITY.dist.md` "Verify a PHP release".
+- sinks: repository settings the commands create, the verdict a verifier reaches
+
+### S6 Agent settings and skills
+- paths: `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `.scaffold/skills/**`
+- reached by: P6, P1, P3
+- input: text the agent reads, permission entries
+- invariants:
+  - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
+  - I14 The update skill grants exact commands and removes them. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 13.
+- sinks: `.claude/settings.local.json`, commands run without approval
+
+### S7 Example code
+- paths: `php-script`, `nodejs-script`, `shell-command.sh`, `src/**`, `bin/**`, `Dockerfile`, `entrypoint.sh`
+- reached by: users of generated projects
+- input: command-line arguments
+- invariants:
+  - I15 Numeric arguments are range-checked integers. Enforced: `shell-command.sh` `main` (sides 2-100),
+    `RollDiceCommand.php` `parseInteger` (sides at least 2, count 1-100).
+- sinks: output only
+
+### S8 Dependency policy
+- paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`
+- reached by: P3
+- input: new releases of dependencies
+- invariants:
+  - I16 New releases wait 3 days. Enforced: `composer.json` `config.policy.cooldown`, `.npmrc` `min-release-age`,
+    `renovate.json` `minimumReleaseAge`.
+- sinks: lock files, the PHAR and the npm package
