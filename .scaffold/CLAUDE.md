@@ -530,6 +530,18 @@ npm run build # Build static site
 
 Both sites load `docusaurus-plugin-llms`, which writes `llms.txt` and `llms-full.txt` to `build/` after each build. Its `docsDir` option repeats the docs preset's `path` and `routeBasePath`, so change both together. Only getscaffold.dev sets a `description`; a generated project's index uses its `tagline`.
 
+### Content Security Policy
+
+getscaffold.dev loads Google Analytics through the `gtag` preset option, whose script Google changes without notice, so it can't carry a Subresource Integrity hash. `.scaffold/docs/plugins/content-security-policy.js` limits what that script, or any injected one, can load. GitHub Pages sets no headers, so after each build the plugin writes a `<meta http-equiv="Content-Security-Policy">` tag right after `<meta charset>` on every page.
+
+The policy allows scripts from the site, `www.googletagmanager.com` and the pinned asciinema player path on jsDelivr, plus `'wasm-unsafe-eval'` for the player's WebAssembly terminal. Images and connections are limited to the site and Google's analytics hosts. Inline scripts are allowed by the SHA-256 hash of their body, computed from the built HTML, so a Docusaurus upgrade that changes them needs no edit. Every page carries the hashes of every page, because Docusaurus renders later pages client-side under the policy of the first page loaded.
+
+- A new third-party script, stylesheet, image or API on the site needs its host added to `DIRECTIVES` in the plugin, or the browser blocks it.
+- `PLAYER_SOURCE` in the plugin repeats the version in the `AsciinemaPlayer` component's `PLAYER_BASE_URL`. A Jest test fails when they differ, so update the version, both integrity hashes and `PLAYER_SOURCE` together.
+- `npm start` runs no `postBuild`, so the development server serves no policy. Check a change with `npm run build` and `npm run serve`, and watch the browser console for violations.
+- `scaffold-release-docs.yml` fails when a built page lacks the policy.
+- `docs/docusaurus.config.js` loads the same plugin from `../.scaffold/docs/plugins/` inside a `META` block, so a generated project carries neither the plugin nor the policy.
+
 ### npm overrides
 
 `docs/package.json` and `.scaffold/docs/package.json` carry the same 9 `overrides`. Each one replaces a vulnerable package that its parent still pins to a range without the fix. Renovate keeps the forced ranges current, so the table lists only the parent's range:
