@@ -115,7 +115,7 @@ site run in this repository. Every file that ships is a default that many projec
 - input: commands a maintainer or verifier copies
 - invariants:
   - I12 Signature checks use `gpgv` with only the key keys.openpgp.org confirmed for the signing address. Enforced:
-    `SECURITY.dist.md` "Verify a PHP release".
+    `SECURITY.dist.md` "Verify a PHP release" and "Verify a Shell release".
 - sinks: repository settings the commands create, the verdict a verifier reaches
 
 ### S6 Agent settings and skills
