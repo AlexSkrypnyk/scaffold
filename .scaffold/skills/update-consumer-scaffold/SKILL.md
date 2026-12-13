@@ -40,12 +40,12 @@ exist) and add each of the following entries that's missing from
   "Bash(git commit -m:*)",
   "Bash(git push -u origin feature/update-scaffold-:*)",
   "Bash(gh release list --repo AlexSkrypnyk/scaffold --limit 5)",
-  "Bash(gh release download:*)",
+  "Bash(gh release download --repo AlexSkrypnyk/scaffold:*)",
   "Bash(curl -fsSL https://github.com/AlexSkrypnyk/scaffold/archive/refs/heads/main.tar.gz -o scaffold.tar.gz)",
   "Bash(find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.claude' ! -name '.idea' -exec rm -rf {} +)",
   "Bash(tar -xzf scaffold.tar.gz --strip-components=1)",
   "Bash(rm scaffold.tar.gz)",
-  "Bash(./install.sh:*)",
+  "Bash(./install.sh --namespace=:*)",
   "Bash(composer install:*)",
   "Bash(composer lint:*)",
   "Bash(composer test:*)",
@@ -191,7 +191,7 @@ find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.claude' ! -name '.idea' 
 Download the release archive into the project root:
 
 ```bash
-gh release download <version> --repo AlexSkrypnyk/scaffold --archive tar.gz --output scaffold.tar.gz
+gh release download --repo AlexSkrypnyk/scaffold <version> --archive tar.gz --output scaffold.tar.gz
 ```
 
 ```bash
@@ -211,6 +211,7 @@ rm scaffold.tar.gz
 Run `install.sh` from the project root, non-interactively, passing **every**
 detected choice explicitly (identity plus each feature's on/off state and any
 custom names). Passing options switches `install.sh` to non-interactive mode.
+Put `--namespace=` first, so the command matches the entry Step 0 added.
 
 Example for a project that uses every default feature:
 
