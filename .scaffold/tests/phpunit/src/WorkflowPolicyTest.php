@@ -52,6 +52,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'generated project with every workflow' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--docker', '--test-actions']];
     yield 'generated Node.js project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-shell']];
     yield 'generated Node.js library' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-shell', '--nodejs-library', '--test-actions']];
+    yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-nodejs', '--test-actions']];
   }
 
   /**

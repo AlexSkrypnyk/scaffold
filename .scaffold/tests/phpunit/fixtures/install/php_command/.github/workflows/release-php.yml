@@ -15,7 +15,7 @@
  
        - name: Generate checksums
          working-directory: .release
-@@ -229,3 +229,31 @@
+@@ -229,3 +229,38 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber
@@ -44,6 +44,13 @@
 +            if [ "${highest}" = "${TAG}" ]; then
 +              latest='true'
 +            fi
++          fi
++
++          # The tag can move after the assets are attached.
++          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
++          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
++            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
++            exit 1
 +          fi
 +
 +          gh release edit "${TAG}" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag

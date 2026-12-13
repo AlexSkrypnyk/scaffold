@@ -1,13 +1,17 @@
-@@ -85,26 +85,10 @@
+@@ -85,30 +85,10 @@
  
  ### PHP release asset
  
 -`Release PHP` builds `force-crystal.phar` and attaches it to the release. Its checksum and attestation go in `force-crystal-php-TAG.sha256` and `force-crystal-php-TAG.intoto.jsonl`.
 +`Release PHP` attaches `force-crystal` to the release. Its checksum and attestation go in `force-crystal-php-TAG.sha256` and `force-crystal-php-TAG.intoto.jsonl`.
  
--### npm package
+-### Shell release asset
 +Then the workflow publishes the release.
  
+-`Release Shell` attaches `force-crystal.sh` to the release. Its checksum and attestation go in `force-crystal-shell-TAG.sha256` and `force-crystal-shell-TAG.intoto.jsonl`.
+-
+-### npm package
+-
 -`Release Node.js` publishes the package to npm and attaches `nodejs-script` to the release. Its checksum and attestation go in `force-crystal-nodejs-TAG.sha256` and `force-crystal-nodejs-TAG.intoto.jsonl`. Then the workflow publishes the release.
 -
 -The workflow publishes through npm [trusted publishing](https://docs.npmjs.com/trusted-publishers), so you store no npm token in the repository. npm accepts the workflow only after the package exists on npm and names `release-nodejs.yml` as its trusted publisher. To release on GitHub only, set `"private": true` in `package.json` and skip this setup. The workflow then skips npm and still publishes the GitHub release.
@@ -27,7 +31,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -116,31 +100,24 @@
+@@ -120,31 +100,24 @@
  
  ## Release a version
  
@@ -36,8 +40,8 @@
  
 -- Release only by pushing the tag. `Release Node.js` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
 -- Push 1 version tag at a time. `Release Node.js` publishes 1 tag at a time, and each newly waiting run cancels the run that waited before it.
-+- Release only by pushing the tag. `Release PHP` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
-+- Push 1 version tag at a time. `Release PHP` publishes 1 tag at a time, and each newly waiting run cancels the run that waited before it.
++- Release only by pushing the tag. The release workflows stop on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
++- Push 1 version tag at a time. Each release workflow handles 1 tag at a time, and each newly waiting run cancels the run that waited before it.
  
  Before the first release, set up [release signing](#release-signing). To release a version:
  
@@ -63,7 +67,7 @@
 -4. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the same tab.
 -
 -To release a pre-release, set a version with a suffix, such as `npm version __VERSION__`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
-+To release a pre-release, tag a version with a suffix, such as `__VERSION__`. `Release PHP` marks its GitHub release as a pre-release.
++To release a pre-release, tag a version with a suffix, such as `__VERSION__`. Its GitHub release becomes a pre-release.
  
  ## Change the release process
  

@@ -188,7 +188,7 @@
  ### Shell Script Testing with BATS
  
  Shell script tests use BATS:
-@@ -203,25 +26,7 @@
+@@ -203,26 +26,8 @@
  - Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
  
  
@@ -207,6 +207,7 @@
 -
 -
  - `.github/workflows/test-shell.yml` - Shell script testing
+ - `.github/workflows/release-shell.yml` - Runs on a pushed version tag: checks it, then attaches the script, its checksum and its provenance attestation to the draft release before the release is published
 -
 -
 -- `.github/workflows/test-nodejs.yml` - NodeJS testing

@@ -1,0 +1,58 @@
+@@ -167,18 +167,6 @@
+             gh run watch "${run}" > /dev/null || true
+           done
+ 
+-          # The PHP release of the same tag edits the same draft, so it attaches
+-          # its assets first.
+-          php_run="$(gh run list --workflow release-php.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
+-          if [ -z "${php_run}" ]; then
+-            echo "::error::No 'Release PHP' run found for '${TAG}'."
+-            exit 1
+-          fi
+-          if ! gh run watch "${php_run}" --exit-status > /dev/null; then
+-            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the Shell assets are not attached."
+-            exit 1
+-          fi
+-
+           # Tags can move while the job waits, and the assets must match the
+           # commit the tag points to.
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+@@ -218,3 +206,38 @@
+           fi
+ 
+           gh release upload "${TAG}" .release/* --clobber
++
++      - name: Publish the release
++        env:
++          GH_TOKEN: ${{ github.token }}
++          GH_REPO: ${{ github.repository }}
++          TAG: ${{ github.ref_name }}
++        run: |
++          prerelease='false'
++          if [[ "${TAG}" == *-* ]]; then
++            prerelease='true'
++          fi
++
++          # A release for an older version must not take "latest" from a newer one.
++          latest='false'
++          if [ "${prerelease}" = 'false' ]; then
++            if ! tags="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')"; then
++              echo '::error::Could not list the published releases.'
++              exit 1
++            fi
++            # Older releases can carry a 'v' prefix, which sorts after digits,
++            # or a tag that isn't a version at all.
++            highest="$(printf '%s\n%s\n' "${tags}" "${TAG}" | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
++            if [ "${highest}" = "${TAG}" ]; then
++              latest='true'
++            fi
++          fi
++
++          # The tag can move after the assets are attached.
++          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
++          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
++            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
++            exit 1
++          fi
++
++          gh release edit "${TAG}" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag

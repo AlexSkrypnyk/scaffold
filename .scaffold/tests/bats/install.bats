@@ -134,6 +134,43 @@ ZIZMOR
   assert_file_contains "${tmpdir}/zizmor.yml" "release-php.yml"
 }
 
+create_shell_tokens_file() {
+  printf 'Intro\n#;< SHELL\nShell only\n#;> SHELL\n#;< !SHELL\nWithout Shell\n#;> !SHELL\nOutro\n' >"${1}/notes.txt"
+}
+
+@test "remove_shell removes the Shell workflows and the Shell notes" {
+  local tmpdir="${BATS_TEST_TMPDIR}/remove_shell"
+  mkdir -p "${tmpdir}/.github/workflows"
+  touch "${tmpdir}/shell-command.sh" "${tmpdir}/.github/workflows/test-shell.yml" "${tmpdir}/.github/workflows/release-shell.yml" "${tmpdir}/.github/workflows/release-php.yml"
+  create_shell_tokens_file "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_shell
+  popd >/dev/null || return 1
+
+  assert_file_not_exists "${tmpdir}/shell-command.sh"
+  assert_file_not_exists "${tmpdir}/.github/workflows/test-shell.yml"
+  assert_file_not_exists "${tmpdir}/.github/workflows/release-shell.yml"
+  assert_file_exists "${tmpdir}/.github/workflows/release-php.yml"
+  assert_file_not_contains "${tmpdir}/notes.txt" "Shell only"
+  assert_file_contains "${tmpdir}/notes.txt" "Without Shell"
+  assert_file_contains "${tmpdir}/notes.txt" "Outro"
+}
+
+@test "remove_non_shell removes the notes that apply only without Shell" {
+  local tmpdir="${BATS_TEST_TMPDIR}/remove_non_shell"
+  mkdir -p "${tmpdir}"
+  create_shell_tokens_file "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_non_shell
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/notes.txt" "Shell only"
+  assert_file_not_contains "${tmpdir}/notes.txt" "Without Shell"
+  assert_file_contains "${tmpdir}/notes.txt" "Outro"
+}
+
 @test "remove_scaffold_workflows removes every scaffold workflow and its zizmor entry" {
   local tmpdir="${BATS_TEST_TMPDIR}/remove_scaffold_workflows"
   mkdir -p "${tmpdir}/.github/workflows"
@@ -1956,12 +1993,12 @@ Intro
 Run npm version
 [//]: # (#;> NODEJS)
 [//]: # (#;< !NODEJS)
-[//]: # (#;< PHP_RELEASE)
+[//]: # (#;< RELEASE_SIGNING)
 Push the tag
-[//]: # (#;> PHP_RELEASE)
-[//]: # (#;< !PHP_RELEASE)
+[//]: # (#;> RELEASE_SIGNING)
+[//]: # (#;< !RELEASE_SIGNING)
 Click Publish release
-[//]: # (#;> !PHP_RELEASE)
+[//]: # (#;> !RELEASE_SIGNING)
 [//]: # (#;> !NODEJS)
 Outro
 RELEASING
@@ -2077,6 +2114,36 @@ RELEASING
   process_project
   popd >/dev/null || return 1
 
+  assert_file_contains "${tmpdir}/RELEASING.md" "Push the tag"
+  assert_file_not_contains "${tmpdir}/RELEASING.md" "Click Publish release"
+  assert_file_not_contains "${tmpdir}/RELEASING.md" "#;"
+}
+
+@test "process_project keeps only the tag push steps for a Shell release without PHP or Node.js" {
+  local tmpdir="${BATS_TEST_TMPDIR}/process_project_releasing_shell"
+  mkdir -p "${tmpdir}/.github/workflows"
+  printf '# /.editorconfig   export-ignore\n' >"${tmpdir}/.gitattributes"
+  echo "README dist content" >"${tmpdir}/README.dist.md"
+  echo "#!/usr/bin/env bash" >"${tmpdir}/shell-command.sh"
+  touch "${tmpdir}/.github/workflows/release-shell.yml"
+  create_releasing_dist "${tmpdir}"
+
+  namespace="AcmeApp"
+  project="acme-app"
+  author="Jane Doe"
+  project_pascalcase="AcmeApp"
+  remove_self="n"
+  use_php="n"
+  use_nodejs="n"
+  use_shell="y"
+  shell_command_name="acme-app"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_project
+  popd >/dev/null || return 1
+
+  assert_file_exists "${tmpdir}/.github/workflows/release-shell.yml"
+  assert_file_exists "${tmpdir}/acme-app.sh"
   assert_file_contains "${tmpdir}/RELEASING.md" "Push the tag"
   assert_file_not_contains "${tmpdir}/RELEASING.md" "Click Publish release"
   assert_file_not_contains "${tmpdir}/RELEASING.md" "#;"
@@ -2382,15 +2449,19 @@ create_release_project() {
   assert_file_contains "${tmpdir}/zizmor.yml" "release-php.yml"
 }
 
+create_release_signing_dist() {
+  printf 'Intro\n[//]: # (#;< RELEASE_SIGNING)\nSign the checksums\n[//]: # (#;> RELEASE_SIGNING)\n[//]: # (#;< !RELEASE_SIGNING)\nClick Publish release\n[//]: # (#;> !RELEASE_SIGNING)\nOutro\n' >"${1}/RELEASING.dist.md"
+}
+
 @test "remove_unused_release_signing keeps the signing notes while a release workflow signs checksums" {
   local tmpdir="${BATS_TEST_TMPDIR}/release_signing_used"
   mkdir -p "${tmpdir}/.github/workflows"
-  printf 'Intro\n[//]: # (#;< RELEASE_SIGNING)\nSign the checksums\n[//]: # (#;> RELEASE_SIGNING)\nOutro\n' >"${tmpdir}/RELEASING.dist.md"
 
   local workflow
-  for workflow in release-php.yml release-nodejs.yml; do
+  for workflow in release-php.yml release-nodejs.yml release-shell.yml; do
     rm -f "${tmpdir}/.github/workflows/"release-*.yml
     touch "${tmpdir}/.github/workflows/${workflow}"
+    create_release_signing_dist "${tmpdir}"
 
     pushd "${tmpdir}" >/dev/null || return 1
     run remove_unused_release_signing
@@ -2398,6 +2469,8 @@ create_release_project() {
 
     assert_success
     assert_file_contains "${tmpdir}/RELEASING.dist.md" "Sign the checksums"
+    assert_file_not_contains "${tmpdir}/RELEASING.dist.md" "Click Publish release"
+    assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
   done
 }
 
@@ -2405,7 +2478,7 @@ create_release_project() {
   local tmpdir="${BATS_TEST_TMPDIR}/release_signing_unused"
   mkdir -p "${tmpdir}/.github/workflows"
   touch "${tmpdir}/.github/workflows/release-docker.yml"
-  printf 'Intro\n[//]: # (#;< RELEASE_SIGNING)\nSign the checksums\n[//]: # (#;> RELEASE_SIGNING)\nOutro\n' >"${tmpdir}/RELEASING.dist.md"
+  create_release_signing_dist "${tmpdir}"
 
   pushd "${tmpdir}" >/dev/null || return 1
   run remove_unused_release_signing
@@ -2414,6 +2487,7 @@ create_release_project() {
   assert_success
   assert_file_exists "${tmpdir}/.github/workflows/release-docker.yml"
   assert_file_not_contains "${tmpdir}/RELEASING.dist.md" "Sign the checksums"
+  assert_file_contains "${tmpdir}/RELEASING.dist.md" "Click Publish release"
   assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
 }
 

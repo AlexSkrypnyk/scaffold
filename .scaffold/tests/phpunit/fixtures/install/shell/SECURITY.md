@@ -1,27 +1,7 @@
-@@ -28,83 +28,3 @@
+@@ -48,66 +48,6 @@
  
- We disclose the issue in a GitHub security advisory, published with the release that fixes it. The advisory credits you unless you ask to stay anonymous, and it carries a CVE identifier when the issue needs one.
+ keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
  
--## How releases are signed
--
--Each release asset comes with a `.sha256` file that holds its SHA-256 checksum, and a `.sha256.asc` file that holds a GPG signature of that checksum file. The release workflow signs with the maintainers' key. The public half of that key is on [keys.openpgp.org](https://keys.openpgp.org), under the project's signing address SIGNING_ADDRESS:
--
--```mermaid
--sequenceDiagram
--    participant M as Maintainers
--    participant K as keys.openpgp.org
--    participant W as Release workflow
--    participant V as You
--    M->>K: Upload the public key and confirm SIGNING_ADDRESS
--    W->>K: Fetch the key confirmed for SIGNING_ADDRESS
--    W->>W: Stop unless it is the signing key
--    W->>V: Publish the asset, .sha256 and .sha256.asc
--    V->>K: Fetch the key confirmed for SIGNING_ADDRESS
--    V->>V: Check the signature, then the checksum
--```
--
--keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
--
 -## Verify a PHP release asset
 -
 -Each release carries a SHA-256 checksum file, its signature and a build provenance attestation for the PHP asset. The attestation shows that this repository's release workflow built the asset. To verify a downloaded asset:
@@ -82,3 +62,6 @@
 -
 -Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
 -
+ ## Verify a Shell release
+ 
+ Each release carries a SHA-256 checksum file, its signature and a build provenance attestation for `force-crystal.sh`. To verify a downloaded script:

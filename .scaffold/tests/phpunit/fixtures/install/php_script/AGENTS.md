@@ -143,7 +143,7 @@
  ## CI/CD
  
  GitHub Actions workflows test across:
-@@ -214,14 +151,6 @@
+@@ -214,15 +151,6 @@
  
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published
@@ -151,6 +151,7 @@
 -
 -
 -- `.github/workflows/test-shell.yml` - Shell script testing
+-- `.github/workflows/release-shell.yml` - Runs on a pushed version tag: checks it, then attaches the script, its checksum and its provenance attestation to the draft release before the release is published
 -
 -
 -- `.github/workflows/test-nodejs.yml` - NodeJS testing

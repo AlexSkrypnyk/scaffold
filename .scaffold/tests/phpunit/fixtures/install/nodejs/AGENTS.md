@@ -69,7 +69,7 @@
  ## NodeJS Application Architecture
  
  ### Standalone Single-File Script
-@@ -125,99 +61,6 @@
+@@ -125,100 +61,6 @@
  # Run tests with coverage (reports in .logs/)
  npm run test-coverage
  ```
@@ -166,6 +166,7 @@
 -
 -
 -- `.github/workflows/test-shell.yml` - Shell script testing
+-- `.github/workflows/release-shell.yml` - Runs on a pushed version tag: checks it, then attaches the script, its checksum and its provenance attestation to the draft release before the release is published
  
  
  - `.github/workflows/test-nodejs.yml` - NodeJS testing

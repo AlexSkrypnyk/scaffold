@@ -649,20 +649,23 @@ remove_php_release() {
 }
 
 ##
-# Remove the checksum signing notes when no release workflow signs checksums.
+# Keep either the checksum signing notes or the notes for a project whose
+# release workflows attach no asset.
+#
+# Every release workflow that attaches an asset signs its checksums, so the
+# 2 sets of notes depend on the same workflows.
 #
 remove_unused_release_signing() {
-  [ -f .github/workflows/release-php.yml ] && return 0
-  [ -f .github/workflows/release-nodejs.yml ] && return 0
+  local workflow
+
+  for workflow in release-php.yml release-nodejs.yml release-shell.yml; do
+    if [ -f ".github/workflows/${workflow}" ]; then
+      remove_tokens_with_content "!RELEASE_SIGNING"
+      return 0
+    fi
+  done
 
   remove_tokens_with_content "RELEASE_SIGNING"
-}
-
-##
-# Remove the notes that apply only to a project without a PHP release asset.
-#
-remove_non_php_release() {
-  remove_tokens_with_content "!PHP_RELEASE"
 }
 
 remove_php_script() {
@@ -802,8 +805,18 @@ remove_shell() {
   rm -Rf tests/bats || true
 
   rm -f .github/workflows/test-shell.yml || true
+  rm -f .github/workflows/release-shell.yml || true
+
+  remove_zizmor_entry "release-shell.yml"
 
   remove_tokens_with_content "SHELL"
+}
+
+##
+# Remove the notes that apply only to a project without Shell.
+#
+remove_non_shell() {
+  remove_tokens_with_content "!SHELL"
 }
 
 remove_docker() {
@@ -2122,16 +2135,17 @@ github_immutable_releases_status() {
 # GitHub can still read the setting as off right after a successful write, so
 # it is read back and written once more when it did not take.
 #
-# A PHP-only 'release-php.yml' that never publishes the release attaches its
-# assets after the maintainer publishes, and an immutable release rejects
-# them, so such a project is skipped.
+# A 'release-php.yml' that never publishes the release, in a project with no
+# other release workflow to publish it, attaches its assets after the
+# maintainer publishes. An immutable release rejects them, so such a project
+# is skipped.
 #
 github_apply_immutable_releases() {
   local slug="${github_owner}/${github_repo}"
   local output=""
   local workflow=".github/workflows/release-php.yml"
 
-  if [ -f "${workflow}" ] && [ ! -f .github/workflows/release-nodejs.yml ] && ! grep -q -- '--draft=false' "${workflow}"; then
+  if [ -f "${workflow}" ] && [ ! -f .github/workflows/release-nodejs.yml ] && [ ! -f .github/workflows/release-shell.yml ] && ! grep -q -- '--draft=false' "${workflow}"; then
     echo "  Immutable releases: skipped (release-php.yml attaches assets after the release is published; update the project from Scaffold first)"
     return 0
   fi
@@ -3098,7 +3112,8 @@ GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
                                  Make published releases immutable
                                  (default: on). Skipped when release-php.yml
                                  attaches assets after publishing and no
-                                 release-nodejs.yml publishes the release.
+                                 release-nodejs.yml or release-shell.yml
+                                 publishes the release.
   --github-ruleset, --no-github-ruleset
                                  Default branch ruleset (default: on).
   --github-required-checks, --no-github-required-checks
@@ -3898,8 +3913,6 @@ process_project() {
       if [ "${use_php_command_build:-n}" != "y" ]; then
         remove_php_command_build
         remove_php_release
-      else
-        remove_non_php_release
       fi
 
       replace_string_content "php-command" "${php_command_name}"
@@ -3911,7 +3924,6 @@ process_project() {
       remove_php_command_build
       remove_php_classes
       remove_php_library
-      remove_non_php_release
       replace_string_content "php-script" "${php_script_name}"
       mv "php-script" "${php_script_name}" >/dev/null 2>&1 || true
     else
@@ -3932,14 +3944,15 @@ process_project() {
     fi
   fi
 
-  remove_unused_release_signing
-
   if [ "${use_shell}" = "y" ]; then
+    remove_non_shell
     replace_string_content "shell-command.sh" "${shell_command_name}.sh"
     mv "shell-command.sh" "${shell_command_name}.sh" >/dev/null 2>&1 || true
   else
     remove_shell
   fi
+
+  remove_unused_release_signing
 
   if [ "${use_docker}" = "y" ]; then
     process_docker_registry
