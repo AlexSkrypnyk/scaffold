@@ -97,7 +97,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     $check = ['name' => self::CHECK_STEP, 'run' => 'gh release download "${TAG}"'];
     $publish = ['run' => 'gh release edit "${TAG}" --draft=false'];
     $unchecked = 'release.yml publishes the release in job "publish" without a "Check release assets" step before it.';
-    $any_draft = 'release.yml accepts a draft that Release Drafter didn\'t create.';
+    $any_draft = "release.yml accepts a draft that Release Drafter didn't create.";
 
     yield 'check before publish' => [['jobs' => ['publish' => ['steps' => [$check, $publish]]]], []];
     yield 'no check' => [['jobs' => ['publish' => ['steps' => [$publish]]]], [$unchecked]];
