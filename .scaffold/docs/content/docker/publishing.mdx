@@ -26,10 +26,10 @@ The `canary` tag points to the last image that the `Docker canary` job pushed fr
 To verify a release image with [GitHub CLI](https://cli.github.com/), run the following command. It passes only for an image that `release-docker.yml` built from the release's tag:
 
 ```bash
-gh attestation verify oci://IMAGE:TAG --repo OWNER/REPO --cert-identity-regex '(?i)^https://github\.com/OWNER/REPO/\.github/workflows/release-docker\.yml@refs/tags/TAG$'
+gh attestation verify oci://IMAGE:TAG --repo OWNER/REPO --cert-identity-regex '^https://github\.com/(?i:OWNER/REPO)/\.github/workflows/release-docker\.yml@refs/tags/\QTAG\E$'
 ```
 
-Replace `IMAGE` with the image name and its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`. Replace `TAG` with the release tag and `OWNER/REPO` with the repository. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case.
+Replace `IMAGE` with the image name and its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`. Replace `TAG` with the release's version tag, such as `1.2.3`, which is also the image tag, and `OWNER/REPO` with the repository. The `latest` and `canary` tags have no release tag to check against, so verify a version-tagged image. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally.
 
 ## Set up GitHub Container Registry
 

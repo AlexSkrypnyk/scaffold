@@ -76,10 +76,10 @@ Each release carries a SHA-256 checksum file, its signature and a build provenan
 4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
 
    ```bash
-   gh attestation verify ASSET --repo yournamespace/yourproject --cert-identity-regex '(?i)^https://github\.com/yournamespace/yourproject/\.github/workflows/release-php\.yml@refs/tags/TAG$'
+   gh attestation verify ASSET --repo yournamespace/yourproject --cert-identity-regex '^https://github\.com/(?i:yournamespace/yourproject)/\.github/workflows/release-php\.yml@refs/tags/\QTAG\E$'
    ```
 
-Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case. A release of a private repository carries no attestation, so skip step 4 for it.
+Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it.
 
 [//]: # (#;> PHP_RELEASE)
 [//]: # (#;< NODEJS)
@@ -108,22 +108,22 @@ Each release carries a SHA-256 checksum file, its signature and a build provenan
 4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
 
    ```bash
-   gh attestation verify nodejs-script --repo yournamespace/yourproject --cert-identity-regex '(?i)^https://github\.com/yournamespace/yourproject/\.github/workflows/release-nodejs\.yml@refs/tags/TAG$'
+   gh attestation verify nodejs-script --repo yournamespace/yourproject --cert-identity-regex '^https://github\.com/(?i:yournamespace/yourproject)/\.github/workflows/release-nodejs\.yml@refs/tags/\QTAG\E$'
    ```
 
-Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
+Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
 
 [//]: # (#;> NODEJS)
 [//]: # (#;< DOCKER)
 ## Verify a Docker image
 
-Each image published from a public repository carries a build provenance attestation. Check it with [GitHub CLI](https://cli.github.com/). The check passes only for an image that `release-docker.yml` built from the release's tag:
+Each release image published from a public repository carries a build provenance attestation. Check it with [GitHub CLI](https://cli.github.com/). The check passes only for an image that `release-docker.yml` built from the release's tag:
 
 ```bash
-gh attestation verify oci://yournamespace/yourdockerimage:TAG --repo yournamespace/yourproject --cert-identity-regex '(?i)^https://github\.com/yournamespace/yourproject/\.github/workflows/release-docker\.yml@refs/tags/TAG$'
+gh attestation verify oci://yournamespace/yourdockerimage:TAG --repo yournamespace/yourproject --cert-identity-regex '^https://github\.com/(?i:yournamespace/yourproject)/\.github/workflows/release-docker\.yml@refs/tags/\QTAG\E$'
 ```
 
-Replace `TAG` with the image tag. The attestation names the repository with its exact case, so `(?i)` makes the match ignore case. When the `DOCKER_IMAGE` repository variable sets another image name, replace the image name with it too.
+Replace `TAG` with the release's version tag, such as `1.2.3`, which is also the image tag. The `latest` and `canary` tags have no release tag to check against, so verify a version-tagged image. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. When the `DOCKER_IMAGE` repository variable sets another image name, replace the image name with it too.
 [//]: # (#;< REGISTRY_DOCKERHUB)
 A name without a registry resolves to Docker Hub.
 [//]: # (#;> REGISTRY_DOCKERHUB)
