@@ -1,4 +1,4 @@
-@@ -12,99 +12,15 @@
+@@ -12,101 +12,15 @@
  
  In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
  
@@ -78,6 +78,8 @@
 -
 -To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
 -
+-The workflow that publishes the release checks every asset on the draft release first. It stops and names the asset when the draft holds an asset that the tag's release workflows didn't build, or lacks one they built. It also stops when a built asset differs from the built file, when a `.sha256.asc` signature doesn't verify, or when an asset doesn't match its signed checksum.
+-
 -### PHP release asset
 -
 -`Release PHP` builds `force-crystal.phar` and attaches it to the release. Its checksum and attestation go in `force-crystal-php-TAG.sha256` and `force-crystal-php-TAG.intoto.jsonl`.
@@ -103,7 +105,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -116,31 +32,15 @@
+@@ -118,31 +32,15 @@
  
  ## Release a version
  

@@ -1,4 +1,4 @@
-@@ -85,26 +85,10 @@
+@@ -87,26 +87,10 @@
  
  ### PHP release asset
  
@@ -27,7 +27,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -116,31 +100,24 @@
+@@ -118,31 +102,24 @@
  
  ## Release a version
  

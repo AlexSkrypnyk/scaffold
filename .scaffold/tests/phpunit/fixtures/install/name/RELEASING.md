@@ -29,7 +29,7 @@
     ```
  
  6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
-@@ -85,11 +85,11 @@
+@@ -87,11 +87,11 @@
  
  ### PHP release asset
  

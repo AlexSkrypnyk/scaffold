@@ -1,4 +1,4 @@
-@@ -249,18 +249,6 @@
+@@ -249,19 +249,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  
@@ -13,6 +13,7 @@
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
 -            exit 1
 -          fi
+-          gh run download "${php_run}" --name release-php --dir "${RUNNER_TEMP}/sibling-assets/release-php"
 -
            state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
  

@@ -208,10 +208,11 @@ jobs:
 
           if [ "${state}" = 'none' ]; then
             # Release Drafter names its draft after the version it guesses,
-            # which can differ from the pushed tag. A draft whose tag exists
-            # already belongs to another release.
+            # which can differ from the pushed tag. It runs with the workflow
+            # token, so 'github-actions[bot]' authors its draft. A draft whose
+            # tag exists already belongs to another release.
             draft=''
-            for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
+            for candidate in $(gh api --paginate "repos/${GH_REPO}/releases" --jq '.[] | select(.draft and .author.login == "github-actions[bot]") | .tag_name'); do
               if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
                 draft="${candidate}"
                 break

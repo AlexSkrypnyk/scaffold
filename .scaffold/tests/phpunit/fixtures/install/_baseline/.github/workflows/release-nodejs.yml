@@ -238,7 +238,7 @@ jobs:
 
           npm publish "${package}" "${provenance[@]}" --access public --tag "${dist_tag}" --ignore-scripts
 
-      - name: Publish the release
+      - name: Attach assets to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -260,6 +260,7 @@ jobs:
             echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
             exit 1
           fi
+          gh run download "${php_run}" --name release-php --dir "${RUNNER_TEMP}/sibling-assets/release-php"
 
           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
 
@@ -269,11 +270,12 @@ jobs:
           fi
 
           # Release Drafter names its draft after the version it guesses, which
-          # can differ from the pushed tag. A draft whose tag exists already
-          # belongs to another release.
+          # can differ from the pushed tag. It runs with the workflow token, so
+          # 'github-actions[bot]' authors its draft. A draft whose tag exists
+          # already belongs to another release.
           draft=''
           if [ "${state}" = 'none' ]; then
-            for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
+            for candidate in $(gh api --paginate "repos/${GH_REPO}/releases" --jq '.[] | select(.draft and .author.login == "github-actions[bot]") | .tag_name'); do
               if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
                 draft="${candidate}"
                 break
@@ -285,6 +287,128 @@ jobs:
             gh release edit "${draft}" --tag "${TAG}" --title "${TAG}"
           elif [ "${state}" = 'none' ]; then
             gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag
+          fi
+
+          gh release upload "${TAG}" .release/* --clobber
+
+          if [ -n "${draft}" ]; then
+            notes="$(gh release view "${TAG}" --json body --jq .body)"
+            printf '%s\n' "${notes//...${draft}/...${TAG}}" > "${RUNNER_TEMP}/notes.md"
+            gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md"
+          fi
+
+      # An immutable release keeps whatever the draft holds, so every asset
+      # must be one the tag's release workflows built and signed.
+      - name: Check release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          export LC_ALL=C
+
+          draft="${RUNNER_TEMP}/draft-assets"
+          rm -rf "${draft}"
+          mkdir -p "${draft}"
+          gh release download "${TAG}" --dir "${draft}"
+
+          # Each publishing job signs its checksum file after the build, so a
+          # sibling run's artifact holds no signature.
+          expected=()
+          for file in .release/* "${RUNNER_TEMP}"/sibling-assets/*/*; do
+            expected+=("${file##*/}")
+            case "${file##*/}" in
+              *.sha256 | SHA256SUMS) expected+=("${file##*/}.asc") ;;
+            esac
+          done
+
+          actual=()
+          for file in "${draft}"/*; do
+            actual+=("${file##*/}")
+          done
+
+          failed='false'
+
+          while read -r name; do
+            echo "::error::Draft release '${TAG}' holds '${name}', which no release workflow of the tag built."
+            failed='true'
+          done < <(comm -13 <(printf '%s\n' "${expected[@]}" | sort -u) <(printf '%s\n' "${actual[@]}" | sort -u))
+
+          while read -r name; do
+            echo "::error::Draft release '${TAG}' lacks '${name}', which a release workflow of the tag built."
+            failed='true'
+          done < <(comm -23 <(printf '%s\n' "${expected[@]}" | sort -u) <(printf '%s\n' "${actual[@]}" | sort -u))
+
+          # A signature verifies an older checksum file too, so every built
+          # file must reach the draft byte for byte.
+          for file in .release/* "${RUNNER_TEMP}"/sibling-assets/*/*; do
+            if [ -f "${draft}/${file##*/}" ] && ! cmp -s "${file}" "${draft}/${file##*/}"; then
+              echo "::error::'${file##*/}' on draft release '${TAG}' differs from the file the release workflow built."
+              failed='true'
+            fi
+          done
+
+          declare -A covered=()
+
+          for signature in "${draft}"/*.asc; do
+            checksums="${signature%.asc}"
+
+            if ! gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" "${signature}" "${checksums}" 2> /dev/null; then
+              echo "::error::'${signature##*/}' on draft release '${TAG}' is not a signature of '${checksums##*/}' by the release signing key."
+              failed='true'
+              continue
+            fi
+
+            while read -r sum name; do
+              name="${name#\*}"
+
+              if [ ! -f "${draft}/${name}" ]; then
+                echo "::error::'${checksums##*/}' lists '${name}', which draft release '${TAG}' doesn't hold."
+                failed='true'
+                continue
+              fi
+
+              if [ "$(sha256sum -- "${draft}/${name}" | cut -d ' ' -f 1)" != "${sum}" ]; then
+                echo "::error::'${name}' on draft release '${TAG}' doesn't match its checksum in '${checksums##*/}'."
+                failed='true'
+                continue
+              fi
+
+              covered["${name}"]=1
+            done < "${checksums}"
+          done
+
+          # No checksum file lists a signature, a checksum file or an
+          # attestation bundle.
+          for name in "${actual[@]}"; do
+            case "${name}" in
+              *.asc | *.sha256 | SHA256SUMS | *.intoto.jsonl) continue ;;
+            esac
+
+            if [ -z "${covered["${name}"]:-}" ]; then
+              echo "::error::'${name}' on draft release '${TAG}' is in no signed checksum file."
+              failed='true'
+            fi
+          done
+
+          if [ "${failed}" = 'true' ]; then
+            exit 1
+          fi
+
+          echo "Every asset on draft release '${TAG}' was built for the tag and matches a signed checksum."
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Tags can move while the assets are checked.
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+            exit 1
           fi
 
           prerelease='false'
@@ -307,12 +431,4 @@ jobs:
             fi
           fi
 
-          gh release upload "${TAG}" .release/* --clobber
-
-          notes="$(gh release view "${TAG}" --json body --jq .body)"
-          if [ -n "${draft}" ]; then
-            notes="${notes//...${draft}/...${TAG}}"
-          fi
-          printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
-
-          gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag
+          gh release edit "${TAG}" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag

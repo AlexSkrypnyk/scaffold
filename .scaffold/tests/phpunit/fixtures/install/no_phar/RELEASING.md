@@ -1,6 +1,6 @@
-@@ -83,10 +83,6 @@
+@@ -85,10 +85,6 @@
  
- To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
+ The workflow that publishes the release checks every asset on the draft release first. It stops and names the asset when the draft holds an asset that the tag's release workflows didn't build, or lacks one they built. It also stops when a built asset differs from the built file, when a `.sha256.asc` signature doesn't verify, or when an asset doesn't match its signed checksum.
  
 -### PHP release asset
 -
