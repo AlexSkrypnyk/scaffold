@@ -65,6 +65,21 @@ case "$*" in
       touch "${state}/ruleset"
     fi
     ;;
+  "api repos/${slug}/environments/release --jq "*)
+    if [ ! -f "${state}/release-env" ]; then
+      echo "gh: Not Found (HTTP 404)" >&2
+      exit 1
+    fi
+    echo "custom"
+    ;;
+  "api --method PUT repos/${slug}/environments/release "*)
+    cat >/dev/null
+    touch "${state}/release-env"
+    ;;
+  "api repos/${slug}/environments/release/deployment-branch-policies "*)
+    echo "*.*.*"
+    ;;
+  "api --method POST repos/${slug}/environments/release/deployment-branch-policies "*) ;;
   "api --method PUT "*)
     cat >/dev/null
     ;;

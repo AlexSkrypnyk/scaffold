@@ -72,6 +72,14 @@ gh() {
       ;;
     "api repos/acme/app/private-vulnerability-reporting --jq "*) echo "${GH_VULN_REPORTING}" ;;
     "api repos/acme/app/actions/permissions/workflow --jq "*) echo "${GH_WORKFLOW_PERMISSIONS}" ;;
+    "api repos/acme/app/environments/release --jq "*)
+      if [ -z "${GH_RELEASE_ENV}" ]; then
+        echo "gh: Not Found (HTTP 404)" >&2
+        return 1
+      fi
+      echo "${GH_RELEASE_ENV}"
+      ;;
+    "api repos/acme/app/environments/release/deployment-branch-policies "*) printf '%s' "${GH_RELEASE_POLICIES}" ;;
     "api repos/acme/app/rulesets --paginate "*'"tags"'*)
       if [ -f "${GH_TAG_RULESET_CREATED}" ]; then echo "9"; else echo "${GH_TAG_RULESET_ID}"; fi
       ;;
@@ -182,6 +190,8 @@ github_setup() {
   GH_DEPENDABOT=1
   GH_VULN_REPORTING="true"
   GH_WORKFLOW_PERMISSIONS="read"
+  GH_RELEASE_ENV="custom"
+  GH_RELEASE_POLICIES="*.*.*"
   GH_TAG_RULESET_ID=""
   GH_TAG_RULESET_CREATED="${BATS_TEST_TMPDIR}/gh.tag-ruleset-created"
   GH_RULESET_ID=""
@@ -1238,12 +1248,180 @@ $(tag_ruleset_body "${rules}" "${actors}")"
   assert_success
 }
 
+release_env_body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+release_env_policy_post="gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=*.*.* -f type=tag"
+
+@test "github_apply_release_environment leaves a tag-limited environment unchanged" {
+  github_setup
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: unchanged"
+  assert_no_writes
+
+  run cat "${GH_READS}"
+  assert_output_contains "gh api repos/acme/app/environments/release --jq if .deployment_branch_policy == null then"
+  assert_output_contains "gh api repos/acme/app/environments/release/deployment-branch-policies --paginate --jq .branch_policies[] | .name"
+}
+
+@test "github_apply_release_environment keeps the policies the owner added" {
+  github_setup
+  GH_RELEASE_POLICIES=$'v*\nrelease/*'
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_release_environment creates a missing environment with the tag policy" {
+  github_setup
+  GH_RELEASE_ENV=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: created release for *.*.* tags"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
+
+  run grep -c "deployment-branch-policies --paginate" "${GH_READS}"
+  assert_output "0"
+}
+
+@test "github_apply_release_environment adds the tag policy to a limited environment without policies" {
+  github_setup
+  GH_RELEASE_POLICIES=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: updated release for *.*.* tags"
+
+  run cat "${GH_WRITES}"
+  assert_output "${release_env_policy_post}"
+}
+
+@test "github_apply_release_environment limits an environment open to every ref and keeps its protections" {
+  github_setup
+  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true,"reviewers":[{"type":"User","id":11}]}'
+  GH_RELEASE_ENV="all"$'\n'"${body}"
+  GH_RELEASE_POLICIES=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: updated release for *.*.* tags"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${body}
+${release_env_policy_post}"
+}
+
+@test "github_apply_release_environment does not add the tag policy to an opened environment that keeps policies" {
+  github_setup
+  GH_RELEASE_ENV="all"$'\n'"${release_env_body}"
+  GH_RELEASE_POLICIES="v*"
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: updated release"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}"
+}
+
+@test "github_apply_release_environment leaves an environment limited to protected branches unchanged" {
+  github_setup
+  GH_RELEASE_ENV="protected"
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: unchanged (limited to protected branches)"
+  assert_no_writes
+
+  run grep -c "deployment-branch-policies" "${GH_READS}"
+  assert_output "0"
+}
+
+@test "github_apply_release_environment skips on a 403 and names the permission" {
+  github_setup
+  GH_FAIL_MATCH="api repos/acme/app/environments/release --jq *"
+  GH_FAIL_OUTPUT="gh: Resource not accessible by personal access token (HTTP 403)"
+
+  run github_apply_release_environment
+  assert_status 2
+  assert_output "  Release environment: skipped (token lacks Actions: read)"
+  assert_no_writes
+
+  GH_RELEASE_ENV=""
+  GH_FAIL_MATCH="api --method PUT *"
+
+  run github_apply_release_environment
+  assert_status 2
+  assert_output "  Release environment: skipped (token lacks Administration: write)"
+
+  run grep -c "deployment-branch-policies" "${GH_WRITES}"
+  assert_output "0"
+
+  GH_RELEASE_ENV="custom"
+  GH_RELEASE_POLICIES=""
+  GH_FAIL_MATCH="api --method POST *"
+
+  run github_apply_release_environment
+  assert_status 2
+  assert_output "  Release environment: skipped (token lacks Administration: write)"
+}
+
+@test "github_apply_release_environment reports any other failure" {
+  github_setup
+  GH_FAIL_MATCH="api repos/acme/app/environments/release --jq *"
+  GH_FAIL_OUTPUT="gh: Server Error (HTTP 500)"
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: failed (gh: Server Error (HTTP 500))"
+
+  GH_FAIL_MATCH="api repos/acme/app/environments/release/deployment-branch-policies *"
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: failed (gh: Server Error (HTTP 500))"
+  assert_no_writes
+}
+
+@test "github_apply_release_environment prints the calls under --dry-run" {
+  github_setup
+  GH_RELEASE_ENV=""
+  dry_run=1
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  [dry-run] gh api --method PUT repos/acme/app/environments/release --silent --input -
+    ${release_env_body}
+  [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
+  Release environment: would create release for *.*.* tags"
+  assert_no_writes
+
+  GH_RELEASE_ENV="custom"
+  GH_RELEASE_POLICIES=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
+  Release environment: would update release for *.*.* tags"
+  assert_no_writes
+}
+
 @test "github_apply_security applies every setting" {
   github_setup
   GH_SECRET_SCANNING="disabled disabled"
   GH_DEPENDABOT=0
   GH_VULN_REPORTING="false"
   GH_WORKFLOW_PERMISSIONS="write"
+  GH_RELEASE_ENV=""
 
   run github_apply_security
   assert_success
@@ -1251,7 +1429,8 @@ $(tag_ruleset_body "${rules}" "${actors}")"
   Dependabot alerts: enabled
   Private vulnerability reporting: enabled
   Workflow token: set to read-only
-  Tag ruleset: created tags"
+  Tag ruleset: created tags
+  Release environment: created release for *.*.* tags"
 }
 
 @test "github_apply_security keeps going after a skipped or failed setting" {
@@ -1286,6 +1465,7 @@ $(tag_ruleset_body "${rules}" "${actors}")"
   assert_output_contains "  Private vulnerability reporting: would enable"
   assert_output_contains "  Workflow token: would set to read-only"
   assert_output_contains "  Tag ruleset: would create tags"
+  assert_output_contains "  Release environment: would create release for *.*.* tags"
   assert_no_writes
 
   run cat "${GH_READS}"
@@ -1426,6 +1606,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   GH_LABELS=""
   GH_IMMUTABLE="false false"
   GH_WORKFLOW_PERMISSIONS="write"
+  GH_RELEASE_ENV=""
 
   run configure_github
   assert_success
@@ -1434,6 +1615,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_contains "  Labels: 12 created, 0 updated, 0 unchanged"
   assert_output_contains "  Workflow token: set to read-only"
   assert_output_contains "  Tag ruleset: created tags"
+  assert_output_contains "  Release environment: created release for *.*.* tags"
   assert_output_contains "  Immutable releases: enabled"
   assert_output_contains "  Ruleset: created default-branch"
   assert_output_contains "GitHub repository settings complete."
@@ -1453,6 +1635,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_not_contains "  Labels:"
   assert_output_not_contains "  Secret scanning:"
   assert_output_not_contains "  Tag ruleset:"
+  assert_output_not_contains "  Release environment:"
   assert_output_not_contains "  Immutable releases:"
   assert_output_contains "  Ruleset: created default-branch"
 }
@@ -1498,6 +1681,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   GH_STATE="$(state_new)"
   GH_LABELS=""
   GH_IMMUTABLE="false false"
+  GH_RELEASE_ENV=""
   dry_run=1
 
   run configure_github
@@ -1507,6 +1691,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_contains "  Labels: 12 to create, 0 to update, 0 unchanged"
   assert_output_contains "  Secret scanning: unchanged"
   assert_output_contains "  Tag ruleset: would create tags"
+  assert_output_contains "  Release environment: would create release for *.*.* tags"
   assert_output_contains "  Immutable releases: would enable"
   assert_output_contains "  Ruleset: would create default-branch"
   assert_no_writes
