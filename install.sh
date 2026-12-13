@@ -2037,6 +2037,7 @@ github_apply_release_environment() {
   local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
   local state="missing"
   local output=""
+  local list=1
 
   # Prints "custom", or "open" and the update body.
   local jq_state='if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open", ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[]? | {type, id: .reviewer.id}]}] | add // {}) | tojson) end'
@@ -2056,10 +2057,13 @@ github_apply_release_environment() {
     github_call "${label}" "Administration: write" api --method PUT "${path}" --silent --input - <<<"${body}" || return $?
   fi
 
-  # A missing environment has no policies to list.
+  # A missing environment has no policies to list. GitHub lists policies only
+  # with custom policies on, which a dry run did not switch on.
   output=""
+  [ "${state}" != "missing" ] || list=0
+  [ "${state}" != "open" ] || [ "${dry_run}" != "1" ] || list=0
 
-  if [ "${state}" != "missing" ] && ! output="$(gh_run api "${path}/deployment-branch-policies" --paginate --jq '.branch_policies[] | .name' 2>&1)"; then
+  if [ "${list}" = "1" ] && ! output="$(gh_run api "${path}/deployment-branch-policies" --paginate --jq '.branch_policies[] | .name' 2>&1)"; then
     github_section_error "${label}" "Actions: read" "${output}"
     return $?
   fi

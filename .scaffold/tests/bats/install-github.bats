@@ -1429,6 +1429,25 @@ ${release_env_body}"
   assert_no_writes
 }
 
+@test "github_apply_release_environment previews switching an environment without listing its policies" {
+  github_setup
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
+  GH_FAIL_MATCH="api repos/acme/app/environments/release/deployment-branch-policies *"
+  GH_FAIL_OUTPUT="gh: Not Found (HTTP 404)"
+  dry_run=1
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  [dry-run] gh api --method PUT repos/acme/app/environments/release --silent --input -
+    ${release_env_body}
+  [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
+  Release environment: would update release for *.*.* tags"
+  assert_no_writes
+
+  run grep -c "deployment-branch-policies" "${GH_READS}"
+  assert_output "0"
+}
+
 @test "github_apply_security applies every setting" {
   github_setup
   GH_SECRET_SCANNING="disabled disabled"
