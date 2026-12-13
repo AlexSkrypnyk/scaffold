@@ -139,7 +139,7 @@ To add a recording to a page:
 3. Run `npm start`.
 4. Open the page. Confirm that the player shows the recording.
 
-The component loads the asciinema player's script and styles from the jsDelivr CDN. It loads them only in the browser, so the server-side build can render pages that use it. The following table lists the props the component passes to the player:
+The component loads the asciinema player's script and styles from the jsDelivr CDN. It pins both to an exact version with a Subresource Integrity (SRI) hash, so the browser refuses a file that differs from the pinned one. It loads them only in the browser, so the server-side build can render pages that use it. The following table lists the props the component passes to the player:
 
 | Prop | Default |
 |---|---|

@@ -48,7 +48,7 @@ jobs:
 
       - name: Install Zizmor
         run: |
-          pipx install zizmor
+          pipx install zizmor==1.33.1
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
 
       - name: Run PHPUnit tests
@@ -68,12 +68,13 @@ jobs:
           cache: 'npm'
           cache-dependency-path: .scaffold/tests/bats/package-lock.json
 
+      # kcov v44, pinned by commit because a tag can move.
       - name: Install Kcov
         run: |
-          KCOV_VERSION=v44 && \
+          KCOV_COMMIT=d58aaa2e4d1e7448a138fb86504f21001d9294f6 && \
           sudo apt update && sudo apt install -y binutils-dev build-essential cmake git libcurl4-openssl-dev libdw-dev libiberty-dev libssl-dev python3 zlib1g-dev && \
           git clone https://github.com/SimonKagstrom/kcov.git "${RUNNER_TEMP}/kcov" && \
-          cd "${RUNNER_TEMP}/kcov" && git checkout ${KCOV_VERSION} && mkdir build && cd build && \
+          cd "${RUNNER_TEMP}/kcov" && git checkout "${KCOV_COMMIT}" && mkdir build && cd build && \
           cmake .. && make && sudo make install && \
           kcov --version
 

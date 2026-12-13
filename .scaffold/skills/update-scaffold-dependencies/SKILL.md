@@ -34,8 +34,9 @@ The docs sites are private and never installed by users, so their `engines.node`
 | Root npm | `package.json` and `package-lock.json` | npm, Step 4 |
 | BATS helpers | `tests/bats/` and `.scaffold/tests/bats/` `package.json` and `package-lock.json` | npm, Step 4 |
 | Docs sites | `.scaffold/docs/` (getscaffold.dev) and `docs/` (the consumer starter), `package.json` and `package-lock.json` | npm, Step 5 |
+| Asciinema player | the `asciinema-player@x.y.z` URL and its 2 `sha384` integrity hashes in `AsciinemaPlayer.js` of both docs sites | Step 5 |
 | Docker | `Dockerfile` base image tag and digest | Step 6 |
-| GitHub Actions | every `uses: owner/repo@<sha> # <tag>` in `.github/workflows/`, and the images workflows start with `docker run` | Step 7 |
+| GitHub Actions | every `uses: owner/repo@<sha> # <tag>` in `.github/workflows/`, the images workflows start with `docker run`, the kcov commit and the zizmor version | Step 7 |
 | Asset recorder | the `svg-term@x.y.z` pin in `.scaffold/assets/update-assets.php` | Step 8 |
 | Docs prose | version mentions in `*.md` and `*.mdx` | Step 9 |
 | Fixtures | `.scaffold/tests/phpunit/fixtures/install/` | regenerated in Step 11, never edited by hand |
@@ -260,10 +261,24 @@ npm run build --prefix .scaffold/docs
 npm test --prefix .scaffold/docs
 ```
 
+The `AsciinemaPlayer` component loads the player from jsDelivr by an exact version, with an integrity hash on the script and the stylesheet. Compare its version with `npm view asciinema-player version`. When it's behind, set the new version in `.scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js` and download `asciinema-player.min.js` and `asciinema-player.css` of that version from `https://cdn.jsdelivr.net/npm/asciinema-player@<version>/dist/bundle/` into `.artifacts/tmp/`. Set `PLAYER_JS_INTEGRITY` to the output of:
+
+```bash
+php -r 'echo "sha384-", base64_encode(hash_file("sha384", $argv[1], true)), "\n";' .artifacts/tmp/asciinema-player.min.js
+```
+
+Set `PLAYER_CSS_INTEGRITY` to the output of:
+
+```bash
+php -r 'echo "sha384-", base64_encode(hash_file("sha384", $argv[1], true)), "\n";' .artifacts/tmp/asciinema-player.css
+```
+
+A stale hash makes the browser refuse the file, so the player stops loading while the build and the tests still pass. Copy the file to `docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js`: `UpdateAssetsTest` fails when the 2 copies differ.
+
 Repeat the 3 commands for `docs`. CI builds only `docs/` on pull requests, so the local build is the only check `.scaffold/docs` gets before a release. `npm test` also runs cspell, so a cspell major can flag new words; add them to the site's `cspell.json` rather than rewording. Commit both sites together:
 
 ```bash
-git add docs/package.json docs/package-lock.json docs/cspell.json .scaffold/docs/package.json .scaffold/docs/package-lock.json .scaffold/docs/cspell.json .scaffold/CLAUDE.md
+git add docs/package.json docs/package-lock.json docs/cspell.json docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js .scaffold/docs/package.json .scaffold/docs/package-lock.json .scaffold/docs/cspell.json .scaffold/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js .scaffold/CLAUDE.md
 ```
 
 ```bash
@@ -330,11 +345,16 @@ Some steps start a tool image with `docker run` instead of `uses:`. List them:
 grep -rn "docker run" .github/workflows
 ```
 
-Skip `yournamespace/yourdockerimage`, which is the image the template builds. For each tool image, find the latest release with `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` (`rhysd/actionlint`, `semgrep/semgrep`) and set the image tag to it. An image pinned to a digest, such as `semgrep/semgrep:1.185.0@sha256:...`, also gets the new tag's digest:
+Skip `yournamespace/yourdockerimage`, which is the image the template builds. For each tool image, find the latest release with `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` (`rhysd/actionlint`, `semgrep/semgrep`) and set the image tag to it. Every tool image is pinned to a digest, such as `semgrep/semgrep:1.185.0@sha256:...`, so set the new tag's digest with it:
 
 ```bash
 docker buildx imagetools inspect semgrep/semgrep:1.190.0 --format "{{.Manifest.Digest}}"
 ```
+
+2 more tools are built or installed in `run:` steps, each by a fixed reference:
+
+- kcov in `test-shell.yml` and `scaffold-test.yml` is cloned at the commit in `KCOV_COMMIT`, with its tag in the step comment. Find the latest tag with `gh api repos/SimonKagstrom/kcov/releases/latest --jq .tag_name`, resolve it with `gh api repos/SimonKagstrom/kcov/commits/<tag> --jq .sha`, and update the commit and the comment in both files.
+- zizmor in `scaffold-test.yml` is installed with `pipx install zizmor==<version>`. Set the version to the latest release that's at least 3 days old.
 
 Leave `php-version`, `node-version` and the version matrices alone; they're the support floor. Commit:
 
@@ -452,7 +472,7 @@ Hold it back when the fix means rewriting test infrastructure or touching most f
 | Running `update-snapshots` with uncommitted sources | Its own commit lands ahead of the sources that produced the fixtures |
 | Editing fixtures by hand | The baseline and the scenario patches disagree; always regenerate |
 | Updating `docs/` and `.scaffold/docs/` separately | The 2 sites drift apart |
-| Forgetting the `svg-term` pin, the action SHAs or the `docker run` images | They aren't in any manifest, so a manifest-only sweep misses them |
+| Forgetting the `svg-term` pin, the `asciinema-player` pin, the action SHAs, the `docker run` images, the kcov commit or the zizmor version | They aren't in any manifest, so a manifest-only sweep misses them |
 | Trusting the docs sites' `engines.node` | It can lag behind the root floor and hold back updates the template supports |
 
 ## Command pattern rules
