@@ -2578,6 +2578,38 @@ create_release_project() {
   assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/feature-x.tar.gz"
 }
 
+@test "resolve_archive_url names the tag of a version --ref" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2.3"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/1.2.3.tar.gz"
+}
+
+@test "resolve_archive_url names the tag of a prerelease --ref" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2.3-rc.1"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/1.2.3-rc.1.tar.gz"
+}
+
+@test "resolve_archive_url keeps a commit --ref bare" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="0123456789abcdef0123456789abcdef01234567"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/0123456789abcdef0123456789abcdef01234567.tar.gz"
+}
+
+@test "resolve_archive_url keeps a near-version branch --ref bare" {
+  SCAFFOLD_ARCHIVE_URL=""
+  archive_ref="1.2"
+  run resolve_archive_url
+  assert_success
+  assert_output "https://github.com/AlexSkrypnyk/scaffold/archive/1.2.tar.gz"
+}
+
 @test "resolve_archive_url prefers --ref over the installer commit" {
   SCAFFOLD_ARCHIVE_URL=""
   SCAFFOLD_VERSION="9.9.9"

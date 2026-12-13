@@ -3686,6 +3686,13 @@ resolve_archive_url() {
     return 0
   fi
 
+  # A bare name can match a branch as well as a tag, so a version-shaped ref
+  # names the tag explicitly.
+  if [[ "${archive_ref}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+    echo "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/${archive_ref}.tar.gz"
+    return 0
+  fi
+
   if [ -n "${archive_ref}" ]; then
     echo "https://github.com/AlexSkrypnyk/scaffold/archive/${archive_ref}.tar.gz"
     return 0
