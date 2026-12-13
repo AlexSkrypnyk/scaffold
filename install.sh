@@ -167,6 +167,12 @@ GITHUB_RULESET_NAME="default-branch"
 # Ruleset that limits who can create, move and delete tags.
 GITHUB_TAG_RULESET_NAME="tags"
 
+# Deployment environment that holds the release signing secrets.
+GITHUB_RELEASE_ENVIRONMENT="release"
+
+# Tag pattern of the only refs that can deploy to the release environment.
+GITHUB_RELEASE_TAG_POLICY="*.*.*"
+
 # Ref (tag, branch, or commit) to bootstrap the template from when the script is
 # run without the template present. Empty means "use SCAFFOLD_COMMIT or the
 # release of SCAFFOLD_VERSION", or the default branch for "dev".
@@ -2011,6 +2017,78 @@ github_apply_tag_ruleset() {
 }
 
 ##
+# Limit the release environment to version tags, creating it when missing.
+#
+# Its secrets sign the release assets, so only a tag matching
+# GITHUB_RELEASE_TAG_POLICY can deploy to it. An environment with custom
+# policies keeps them.
+#
+# Any other environment switches to custom policies. With no limit every ref
+# deploys, and with protected branches only every branch deploys when the
+# repository has no branch protection rules, while no tag ever does.
+#
+# The update request replaces the wait timer and the required reviewers, so the
+# existing ones are read and sent back.
+#
+github_apply_release_environment() {
+  local label="Release environment"
+  local path="repos/${github_owner}/${github_repo}/environments/${GITHUB_RELEASE_ENVIRONMENT}"
+  local details="${GITHUB_RELEASE_ENVIRONMENT} for ${GITHUB_RELEASE_TAG_POLICY} tags"
+  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+  local state="missing"
+  local output=""
+  local list=1
+
+  # Prints "custom", or "open" and the update body.
+  local jq_state='if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open", ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[]? | {type, id: .reviewer.id}]}] | add // {}) | tojson) end'
+
+  # A dry run that would create the repository has no environment to read.
+  if [ "${github_repo_exists}" != "n" ]; then
+    if output="$(gh_run api "${path}" --jq "${jq_state}" 2>&1)"; then
+      state="${output%%$'\n'*}"
+      [[ ${output} != *$'\n'* ]] || body="${output#*$'\n'}"
+    elif [[ ${output} != *"HTTP 404"* ]]; then
+      github_section_error "${label}" "Actions: read" "${output}"
+      return $?
+    fi
+  fi
+
+  if [ "${state}" != "custom" ]; then
+    github_call "${label}" "Administration: write" api --method PUT "${path}" --silent --input - <<<"${body}" || return $?
+  fi
+
+  # A missing environment has no policies to list. GitHub lists policies only
+  # with custom policies on, which a dry run did not switch on.
+  output=""
+  [ "${state}" != "missing" ] || list=0
+  [ "${state}" != "open" ] || [ "${dry_run}" != "1" ] || list=0
+
+  if [ "${list}" = "1" ] && ! output="$(gh_run api "${path}/deployment-branch-policies" --paginate --jq '.branch_policies[] | .name' 2>&1)"; then
+    github_section_error "${label}" "Actions: read" "${output}"
+    return $?
+  fi
+
+  if [ -n "${output}" ] && [ "${state}" = "custom" ]; then
+    echo "  ${label}: unchanged"
+    return 0
+  fi
+
+  if [ -n "${output}" ]; then
+    github_report "${label}" "would update" "updated" "${GITHUB_RELEASE_ENVIRONMENT}"
+    return 0
+  fi
+
+  github_call "${label}" "Administration: write" api --method POST "${path}/deployment-branch-policies" --silent -f "name=${GITHUB_RELEASE_TAG_POLICY}" -f type=tag || return $?
+
+  if [ "${state}" = "missing" ]; then
+    github_report "${label}" "would create" "created" "${details}"
+    return 0
+  fi
+
+  github_report "${label}" "would update" "updated" "${details}"
+}
+
+##
 # Apply the security settings.
 #
 # A setting skipped on a 403 does not stop the others.
@@ -2021,7 +2099,7 @@ github_apply_security() {
   local failed=0
   local setting
 
-  for setting in github_apply_secret_scanning github_apply_dependabot_alerts github_apply_vulnerability_reporting github_apply_workflow_token github_apply_tag_ruleset; do
+  for setting in github_apply_secret_scanning github_apply_dependabot_alerts github_apply_vulnerability_reporting github_apply_workflow_token github_apply_tag_ruleset github_apply_release_environment; do
     github_run_section "${setting}" || failed=1
   done
 
@@ -3011,8 +3089,10 @@ GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
                                  Security settings: secret scanning, push
                                  protection, Dependabot alerts, private
                                  vulnerability reporting, a read-only workflow
-                                 token and a tag ruleset that limits tags to
-                                 the maintain and admin roles (default: on).
+                                 token, a tag ruleset that limits tags to the
+                                 maintain and admin roles and a release
+                                 environment that only version tags can
+                                 deploy to (default: on).
                                  The token needs Administration: write.
   --github-immutable-releases, --no-github-immutable-releases
                                  Make published releases immutable

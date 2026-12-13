@@ -58,14 +58,17 @@ To set up signing:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Create the `release` environment, and let only version tags deploy to it:
+4. Create the `release` environment, and let only version tags deploy to it. In the project's root directory, run the following command:
 
    ```bash
-   gh api -X PUT repos/yournamespace/yourproject/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-   gh api -X POST repos/yournamespace/yourproject/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
    ```
 
-   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset that `./install.sh github` applies lets only the Maintain and Admin roles create, move or delete tags.
+   The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags.
+
+   Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store the secrets. An environment with deployment rules from before keeps them, so check under **Settings > Environments > release** that 1 of its rules matches your version tags, such as `*.*.*`.
+
+   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key.
 
 5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
 

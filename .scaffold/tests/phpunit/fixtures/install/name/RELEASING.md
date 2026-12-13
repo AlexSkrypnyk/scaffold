@@ -16,18 +16,7 @@
     ```
  
  2. Upload the public key to keys.openpgp.org:
-@@ -58,8 +58,8 @@
- 4. Create the `release` environment, and let only version tags deploy to it:
- 
-    ```bash
--   gh api -X PUT repos/yodashut/force-crystal/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
--   gh api -X POST repos/yodashut/force-crystal/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
-+   gh api -X PUT repos/jeditemple/star-forge/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-+   gh api -X POST repos/jeditemple/star-forge/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
-    ```
- 
-    A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset that `./install.sh github` applies lets only the Maintain and Admin roles create, move or delete tags.
-@@ -67,9 +67,9 @@
+@@ -70,9 +70,9 @@
  5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
  
     ```bash
@@ -40,7 +29,7 @@
     ```
  
  6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
-@@ -82,11 +82,11 @@
+@@ -85,11 +85,11 @@
  
  ### PHP release asset
  

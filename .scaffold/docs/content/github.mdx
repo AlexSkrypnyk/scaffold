@@ -32,7 +32,7 @@ A fine-grained token needs these repository permissions:
 | Administration: write | General settings, security settings, immutable releases, the rulesets and creating the repository |
 | Issues: write | Labels |
 | Checks: read | Reading the checks of a CI run |
-| Actions: read | Waiting for CI and matching each check to its workflow file |
+| Actions: read | Waiting for CI, matching each check to its workflow file and reading the `release` environment |
 | Contents: read | Reading workflow triggers |
 | Contents: write and Workflows: write | Pushing a new repository |
 
@@ -184,10 +184,19 @@ Names match without regard to case, as they do on GitHub. `install.sh` deletes e
 | Private vulnerability reporting | The **Security** tab shows **Report a vulnerability**, the channel that `SECURITY.md` names. |
 | Workflow token | Workflows get a read-only `GITHUB_TOKEN` unless a workflow's `permissions` asks for more. |
 | `tags` ruleset | Only the maintain and admin repository roles can create, move or delete tags. |
+| `release` environment | Only tags that match `*.*.*` can deploy to the environment that holds the signing secrets. |
 
 A 403 skips only its setting. On a private repository, `install.sh` skips secret scanning and private vulnerability reporting. GitHub offers private vulnerability reporting only on public repositories, and secret scanning on a private repository needs GitHub Secret Protection.
 
 A tag push starts the release workflows, so the `tags` ruleset matches every tag. `install.sh` manages it like the default branch ruleset: it finds the ruleset by name and keeps the rules and bypass actors it doesn't manage.
+
+The release workflows read the signing key from the secrets of the `release` environment. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the key in a branch workflow. What `install.sh` changes depends on the environment's **Deployment branches and tags** setting:
+
+- A missing environment is created with **Selected branches and tags** and a `*.*.*` tag rule.
+- An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets the `*.*.*` tag rule when it has no rule.
+- An environment with **Selected branches and tags** keeps its rules. It gets the `*.*.*` tag rule when it has no rule.
+
+To store the signing secrets, follow `RELEASING.md` in your project.
 
 To skip the security settings, pass `--no-github-security`.
 

@@ -1,4 +1,4 @@
-@@ -80,10 +80,6 @@
+@@ -83,10 +83,6 @@
  
  To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
  
