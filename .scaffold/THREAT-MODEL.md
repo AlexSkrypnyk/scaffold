@@ -80,11 +80,19 @@ site run in this repository. Every file that ships is a default that many projec
 ### S2 Release workflows
 - paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`
 - reached by: P2, P7, P3
-- input: the tag, dispatch inputs, PR titles in release notes, the workflow file of the pushed ref
+- input: the tag, dispatch inputs, PR titles in release notes, the workflow file of the pushed ref, the assets and
+  body of draft releases (P2 can change both with write access)
 - invariants:
   - I5 The tag is a version on the default branch. Enforced: `Check release tag` step of each release workflow.
-  - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
-    the release`, `release-nodejs.yml` `Check release tag`, `scaffold-release-installer.yml` `Publish the release`.
+  - I6 Assets are attached and published only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml`
+    `Attach assets to the release`, `release-nodejs.yml` `Check release tag`, `scaffold-release-installer.yml`
+    `Attach assets to the release`, and the `Publish the release` step of each.
+  - I17 A release is published only when every draft asset was built for the tag, matches the built file byte for
+    byte and matches a checksum signed by the release key. Enforced: `Check release assets` step of `release-php.yml`,
+    `release-nodejs.yml` and `scaffold-release-installer.yml`, kept identical by `ReleaseWorkflowTest.php`.
+  - I18 Only a draft that `github-actions[bot]` created, whose tag does not exist, is moved to the pushed tag. Any
+    workflow with a `contents: write` `GITHUB_TOKEN` can author such a draft, so I17 checks its assets. Enforced:
+    `Attach assets to the release` step of each release workflow.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
 - sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy
