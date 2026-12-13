@@ -129,14 +129,43 @@ jobs:
         with:
           name: release-nodejs
 
-      # Tags can move while the job waits for approval, and the assets must
-      # match the commit the tag points to.
+      # Waits for the other release runs before npm, so a failed run publishes
+      # nothing. Tags can move during the waits and the approval, and the assets
+      # must match the commit the tag points to.
       - name: Check release tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          #;< PHP_RELEASE
+          # The PHP release of the same tag attaches its assets to the draft
+          # first, and the release needs them.
+          php_run="$(gh run list --workflow release-php.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "${php_run}" ]; then
+            echo "::error::No 'Release PHP' run found for '${TAG}'."
+            exit 1
+          fi
+          if ! gh run watch "${php_run}" --exit-status > /dev/null; then
+            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
+            exit 1
+          fi
+
+          #;> PHP_RELEASE
+          #;< SHELL
+          # The Shell release of the same tag attaches its assets to the draft
+          # first, and the release needs them.
+          shell_run="$(gh run list --workflow release-shell.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "${shell_run}" ]; then
+            echo "::error::No 'Release Shell' run found for '${TAG}'."
+            exit 1
+          fi
+          if ! gh run watch "${shell_run}" --exit-status > /dev/null; then
+            echo "::error::The 'Release Shell' run for '${TAG}' failed, so the release is not published."
+            exit 1
+          fi
+
+          #;> SHELL
           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
@@ -252,34 +281,6 @@ jobs:
           for run in $(gh run list --workflow draft-release-notes.yml --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' 2>/dev/null || true); do
             gh run watch "${run}" > /dev/null || true
           done
-          #;< PHP_RELEASE
-
-          # The PHP release of the same tag attaches its assets to the draft
-          # first, and the release needs them.
-          php_run="$(gh run list --workflow release-php.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
-          if [ -z "${php_run}" ]; then
-            echo "::error::No 'Release PHP' run found for '${TAG}'."
-            exit 1
-          fi
-          if ! gh run watch "${php_run}" --exit-status > /dev/null; then
-            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
-            exit 1
-          fi
-          #;> PHP_RELEASE
-          #;< SHELL
-
-          # The Shell release of the same tag attaches its assets to the draft
-          # first, and the release needs them.
-          shell_run="$(gh run list --workflow release-shell.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
-          if [ -z "${shell_run}" ]; then
-            echo "::error::No 'Release Shell' run found for '${TAG}'."
-            exit 1
-          fi
-          if ! gh run watch "${shell_run}" --exit-status > /dev/null; then
-            echo "::error::The 'Release Shell' run for '${TAG}' failed, so the release is not published."
-            exit 1
-          fi
-          #;> SHELL
 
           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
 
@@ -334,5 +335,13 @@ jobs:
             notes="${notes//...${draft}/...${TAG}}"
           fi
           printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
+
+          # npm and Release Drafter run since the last check, and the tag can
+          # move meanwhile.
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+            exit 1
+          fi
 
           gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag

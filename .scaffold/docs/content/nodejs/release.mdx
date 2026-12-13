@@ -77,16 +77,15 @@ On a private repository, the job skips the attestation and the bundle, because G
 
 The `Publish Node.js release` job has write access to the repository contents and runs in the `release` environment. It runs these steps:
 
-1. Stops with an error when the tag no longer points to the commit the assets were built from.
-2. Signs `REPO-nodejs-TAG.sha256` as `REPO-nodejs-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
-3. Publishes the package to npm, with provenance on a public repository. It skips npm when the version is already there, so a rerun doesn't fail.
-4. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
-5. In a project that also has `Release PHP`, waits for the `Release PHP` run of the same tag, which attaches the PHP assets to the draft first. The job stops when that run fails, so the release never goes out without the PHP assets.
-6. In a project that also has `Release Shell`, waits for the `Release Shell` run of the same tag in the same way.
-7. Stops with an error when the release for the tag is already published.
-8. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
-9. Attaches `nodejs-script`, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
-10. Publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release.
+1. In a project that also has `Release PHP` or `Release Shell`, waits for those runs of the same tag, which attach their assets to the draft first. The job stops when 1 of them fails, so neither npm nor GitHub gets a release without those assets.
+2. Stops with an error when the tag no longer points to the commit the assets were built from.
+3. Signs `REPO-nodejs-TAG.sha256` as `REPO-nodejs-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
+4. Publishes the package to npm, with provenance on a public repository. It skips npm when the version is already there, so a rerun doesn't fail.
+5. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
+6. Stops with an error when the release for the tag is already published.
+7. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
+8. Attaches `nodejs-script`, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
+9. Checks the tag again, then publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release.
 
 Every asset is in place before the release is published, so the release works with [immutable releases](../github.mdx#immutable-releases).
 

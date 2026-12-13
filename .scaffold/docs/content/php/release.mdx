@@ -61,7 +61,7 @@ The `Publish PHP release` job has write access to the repository contents and ru
 3. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
 4. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
 5. Attaches the asset, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
-6. Publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release. In a project that also has Node.js or Shell, the job has no publish step. `Release Node.js` publishes the release when the project has Node.js, and `Release Shell` publishes it otherwise.
+6. Checks the tag again, then publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release. In a project that also has Node.js or Shell, the job has no publish step. `Release Node.js` publishes the release when the project has Node.js, and `Release Shell` publishes it otherwise.
 
 Every asset is in place before the release is published, so the release works with [immutable releases](../github.mdx#immutable-releases).
 
