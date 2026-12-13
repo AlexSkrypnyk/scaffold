@@ -26,16 +26,6 @@ The following table lists each release workflow, the event that starts it and th
 
 A PHP class library, a PHP command app built with `--no-phar` and a Shell script have no asset to attach, so they have no release workflow. A project with no `Release PHP` or `Release Node.js` workflow publishes its draft release on the **Releases** page.
 
-## Projects with several asset workflows
-
-An asset workflow attaches files to the GitHub release: `Release PHP` and `Release Node.js` are asset workflows. `Release Docker` pushes an image and leaves the GitHub release as it is. In a project with both asset workflows, they attach their assets to the same draft release, and only `Release Node.js` publishes it.
-
-To release a project that has both `Release PHP` and `Release Node.js`, follow [Node.js release](../nodejs/release.mdx#release-a-version). The tag that `npm version` pushes starts both workflows:
-
-1. `Release PHP` attaches the PHAR or the PHP script to the draft and leaves the release unpublished.
-2. `Release Node.js` waits for the `Release PHP` run of the same tag. It stops when that run fails, so the release never goes out without the PHP assets.
-3. `Release Node.js` attaches its own assets and publishes the release.
-
 ## Release checks
 
 A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or `1.4.0-rc.1`. Release PHP, Release Node.js and Release Docker start only on a version tag, and they check the tag before they build anything:

@@ -14,7 +14,9 @@ Set up [release signing](../ci/release.mdx#set-up-signing) before your first rel
 
 ## Release a version
 
-A release starts with a version tag you push. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft carries the version Release Drafter expects next, and the tag you push replaces it. In a project with another workflow that attaches assets to the release, start the release as [Projects with several asset workflows](../ci/release.mdx#projects-with-several-asset-workflows) describes.
+A release starts with a version tag you push. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft carries the version Release Drafter expects next, and the tag you push replaces it.
+
+In a project that also has Node.js, release with `npm version`, as [Node.js release](../nodejs/release.mdx#release-a-version) describes. The tag it pushes starts `Release PHP` too, which attaches the PHP assets to the draft. `Release Node.js` then publishes the release.
 
 Follow 2 rules for every release:
 
@@ -57,7 +59,7 @@ The `Publish PHP release` job has write access to the repository contents and ru
 3. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
 4. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
 5. Attaches the asset, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
-6. Publishes the release, when `Release PHP` is the project's only workflow that attaches assets. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release. In a project with another asset workflow, the job leaves the release to the workflow that [Projects with several asset workflows](../ci/release.mdx#projects-with-several-asset-workflows) names.
+6. Publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release. In a project that also has Node.js, the job has no publish step, and `Release Node.js` publishes the release.
 
 Every asset is in place before the release is published, so the release works with [immutable releases](../github.mdx#immutable-releases).
 
