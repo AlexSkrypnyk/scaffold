@@ -140,5 +140,6 @@ site run in this repository. Every file that ships is a default that many projec
 - input: new releases of dependencies
 - invariants:
   - I16 New releases wait 3 days. Enforced: `composer.json` `config.policy.cooldown`, `.npmrc` `min-release-age`,
-    `renovate.json` `minimumReleaseAge`.
+    `renovate.json` `minimumReleaseAge`. A Node.js library's `test-nodejs.yml` installs the npm at the `engines.npm`
+    floor first, so `.npmrc` applies on every leg; that npm's own wait rests on Renovate raising the floor.
 - sinks: lock files, the PHAR and the npm package
