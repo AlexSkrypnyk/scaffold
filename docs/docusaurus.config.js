@@ -75,6 +75,9 @@ const config = {
         removeDuplicateHeadings: true,
       },
     ],
+    // #;< META
+    '../.scaffold/docs/plugins/content-security-policy.js',
+    // #;> META
   ],
 
   themes: [
