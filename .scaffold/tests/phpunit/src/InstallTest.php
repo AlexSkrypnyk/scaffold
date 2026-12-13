@@ -973,8 +973,11 @@ final class InstallTest extends UnitTestCase {
     $workflow = self::$sut . DIRECTORY_SEPARATOR . '.github/workflows/test-nodejs.yml';
 
     if (file_exists($workflow)) {
+      $workflow_content = (string) file_get_contents($workflow);
       $install = $nodejs_library ? 'run: npm install --ignore-scripts' : 'run: npm ci --ignore-scripts';
-      $this->assertStringContainsString($install, (string) file_get_contents($workflow));
+      $this->assertStringContainsString($install, $workflow_content);
+      $this->assertSame($nodejs_library, str_contains($workflow_content, 'run: npm install --global --ignore-scripts "npm@$(node -p'));
+      $this->assertStringNotContainsString('NODEJS_LIBRARY', $workflow_content);
     }
 
     $composer = [];
