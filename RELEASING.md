@@ -80,11 +80,14 @@ To publish the key and store its secrets in the `release` environment:
    ```
 
 2. Open the link that the upload prints, and request verification of `alex+scaffold@drevops.com`. Confirm the address from the email that keys.openpgp.org sends.
-3. Create the `release` environment:
+3. Create the `release` environment, and let only version tags deploy to it:
 
    ```bash
-   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release
+   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
    ```
+
+   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset lets only the Maintain and Admin roles create, move or delete tags.
 
 4. Store the private key as `GPG_PRIVATE_KEY`:
 

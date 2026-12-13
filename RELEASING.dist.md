@@ -58,11 +58,14 @@ To set up signing:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Create the `release` environment:
+4. Create the `release` environment, and let only version tags deploy to it:
 
    ```bash
-   gh api -X PUT repos/yournamespace/yourproject/environments/release
+   gh api -X PUT repos/yournamespace/yourproject/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/yournamespace/yourproject/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
    ```
+
+   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset that `./install.sh github` applies lets only the Maintain and Admin roles create, move or delete tags.
 
 5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
 
@@ -78,7 +81,7 @@ Replace `SIGNING_ADDRESS` with the project's signing address and `KEY_FINGERPRIN
 
 The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
 
-To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**. If you limit the environment's deployment branches, allow the version tags.
+To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
 
 [//]: # (#;> RELEASE_SIGNING)
 [//]: # (#;< PHP_RELEASE)

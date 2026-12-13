@@ -91,7 +91,7 @@ To create the key and store it:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Under **Settings > Environments**, create a `release` environment and store these secrets in it:
+4. Under **Settings > Environments**, create a `release` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Tag** ref type and the `*.*.*` name pattern. A job then reads the environment's secrets only when it runs from a version tag. Store these secrets in it:
 
    | Secret | Value |
    |---|---|
