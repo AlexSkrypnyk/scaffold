@@ -139,7 +139,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     foreach (self::steps($workflow) as $step) {
       $run = is_string($step['run'] ?? NULL) ? $step['run'] : '';
 
-      foreach (explode("\n", $run) as $line) {
+      foreach (preg_split('/\R/', $run) ?: [] as $line) {
         if (str_contains($line, 'gh attestation verify') && (!str_contains($line, $signer) || !str_contains($line, '--source-ref "${GITHUB_REF}"'))) {
           $violations[] = sprintf('%s runs "gh attestation verify" without pinning its own workflow and "${GITHUB_REF}".', $name);
         }

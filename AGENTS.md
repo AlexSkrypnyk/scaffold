@@ -341,7 +341,7 @@ docker run --rm yournamespace/yourdockerimage
 
 ```bash
 # Lint Dockerfile with hadolint
-docker run --rm -i hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d < Dockerfile
+docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d < Dockerfile
 ```
 
 ### CI/CD
