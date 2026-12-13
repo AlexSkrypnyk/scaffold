@@ -1,7 +1,7 @@
-@@ -249,30 +249,6 @@
-             gh run watch "${run}" > /dev/null || true
-           done
- 
+@@ -134,30 +134,6 @@
+           GH_REPO: ${{ github.repository }}
+           TAG: ${{ github.ref_name }}
+         run: |
 -          # The PHP release of the same tag attaches its assets to the draft
 -          # first, and the release needs them.
 -          php_run="$(gh run list --workflow release-php.yml --branch "${TAG}" --commit "${GITHUB_SHA}" --event push --json databaseId --jq '.[0].databaseId // empty')"
@@ -26,6 +26,6 @@
 -            exit 1
 -          fi
 -
-           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
- 
-           if [ "${state}" = 'published' ]; then
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
