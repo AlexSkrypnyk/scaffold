@@ -6,22 +6,26 @@ cspell: ignore intoto openpgp gpgv
 
 # Release
 
-The `Release PHP` workflow attaches your PHP command app's PHAR, or your single-file script, to each GitHub release. This page is for maintainers of a PHP project created from Scaffold. It covers publishing a release, what the workflow attaches and how anyone can verify a downloaded asset. A PHP class library and a command app built with `--no-phar` have no asset, so they have no release workflow. Without Node.js, publish their draft release on the **Releases** page.
+The `Release PHP` workflow attaches your PHP command app's PHAR, or your single-file script, to each GitHub release. This page is for maintainers of a PHP project created from Scaffold. It covers the one-time setup, releasing a version, what the workflow does and how anyone can verify a downloaded asset. A PHP class library and a command app built with `--no-phar` have no asset, so they have no release workflow. [Release workflows](../ci/release.mdx#release-workflows) covers releasing them.
 
-## Publish a release
+## Before you begin
 
-On a project that also has Node.js, release with `npm version`, as [Node.js release](../nodejs/release.mdx) describes. `Release PHP` attaches the PHP assets to the draft, and `Release Node.js` publishes the release.
+Set up [release signing](../ci/release.mdx#set-up-signing) before your first release, because the workflow stops without it.
 
-Without Node.js, a release starts with a version tag you push. `Release PHP` attaches the assets to the draft release and then publishes it. Every asset is in place before the release is published, so the release works with [immutable releases](../github.mdx#immutable-releases). With [Release Drafter](../ci/release-drafter.mdx), the draft already holds the notes for every pull request merged into `main`. Without a draft, the workflow creates a release with generated notes.
+## Release a version
+
+A release starts with a version tag you push. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft carries the version Release Drafter expects next, and the tag you push replaces it.
+
+In a project that also has Node.js, release with `npm version`, as [Node.js release](../nodejs/release.mdx#release-a-version) describes. The tag it pushes starts `Release PHP` too, which attaches the PHP assets to the draft. `Release Node.js` then publishes the release.
 
 Follow 2 rules for every release:
 
 - Release only by pushing the tag. `Release PHP` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
-- Push 1 version tag at a time. `Release PHP` publishes 1 tag at a time, and each newly waiting run cancels the run that waited before it.
+- Push 1 version tag at a time. GitHub starts no workflow for a single push of more than 3 tags. Release runs for different tags publish 1 at a time. While 1 run publishes, GitHub keeps only the newest waiting run and cancels the older ones. Re-run each canceled release from the **Actions** tab.
 
-Before the first release, set up [release signing](../ci/release.mdx#set-up-signing). `Release PHP` stops until signing is set up. To publish a release:
+To release a version:
 
-1. Optional: On your repository's **Releases** page, open the draft release and edit its notes.
+1. Optional: Open the draft release on your repository's **Releases** page. Edit its notes if they need it.
 2. On an up-to-date `main`, tag the commit with a new version and push the tag:
 
    ```bash
@@ -30,7 +34,7 @@ Before the first release, set up [release signing](../ci/release.mdx#set-up-sign
    ```
 
 3. On the **Actions** tab, open the `Release PHP` run for the tag. Confirm that it passes.
-4. Open the release. Confirm that it's published and lists the PHAR or the script, `REPO-php-TAG.sha256` and `REPO-php-TAG.sha256.asc`. On a public repository, confirm that it also lists `REPO-php-TAG.intoto.jsonl`.
+4. Confirm that the release is published with the PHAR or the script, `REPO-php-TAG.sha256` and `REPO-php-TAG.sha256.asc`, where `REPO` is the repository name and `TAG` is the tag name. On a public repository, confirm that it also lists `REPO-php-TAG.intoto.jsonl`.
 
 A version with a suffix, such as `1.4.0-rc.1`, becomes a GitHub pre-release.
 
@@ -42,7 +46,7 @@ The `Build PHP release` job has read-only access to the repository contents. It 
 
 1. On a command app, writes the tag name into `box.json` as the version, builds the PHAR with [Box](https://github.com/box-project/box) and runs the PHAR to check that it starts. See [PHP packaging](../ci/php-packaging.mdx).
 2. Collects the release asset: the PHAR on a command app, or the script file on a single-file script.
-3. Writes the asset's SHA-256 checksum to `REPO-php-TAG.sha256`, where `REPO` is the repository name and `TAG` is the tag name.
+3. Writes the asset's SHA-256 checksum to `REPO-php-TAG.sha256`.
 4. Signs a build provenance attestation for the asset and the checksum file, and saves the attestation bundle as `REPO-php-TAG.intoto.jsonl`.
 5. Checks the checksum and the attestation.
 
@@ -52,9 +56,12 @@ The `Publish PHP release` job has write access to the repository contents and ru
 
 1. Signs `REPO-php-TAG.sha256` as `REPO-php-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
 2. Stops with an error when the tag no longer points to the commit the assets were built from, or when the release for the tag is already published.
-3. Waits for any running `Draft release notes` run, then moves Release Drafter's draft to the tag. Without a draft, it creates a draft release with generated notes.
-4. Attaches the asset, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
-5. On a project without Node.js, publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release.
+3. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
+4. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
+5. Attaches the asset, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
+6. Publishes the release. A tag with a suffix becomes a pre-release, and only the highest version becomes the latest release. In a project that also has Node.js, the job has no publish step, and `Release Node.js` publishes the release.
+
+Every asset is in place before the release is published, so the release works with [immutable releases](../github.mdx#immutable-releases).
 
 ## Verify a release
 
