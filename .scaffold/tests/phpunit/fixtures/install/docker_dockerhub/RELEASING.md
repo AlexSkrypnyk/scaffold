@@ -1,4 +1,4 @@
-@@ -12,96 +12,33 @@
+@@ -12,97 +12,33 @@
  
  In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
  
@@ -54,21 +54,22 @@
 +2. Store your Docker Hub username and a Docker Hub access token. Each command prompts for its value:
  
 -3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
--4. Create the `release` environment, and let only version tags deploy to it:
+-4. Create the `release` environment, and let only version tags deploy to it. In the project's root directory, run the following command:
 -
     ```bash
--   gh api -X PUT repos/yodashut/force-crystal/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
--   gh api -X POST repos/yodashut/force-crystal/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
+-   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
 +   gh secret set DOCKER_USER --env docker --repo yodashut/force-crystal
 +   gh secret set DOCKER_PASS --env docker --repo yodashut/force-crystal
     ```
  
--   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset that `./install.sh github` applies lets only the Maintain and Admin roles create, move or delete tags.
+-   The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags.
 +3. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
  
--5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
+-   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key.
 +To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
  
+-5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
+-
 -   ```bash
 -   gpg --armor --export-secret-keys KEY_FINGERPRINT | gh secret set GPG_PRIVATE_KEY --env release --repo yodashut/force-crystal
 -   gh secret set RELEASE_GPG_KEY_EMAIL --env release --repo yodashut/force-crystal
@@ -108,7 +109,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -113,31 +50,15 @@
+@@ -114,31 +50,15 @@
  
  ## Release a version
  
