@@ -46,11 +46,11 @@ The following table describes each setting:
 | `name-template` | Sets the release name. | A next version of `2.5.0` names the draft `2.5.0`. |
 | `tag-template` | Sets the Git tag that publishing the release creates. | A next version of `2.5.0` creates the tag `2.5.0`. |
 | `change-template` | Formats each merged pull request from its title (`$TITLE`), its author's username (`$AUTHOR`) and its number (`$NUMBER`). | Pull request 42, titled `Fix bug` and opened by `Alice`, appears as `- Fix bug @Alice (#42)`. |
-| `change-title-escapes` | Escapes `\`, `<`, `*`, `_` and `&` in `$TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
+| `change-title-escapes` | Escapes `\`, `<`, `*`, `_`, `&`, `[`, `@` and the backtick in `$TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
 | `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
-To stop titles from creating mentions, add `@` to the `change-title-escapes` string. Add `#` to stop issue links, and a backtick to stop code formatting. The author mention comes from `@$AUTHOR` in `change-template`, so it stays.
+A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter skips text between backticks, so the backtick is escaped too: otherwise a code span could carry an unescaped `[`. A code span in a title renders as plain text. The author mention comes from `@$AUTHOR` in `change-template`, so it stays. Add `#` to the string to stop issue links.
 
 The following table lists the lines of `template`:
 
