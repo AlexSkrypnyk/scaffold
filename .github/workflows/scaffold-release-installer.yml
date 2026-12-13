@@ -180,8 +180,9 @@ jobs:
           RELEASE_VERSION: ${{ github.ref_name }}
         run: |
           .scaffold/installer/verify-release.sh .release
+          bundle=".release/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl"
           for asset in install.sh SHA256SUMS; do
-            gh attestation verify ".release/${asset}" --bundle ".release/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/scaffold-release-installer.yml" --source-ref "${GITHUB_REF}"
+            gh attestation verify ".release/${asset}" --bundle "${bundle}" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/scaffold-release-installer.yml" --source-ref "${GITHUB_REF}"
           done
 
       # An immutable release takes no assets once published, so on the tag-push
@@ -325,8 +326,9 @@ jobs:
           mkdir -p .uploaded
           gh release download "${RELEASE_VERSION}" --dir .uploaded --pattern install.sh --pattern SHA256SUMS --pattern SHA256SUMS.asc --pattern "scaffold-installer-${RELEASE_VERSION}.intoto.jsonl"
           .scaffold/installer/verify-release.sh .uploaded
+          bundle=".uploaded/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl"
           for asset in install.sh SHA256SUMS; do
-            gh attestation verify ".uploaded/${asset}" --bundle ".uploaded/scaffold-installer-${RELEASE_VERSION}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/scaffold-release-installer.yml" --source-ref "${GITHUB_REF}"
+            gh attestation verify ".uploaded/${asset}" --bundle "${bundle}" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/scaffold-release-installer.yml" --source-ref "${GITHUB_REF}"
           done
 
       # Each URL must serve the uploaded installer byte for byte.
