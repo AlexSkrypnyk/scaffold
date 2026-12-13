@@ -78,16 +78,16 @@ const applyPolicy = (outDir) => {
     .filter((file) => file.endsWith('.html'))
     .map((file) => path.join(outDir, file));
 
-  const pages = new Map(files.map((file) => [file, fs.readFileSync(file, 'utf8')]));
+  const pages = files.map((file) => ({ file, html: fs.readFileSync(file, 'utf8') }));
 
-  const hashes = [...new Set([...pages.values()].flatMap(inlineScripts).map(hashSource))].sort();
+  const hashes = Array.from(new Set(pages.flatMap(({ html }) => inlineScripts(html)).map(hashSource))).sort();
   const policy = buildPolicy(hashes);
 
-  for (const [file, html] of pages) {
+  for (const { file, html } of pages) {
     fs.writeFileSync(file, addPolicy(html, policy));
   }
 
-  return { pages: pages.size, hashes, policy };
+  return { pages: pages.length, hashes, policy };
 };
 
 const contentSecurityPolicyPlugin = () => ({
