@@ -38,10 +38,11 @@ A tag that fails either check stops the workflow, so nothing gets published from
 The workflow that publishes the release, Release PHP or Release Node.js, checks every asset on the draft release first. It stops and names the asset when any of these checks fails:
 
 - The draft holds every asset the tag's release workflows built, and no other asset.
+- Each asset the workflows built matches the built file byte for byte.
 - Each `.sha256.asc` signature verifies against the signing key.
 - Each asset matches its checksum in a signed `.sha256` file. Every asset except a checksum file, a signature or an attestation bundle is listed in one.
 
-The workflows use only the draft that Release Drafter keeps, which `github-actions[bot]` creates. They skip a draft that a person created.
+When no release has the pushed tag yet, the workflows move Release Drafter's draft to the tag. They accept only a draft that `github-actions[bot]` created, so they skip a draft that a person created.
 
 ## Release signing
 

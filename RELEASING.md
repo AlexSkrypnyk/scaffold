@@ -61,7 +61,7 @@ Pushing the tag starts 4 workflows:
 5. Checks the signature against the pinned fingerprint with `.scaffold/installer/verify-release.sh`, which fetches the key from keys.openpgp.org by that fingerprint.
 6. Attests `install.sh` and `SHA256SUMS`, and saves the attestation bundle as `scaffold-installer-TAG.intoto.jsonl`.
 7. Waits for the tag's `Release PHP` run, then checks that the tag still points to the commit the assets were built from. It uploads the 4 installer files to Release Drafter's draft, which `github-actions[bot]` creates.
-8. Checks every asset on the draft and stops, naming the asset, when the draft holds an asset that neither workflow built or lacks one they built. It also stops when a `.asc` signature doesn't verify against the pinned key, or when an asset doesn't match its line in a signed checksum file.
+8. Checks every asset on the draft and stops, naming the asset, when the draft holds an asset that neither workflow built or lacks one they built. It also stops when a built asset differs from the built file or a `.asc` signature doesn't verify against the pinned key. An asset that doesn't match its line in a signed checksum file stops it too.
 9. Publishes the release and verifies the uploaded copies.
 10. For the latest release, checks that `releases/latest/download/install.sh` and getscaffold.dev/install.sh both serve the uploaded installer.
 
