@@ -74,6 +74,7 @@ const config = {
         removeDuplicateHeadings: true,
       },
     ],
+    './plugins/content-security-policy.js',
   ],
 
   themes: [

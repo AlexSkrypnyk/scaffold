@@ -105,6 +105,7 @@ site run in this repository. Every file that ships is a default that many projec
 - invariants:
   - I10 CDN assets carry an SRI hash. Enforced: `AsciinemaPlayer.js` `PLAYER_JS_INTEGRITY`, `PLAYER_CSS_INTEGRITY`.
   - I11 A release build holds no `install.sh`. Enforced: `.scaffold/docs/scripts/copy-installer.js`.
+  - I17 Every page of a getscaffold.dev release build carries a Content Security Policy meta tag. It allows scripts from the site, `www.googletagmanager.com`, the pinned `asciinema-player` jsDelivr path and the hashes of the build's inline scripts. The hashes come from the built HTML, so an inline script in MDX content is allowed too. Enforced: `.scaffold/docs/plugins/content-security-policy.js`.
 - sinks: the footer HTML in `docusaurus.config.js`, the Pages deploy
 
 ### S5 Release and security docs
