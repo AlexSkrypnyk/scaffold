@@ -96,11 +96,12 @@ The following criteria depend on the project's own code, history or people:
 
 Scorecard's Signed-Releases check looks for a build provenance file in the assets of the project's recent releases. A provenance file records the workflow run that built each asset. The check scores 10 when each of those releases has an `.intoto.jsonl` file.
 
-The `Release PHP` and `Release Node.js` workflows attach `REPO-STACK-TAG.intoto.jsonl` to each release. `REPO` is the repository name, `STACK` is `php` or `nodejs` and `TAG` is the release's tag. To give the check a release to score, publish a release:
+The `Release PHP`, `Release Node.js` and `Release Shell` workflows attach `REPO-STACK-TAG.intoto.jsonl` to each release. `REPO` is the repository name, `STACK` is `php`, `nodejs` or `shell` and `TAG` is the release's tag. To give the check a release to score, publish a release:
 
 - For a PHP command app with a PHAR, or a single-file PHP script, follow [PHP release](php/release.mdx).
 - For a Node.js project, follow [Node.js release](nodejs/release.mdx).
+- For a Shell script, follow [Shell release](shell/release.mdx).
 
-A PHP class library, a PHP command app without a PHAR and a Shell script have no release workflow. `Release Docker` publishes an image and attaches nothing to the release. On those projects, Signed-Releases has nothing to score.
+A PHP class library and a PHP command app without a PHAR have no release workflow. `Release Docker` publishes an image and attaches nothing to the release. On those projects, Signed-Releases has nothing to score.
 
 The next `Audit` run scores the new release. That run starts on the next push to `main`, or on Monday's scheduled run.

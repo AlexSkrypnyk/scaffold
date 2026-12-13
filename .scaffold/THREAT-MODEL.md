@@ -28,7 +28,7 @@ site run in this repository. Every file that ships is a default that many projec
 
 ## Assets
 - A1 Release signing secrets of the `release` environment: `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`.
-- A2 Release integrity: `install.sh`, PHAR, npm package, Docker image, checksums, signatures and attestations.
+- A2 Release integrity: `install.sh`, PHAR, PHP and Shell scripts, npm package, Docker image, checksums, signatures and attestations.
 - A3 Published sites: getscaffold.dev and each generated project's GitHub Pages site.
 - A4 Workflow tokens and secrets: `GITHUB_TOKEN` write scopes, `CODECOV_TOKEN`, registry credentials.
 - A5 The operator's machine, `SCAFFOLD_GITHUB_TOKEN` and the generated project's defaults.
@@ -84,7 +84,8 @@ site run in this repository. Every file that ships is a default that many projec
 - invariants:
   - I5 The tag is a version on the default branch. Enforced: `Check release tag` step of each release workflow.
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
-    the release`, `release-nodejs.yml` `Check release tag`, `scaffold-release-installer.yml` `Publish the release`.
+    the release`, `release-nodejs.yml` `Check release tag`, `release-shell.yml` `Attach assets to the release`,
+    `scaffold-release-installer.yml` `Publish the release`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
 - sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy

@@ -101,10 +101,22 @@ To have a reviewer approve each release before a workflow reads the key, add **R
 [//]: # (#;> PHP_SCRIPT)
 [//]: # (#;< PHP_RELEASE)
 [//]: # (#;< !NODEJS)
+[//]: # (#;< !SHELL)
+Then the workflow publishes the release.
+
+[//]: # (#;> !SHELL)
+[//]: # (#;> !NODEJS)
+[//]: # (#;> PHP_RELEASE)
+[//]: # (#;< SHELL)
+### Shell release asset
+
+`Release Shell` attaches `shell-command.sh` to the release. Its checksum and attestation go in `yourproject-shell-TAG.sha256` and `yourproject-shell-TAG.intoto.jsonl`.
+
+[//]: # (#;< !NODEJS)
 Then the workflow publishes the release.
 
 [//]: # (#;> !NODEJS)
-[//]: # (#;> PHP_RELEASE)
+[//]: # (#;> SHELL)
 [//]: # (#;< NODEJS)
 ### npm package
 
@@ -207,11 +219,11 @@ To release a pre-release, set a version with a suffix, such as `npm version 1.2.
 
 [//]: # (#;> NODEJS)
 [//]: # (#;< !NODEJS)
-[//]: # (#;< PHP_RELEASE)
+[//]: # (#;< RELEASE_SIGNING)
 A release of this project starts on your machine, with a version tag. Follow 2 rules for every release:
 
-- Release only by pushing the tag. `Release PHP` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
-- Push 1 version tag at a time. `Release PHP` publishes 1 tag at a time, and each newly waiting run cancels the run that waited before it.
+- Release only by pushing the tag. The release workflows stop on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
+- Push 1 version tag at a time. Each release workflow handles 1 tag at a time, and each newly waiting run cancels the run that waited before it.
 
 Before the first release, set up [release signing](#release-signing). To release a version:
 
@@ -225,10 +237,10 @@ Before the first release, set up [release signing](#release-signing). To release
 
 3. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the same tab.
 
-To release a pre-release, tag a version with a suffix, such as `1.2.3-rc.1`. `Release PHP` marks its GitHub release as a pre-release.
+To release a pre-release, tag a version with a suffix, such as `1.2.3-rc.1`. Its GitHub release becomes a pre-release.
 
-[//]: # (#;> PHP_RELEASE)
-[//]: # (#;< !PHP_RELEASE)
+[//]: # (#;> RELEASE_SIGNING)
+[//]: # (#;< !RELEASE_SIGNING)
 A release of this project starts on the repository's **Releases** page. Publishing a release creates its tag, and the tag starts the release workflows.
 
 To release a version:
@@ -239,7 +251,7 @@ To release a version:
 4. Click **Publish release**. GitHub creates the tag.
 5. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published.
 
-[//]: # (#;> !PHP_RELEASE)
+[//]: # (#;> !RELEASE_SIGNING)
 [//]: # (#;> !NODEJS)
 ## Change the release process
 

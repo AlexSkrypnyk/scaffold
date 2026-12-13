@@ -12,7 +12,7 @@ Shell support is on by default. To leave it out, run `install.sh` with `--no-she
 
 ## 1 way to use Shell
 
-Shell support sets up 1 form: a single Bash script that runs from your repository, with BATS tests and ShellCheck linting. `install.sh` renames `shell-command.sh` to your project name with a `.sh` extension. To pick another name, pass it without the extension, such as `--shell-command-name=deploy` for `deploy.sh`, or answer the **Shell command name** prompt. Scaffold ships no release workflow for the script.
+Shell support sets up 1 form: a single Bash script that runs from your repository, with BATS tests and ShellCheck linting. `install.sh` renames `shell-command.sh` to your project name with a `.sh` extension. To pick another name, pass it without the extension, such as `--shell-command-name=deploy` for `deploy.sh`, or answer the **Shell command name** prompt. The release workflow attaches the script to each GitHub release.
 
 ## Pages in this section
 
@@ -21,3 +21,4 @@ Pick the page for your task:
 - [Shell CLI command](./shell-command.mdx): rename and adapt the script
 - [Linting](./linting.mdx): check the script and its tests with ShellCheck and format them with shfmt
 - [Testing](./testing.mdx): run and write tests with BATS, and find the coverage reports
+- [Release](./release.mdx): attach the script to each GitHub release

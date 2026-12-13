@@ -36,7 +36,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
 
 - **Shell**
   - [Single-file script](shell-command.sh) with [BATS tests](tests/bats) and coverage
-  - CI workflow to [lint and test](.github/workflows/test-shell.yml) with coverage
+  - CI workflows to [lint and test](.github/workflows/test-shell.yml) with coverage and to [publish](.github/workflows/release-shell.yml) a release
 - **PHP**
   - [`composer.json`](composer.json)
   - [Symfony Console command app](bin/php-command) with [functional tests](tests/phpunit/Functional) and coverage
@@ -54,7 +54,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - CI workflow to [publish](.github/workflows/release-docker.yml) multi-arch images (`linux/amd64`, `linux/arm64`) to GitHub Container Registry (the default) or Docker Hub
 - **CI**
   - [Release drafter](.github/workflows/draft-release-notes.yml)
-  - Release workflows that attach the [PHAR or PHP script](.github/workflows/release-php.yml) and the [Node.js script](.github/workflows/release-nodejs.yml) to each GitHub release
+  - Release workflows that attach the [Shell script](.github/workflows/release-shell.yml), the [PHAR or PHP script](.github/workflows/release-php.yml) and the [Node.js script](.github/workflows/release-nodejs.yml) to each GitHub release
   - [PR auto-assign](.github/workflows/assign-author.yml)
   - [On-demand Renovate run](.github/workflows/update-dependencies.yml) that you start from the **Actions** tab
   - [GitHub Actions linting](.github/workflows/test-actions.yml) with yamllint, actionlint and zizmor, off by default

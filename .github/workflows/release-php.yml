@@ -237,6 +237,7 @@ jobs:
 
           gh release upload "${TAG}" .release/* --clobber
       # yamllint disable-line #;< !NODEJS
+      # yamllint disable-line #;< !SHELL
 
       - name: Publish the release
         #;< META
@@ -269,4 +270,5 @@ jobs:
           fi
 
           gh release edit "${TAG}" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag
+      # yamllint disable-line #;> !SHELL
       # yamllint disable-line #;> !NODEJS

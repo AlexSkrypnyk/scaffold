@@ -992,6 +992,21 @@ gh api --method PUT repos/acme/app/immutable-releases --silent"
   assert_output "  Immutable releases: enabled"
 }
 
+@test "github_apply_immutable_releases enables releases when the Shell release workflow publishes them" {
+  github_setup
+  GH_IMMUTABLE="false false"
+  local project="${BATS_TEST_TMPDIR}/php-shell-release-project"
+  mkdir -p "${project}/.github/workflows"
+  echo 'gh release upload TAG .release/* --clobber' >"${project}/.github/workflows/release-php.yml"
+  touch "${project}/.github/workflows/release-shell.yml"
+
+  pushd "${project}" >/dev/null || return 1
+  run github_apply_immutable_releases
+  popd >/dev/null || return 1
+  assert_success
+  assert_output "  Immutable releases: enabled"
+}
+
 #-------------------------------------------------------------------------------
 # Security settings
 #-------------------------------------------------------------------------------

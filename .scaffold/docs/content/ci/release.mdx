@@ -21,14 +21,15 @@ The following table lists each release workflow, the event that starts it and th
 | Draft release notes | `draft-release-notes.yml` | A push to `main` or a tag | Release Drafter is selected (on by default) | [Release Drafter](release-drafter.mdx) |
 | Release PHP | `release-php.yml` | A version tag | The project is a PHP command app with a PHAR, or a single-file PHP script | [PHP release](../php/release.mdx) |
 | Release Node.js | `release-nodejs.yml` | A version tag | Node.js is selected | [Node.js release](../nodejs/release.mdx) |
+| Release Shell | `release-shell.yml` | A version tag | Shell is selected | [Shell release](../shell/release.mdx) |
 | Release Docker | `release-docker.yml` | A version tag | Docker is selected (off by default) | [Publishing](../docker/publishing.mdx) |
 | Release docs | `release-docs.yml` | A tag or a manual run | The documentation site is selected | [Documentation](../documentation.mdx) |
 
-A PHP class library, a PHP command app built with `--no-phar` and a Shell script have no asset to attach, so they have no release workflow. A project with no `Release PHP` or `Release Node.js` workflow publishes its draft release on the **Releases** page.
+A PHP class library and a PHP command app built with `--no-phar` have no asset to attach, so they have no release workflow. A project with no `Release PHP`, `Release Node.js` or `Release Shell` workflow publishes its draft release on the **Releases** page.
 
 ## Release checks
 
-A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or `1.4.0-rc.1`. Release PHP, Release Node.js and Release Docker start only on a version tag, and they check the tag before they build anything:
+A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or `1.4.0-rc.1`. Release PHP, Release Node.js, Release Shell and Release Docker start only on a version tag, and they check the tag before they build anything:
 
 - The tag name is a version.
 - The tagged commit is on the default branch.
@@ -37,7 +38,7 @@ A tag that fails either check stops the workflow, so nothing gets published from
 
 ## Release signing
 
-Release PHP and Release Node.js sign every asset they attach. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file and signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
+Release PHP, Release Node.js and Release Shell sign every asset they attach. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file and signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
 
 ```mermaid
 sequenceDiagram

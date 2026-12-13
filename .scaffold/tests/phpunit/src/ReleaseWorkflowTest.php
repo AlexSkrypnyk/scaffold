@@ -56,8 +56,64 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   }
 
   public static function dataProviderReleaseWorkflows(): \Iterator {
-    yield 'template' => [NULL, ['release-nodejs.yml', 'release-php.yml', 'scaffold-release-installer.yml']];
-    yield 'generated project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'], ['release-nodejs.yml', 'release-php.yml']];
+    yield 'template' => [NULL, ['release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-installer.yml']];
+    yield 'generated project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'], ['release-nodejs.yml', 'release-php.yml', 'release-shell.yml']];
+    yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-nodejs'], ['release-shell.yml']];
+  }
+
+  /**
+   * @param list<string> $arguments
+   *   Arguments for install.sh.
+   * @param string $expected
+   *   File name of the only workflow expected to publish the release.
+   */
+  #[DataProvider('dataProviderReleasePublisher')]
+  public function testReleasePublisher(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', ...$arguments]);
+    $this->assertProcessSuccessful();
+
+    $finder = (new Finder())->files()->in(self::$sut . '/.github/workflows')->name(['*.yml', '*.yaml'])->sortByName();
+
+    $uploading = [];
+    $publishing = [];
+    $scripts = [];
+
+    foreach ($finder as $file) {
+      $workflow = Yaml::parseFile($file->getPathname());
+      $this->assertIsArray($workflow, $file->getFilename() . ' is not a YAML map.');
+
+      if (!self::uploadsReleaseAssets($workflow)) {
+        continue;
+      }
+
+      $script = implode("\n", array_filter(array_map(static fn(array $step): string => is_string($step['run'] ?? NULL) ? $step['run'] : '', self::steps($workflow))));
+
+      $uploading[] = $file->getFilename();
+      $scripts[$file->getFilename()] = $script;
+
+      if (str_contains($script, '--draft=false')) {
+        $publishing[] = $file->getFilename();
+      }
+    }
+
+    $this->assertSame([$expected], $publishing);
+
+    // The publisher waits for every other asset workflow of the tag, so the
+    // release never goes out before their assets are attached.
+    foreach (array_diff($uploading, [$expected]) as $other) {
+      $this->assertStringContainsString('gh run list --workflow ' . $other, $scripts[$expected], sprintf('%s publishes without waiting for %s.', $expected, $other));
+    }
+  }
+
+  public static function dataProviderReleasePublisher(): \Iterator {
+    yield 'PHP, Node.js and Shell' => [[], 'release-nodejs.yml'];
+    yield 'PHP and Node.js' => [['--no-shell'], 'release-nodejs.yml'];
+    yield 'Node.js and Shell' => [['--no-php'], 'release-nodejs.yml'];
+    yield 'PHP and Shell' => [['--no-nodejs'], 'release-shell.yml'];
+    yield 'PHP' => [['--no-nodejs', '--no-shell'], 'release-php.yml'];
+    yield 'Shell' => [['--no-php', '--no-nodejs'], 'release-shell.yml'];
   }
 
   /**
