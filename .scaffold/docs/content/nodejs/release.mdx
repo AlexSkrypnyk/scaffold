@@ -79,7 +79,7 @@ The `Publish Node.js release` job has write access to the repository contents an
 2. Signs `REPO-nodejs-TAG.sha256` as `REPO-nodejs-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
 3. Publishes the package to npm, with provenance on a public repository. It skips npm when the version is already there, so a rerun doesn't fail.
 4. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.
-5. In a project with several release workflows, waits for the other workflow's run of the same tag and stops when that run fails. See [Projects with several release workflows](../ci/release.mdx#projects-with-several-release-workflows).
+5. In a project with another workflow that attaches assets to the release, waits for that workflow's run of the same tag and stops when that run fails. See [Projects with several asset workflows](../ci/release.mdx#projects-with-several-asset-workflows).
 6. Stops with an error when the release for the tag is already published.
 7. Renames the draft to the tag and fixes the version in its compare link. Without a draft, it creates a draft release with generated notes.
 8. Attaches `nodejs-script`, the checksum file, the signature and the attestation bundle to the draft, replacing any asset of the same name.
