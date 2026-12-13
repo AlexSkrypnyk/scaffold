@@ -2020,9 +2020,12 @@ github_apply_tag_ruleset() {
 # Limit the release environment to version tags, creating it when missing.
 #
 # Its secrets sign the release assets, so only a tag matching
-# GITHUB_RELEASE_TAG_POLICY can deploy to it. An environment that already
-# limits its refs keeps its policies. One limited to protected branches stays
-# as it is.
+# GITHUB_RELEASE_TAG_POLICY can deploy to it. An environment with custom
+# policies keeps them.
+#
+# Any other environment switches to custom policies. With no limit every ref
+# deploys, and with protected branches only every branch deploys when the
+# repository has no branch protection rules, while no tag ever does.
 #
 # The update request replaces the wait timer and the required reviewers, so the
 # existing ones are read and sent back.
@@ -2035,8 +2038,8 @@ github_apply_release_environment() {
   local state="missing"
   local output=""
 
-  # Prints "all" and the update body, "protected" or "custom".
-  local jq_state='if .deployment_branch_policy == null then "all", ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[]? | {type, id: .reviewer.id}]}] | add // {}) | tojson) elif .deployment_branch_policy.protected_branches then "protected" else "custom" end'
+  # Prints "custom", or "open" and the update body.
+  local jq_state='if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open", ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[]? | {type, id: .reviewer.id}]}] | add // {}) | tojson) end'
 
   # A dry run that would create the repository has no environment to read.
   if [ "${github_repo_exists}" != "n" ]; then
@@ -2047,11 +2050,6 @@ github_apply_release_environment() {
       github_section_error "${label}" "Actions: read" "${output}"
       return $?
     fi
-  fi
-
-  if [ "${state}" = "protected" ]; then
-    echo "  ${label}: unchanged (limited to protected branches)"
-    return 0
   fi
 
   if [ "${state}" != "custom" ]; then

@@ -193,9 +193,8 @@ A tag push starts the release workflows, so the `tags` ruleset matches every tag
 The release workflows read the signing key from the secrets of the `release` environment. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the key in a branch workflow. What `install.sh` changes depends on the environment's **Deployment branches and tags** setting:
 
 - A missing environment is created with **Selected branches and tags** and a `*.*.*` tag rule.
-- An environment with **No restriction** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets the `*.*.*` tag rule when it has no rule.
+- An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets the `*.*.*` tag rule when it has no rule.
 - An environment with **Selected branches and tags** keeps its rules. It gets the `*.*.*` tag rule when it has no rule.
-- An environment with **Protected branches only** stays as it is.
 
 To store the signing secrets, follow `RELEASING.md` in your project.
 

@@ -1260,7 +1260,7 @@ release_env_policy_post="gh api --method POST repos/acme/app/environments/releas
   assert_no_writes
 
   run cat "${GH_READS}"
-  assert_output_contains "gh api repos/acme/app/environments/release --jq if .deployment_branch_policy == null then"
+  assert_output_contains "gh api repos/acme/app/environments/release --jq if .deployment_branch_policy.custom_branch_policies == true then"
   assert_output_contains "gh api repos/acme/app/environments/release/deployment-branch-policies --paginate --jq .branch_policies[] | .name"
 }
 
@@ -1303,10 +1303,10 @@ ${release_env_policy_post}"
   assert_output "${release_env_policy_post}"
 }
 
-@test "github_apply_release_environment limits an environment open to every ref and keeps its protections" {
+@test "github_apply_release_environment limits an environment without custom policies and keeps its protections" {
   github_setup
   local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true,"reviewers":[{"type":"User","id":11}]}'
-  GH_RELEASE_ENV="all"$'\n'"${body}"
+  GH_RELEASE_ENV="open"$'\n'"${body}"
   GH_RELEASE_POLICIES=""
 
   run github_apply_release_environment
@@ -1319,9 +1319,9 @@ ${body}
 ${release_env_policy_post}"
 }
 
-@test "github_apply_release_environment does not add the tag policy to an opened environment that keeps policies" {
+@test "github_apply_release_environment does not add the tag policy to a switched environment that keeps policies" {
   github_setup
-  GH_RELEASE_ENV="all"$'\n'"${release_env_body}"
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
   GH_RELEASE_POLICIES="v*"
 
   run github_apply_release_environment
@@ -1333,17 +1333,31 @@ ${release_env_policy_post}"
 ${release_env_body}"
 }
 
-@test "github_apply_release_environment leaves an environment limited to protected branches unchanged" {
+@test "github_apply_release_environment reads each deployment policy as its state and update body" {
+  command -v jq >/dev/null || skip "jq is not installed"
   github_setup
-  GH_RELEASE_ENV="protected"
 
   run github_apply_release_environment
   assert_success
-  assert_output "  Release environment: unchanged (limited to protected branches)"
-  assert_no_writes
 
-  run grep -c "deployment-branch-policies" "${GH_READS}"
-  assert_output "0"
+  local filter
+  filter="$(head -n 1 "${GH_READS}")"
+  filter="${filter#*--jq }"
+
+  run jq -r "${filter}" <<<'{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}, "protection_rules": []}'
+  assert_output "custom"
+
+  run jq -r "${filter}" <<<'{"deployment_branch_policy": null, "protection_rules": []}'
+  assert_output "open
+${release_env_body}"
+
+  run jq -r "${filter}" <<<'{"deployment_branch_policy": {"protected_branches": true, "custom_branch_policies": false}, "protection_rules": [{"type": "branch_policy"}]}'
+  assert_output "open
+${release_env_body}"
+
+  run jq -r "${filter}" <<<'{"deployment_branch_policy": null, "protection_rules": [{"type": "wait_timer", "wait_timer": 30}, {"type": "required_reviewers", "prevent_self_review": true, "reviewers": [{"type": "User", "reviewer": {"id": 11, "login": "jane"}}, {"type": "Team", "reviewer": {"id": 22, "slug": "core"}}]}]}'
+  assert_output 'open
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true,"reviewers":[{"type":"User","id":11},{"type":"Team","id":22}]}'
 }
 
 @test "github_apply_release_environment skips on a 403 and names the permission" {
