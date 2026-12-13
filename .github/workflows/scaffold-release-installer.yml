@@ -259,7 +259,7 @@ jobs:
           gh run download "${php_run}" --name release-php --dir "${RUNNER_TEMP}/sibling-assets/release-php"
 
           # Tags can move while the job waits, and the assets must match the
-          # commit the tag points to. No wait follows this check.
+          # commit the tag points to.
           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
@@ -416,6 +416,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          # Tags can move while the assets are checked.
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+            exit 1
+          fi
+
           prerelease='false'
           if [[ "${TAG}" == *-* ]]; then
             prerelease='true'
