@@ -16,7 +16,7 @@
     ```
  
  2. Upload the public key to keys.openpgp.org:
-@@ -68,9 +68,9 @@
+@@ -70,9 +70,9 @@
  5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
  
     ```bash
@@ -29,7 +29,7 @@
     ```
  
  6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
-@@ -83,11 +83,11 @@
+@@ -85,11 +85,11 @@
  
  ### PHP release asset
  

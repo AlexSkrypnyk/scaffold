@@ -1,4 +1,4 @@
-@@ -12,97 +12,15 @@
+@@ -12,99 +12,15 @@
  
  In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
  
@@ -58,6 +58,8 @@
 -
 -   The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags.
 -
+-   Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store the secrets. An environment with deployment rules from before keeps them, so check under **Settings > Environments > release** that 1 of its rules matches your version tags, such as `*.*.*`.
+-
 -   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key.
 -
 -5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
@@ -101,7 +103,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -114,31 +32,15 @@
+@@ -116,31 +32,15 @@
  
  ## Release a version
  
