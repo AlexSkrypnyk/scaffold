@@ -1424,8 +1424,8 @@ ${release_env_body}"
 
   run github_apply_release_environment
   assert_success
-  assert_output "  [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
-  Release environment: would update release for *.*.* tags"
+  assert_output '  [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\*.\*.\* -f type=tag
+  Release environment: would update release for *.*.* tags'
   assert_no_writes
 }
 
