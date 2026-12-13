@@ -73,13 +73,14 @@ To verify the install script with the [GitHub CLI](https://cli.github.com), then
    curl -fsSLO https://getscaffold.dev/install.sh
    ```
 
-2. Verify the attestation of the install script:
+2. Verify the attestation of the install script with GitHub CLI 2.102.0 or later:
 
    ```bash
-   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold
+   TAG="$(gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName)"
+   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold --signer-workflow AlexSkrypnyk/scaffold/.github/workflows/scaffold-release-installer.yml --source-ref "refs/tags/${TAG}"
    ```
 
-   The command fails when the file changed after the build or came from another repository's workflows.
+   The command fails when the file changed after the build, or when it wasn't built by the release workflow from the latest release's tag. Earlier GitHub CLI versions match `--signer-workflow` against only the start of the workflow path.
 
 3. Create an empty project directory and run the verified install script from it:
 

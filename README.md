@@ -100,11 +100,14 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
    curl -fsSLO https://getscaffold.dev/install.sh
    ```
 
-2. Verify the install script with [GitHub CLI](https://cli.github.com):
+2. Verify the install script with [GitHub CLI](https://cli.github.com) 2.102.0 or later:
 
    ```bash
-   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold
+   TAG="$(gh release view --repo AlexSkrypnyk/scaffold --json tagName --jq .tagName)"
+   gh attestation verify install.sh --repo AlexSkrypnyk/scaffold --signer-workflow AlexSkrypnyk/scaffold/.github/workflows/scaffold-release-installer.yml --source-ref "refs/tags/${TAG}"
    ```
+
+   The check passes only for a file that the release workflow built from the latest release's tag.
 
    Or verify it with GPG:
 
