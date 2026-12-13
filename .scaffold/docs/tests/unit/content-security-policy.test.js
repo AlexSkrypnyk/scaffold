@@ -26,6 +26,38 @@ describe('inlineScripts', () => {
   ])('handles %s', (name, html, expected) => {
     expect(inlineScripts(html)).toEqual(expected);
   });
+
+  test.each([
+    ['application/ecmascript'],
+    ['application/javascript'],
+    ['application/x-ecmascript'],
+    ['application/x-javascript'],
+    ['text/ecmascript'],
+    ['text/javascript'],
+    ['text/javascript1.0'],
+    ['text/javascript1.1'],
+    ['text/javascript1.2'],
+    ['text/javascript1.3'],
+    ['text/javascript1.4'],
+    ['text/javascript1.5'],
+    ['text/jscript'],
+    ['text/livescript'],
+    ['text/x-ecmascript'],
+    ['text/x-javascript'],
+    ['module'],
+    ['importmap'],
+    ['speculationrules'],
+  ])('hashes a script of the type %s', (type) => {
+    expect(inlineScripts(`<script type="${type}">a()</script>`)).toEqual(['a()']);
+  });
+
+  test.each([
+    ['text/plain'],
+    ['text/template'],
+    ['text/javascript; charset=utf-8'],
+  ])('skips a script of the type %s', (type) => {
+    expect(inlineScripts(`<script type="${type}">{"a":1}</script>`)).toEqual([]);
+  });
 });
 
 describe('hashSource', () => {

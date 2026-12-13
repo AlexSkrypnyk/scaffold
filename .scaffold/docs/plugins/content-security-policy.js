@@ -28,7 +28,31 @@ const DIRECTIVES = {
   'form-action': ["'self'"],
 };
 
-const SCRIPT_TYPES = ['', 'text/javascript', 'application/javascript', 'module'];
+// The script types a policy checks against 'script-src': the JavaScript MIME
+// type essences of the HTML standard, 'module', 'importmap' and
+// 'speculationrules'.
+const SCRIPT_TYPES = [
+  '',
+  'module',
+  'importmap',
+  'speculationrules',
+  'application/ecmascript',
+  'application/javascript',
+  'application/x-ecmascript',
+  'application/x-javascript',
+  'text/ecmascript',
+  'text/javascript',
+  'text/javascript1.0',
+  'text/javascript1.1',
+  'text/javascript1.2',
+  'text/javascript1.3',
+  'text/javascript1.4',
+  'text/javascript1.5',
+  'text/jscript',
+  'text/livescript',
+  'text/x-ecmascript',
+  'text/x-javascript',
+];
 
 // Returns the bodies of the inline scripts a browser executes. A script with
 // a 'src' or a data block such as 'application/ld+json' needs no hash.
