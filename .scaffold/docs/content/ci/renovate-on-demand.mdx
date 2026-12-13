@@ -11,12 +11,17 @@ The workflow runs Renovate a single time with your `renovate.json`, and ignores 
 
 ## Before you begin
 
-The workflow pushes branches and opens pull requests with the token in the `RENOVATE_TOKEN` repository secret. Without that secret, the workflow fails at its first step. The built-in `GITHUB_TOKEN` can't change files in `.github/workflows`, and its pull requests start no CI runs.
+The workflow pushes branches and opens pull requests with the token in the `RENOVATE_TOKEN` secret of the `renovate` environment. Without that secret, the workflow fails at its first step. The built-in `GITHUB_TOKEN` can't change files in `.github/workflows`, and its pull requests start no CI runs.
+
+The token acts as you, so a job reads it only when it runs from `main`. Without that limit, a collaborator with write access can push a branch whose workflow reads the token.
 
 To add the secret:
 
 1. Create a personal access token with the permissions in Renovate's [GitHub platform guide](https://docs.renovatebot.com/modules/platform/github/).
-2. Add the token as the `RENOVATE_TOKEN` secret under **Settings > Secrets and variables > Actions**.
+2. Under **Settings > Environments**, create a `renovate` environment.
+3. Under **Deployment branches and tags**, select **Selected branches and tags**, and add a rule with the **Branch** ref type and the `main` name pattern.
+4. Under **Environment secrets**, add the token as the `RENOVATE_TOKEN` secret.
+5. If the repository also has a `RENOVATE_TOKEN` repository secret, delete it under **Settings > Secrets and variables > Actions**. A job that uses an environment also reads repository secrets, so the policy protects the token only after the repository copy is gone.
 
 ## Start a run
 
@@ -24,7 +29,7 @@ To run Renovate on demand:
 
 1. In your repository on GitHub, click **Actions**.
 2. Select the **Update dependencies** workflow.
-3. Click **Run workflow** to open the run options.
+3. Click **Run workflow** to open the run options. Keep **Use workflow from** set to `main`, because a run from another branch can't read the token.
 4. Optional: To list the updates in the job log without pushing anything, select **Dry run: report updates without pushing branches or opening pull requests.**
 5. Optional: To troubleshoot a run, select **Enable debug logging.**
 6. Click the green **Run workflow** button.
