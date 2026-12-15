@@ -72,7 +72,7 @@ Composer installs with `--no-scripts`. On PHP 8.5 and 8.6, it also passes `--ign
 
 ## Test Node.js
 
-The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 20, 22 and 24. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. With [Windows](#windows) on, 1 more job runs on `windows-latest`: Node.js 24.
+The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 22, 24 and 26. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. With [Windows](#windows) on, 1 more job runs on `windows-latest`: Node.js 24.
 
 The following table lists which jobs run each check:
 
@@ -87,7 +87,7 @@ Every job uploads the `.logs` directory as an artifact. For the coverage comment
 <details>
 <summary>How a Node.js library installs its dependencies</summary>
 
-A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. Before that install, each library job installs the npm version from the `npm` floor in `engines`. The npm bundled with Node.js 20 and 22 ignores the [3-day release age](../dotfiles.mdx#npmrc).
+A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. Before that install, each library job installs the npm version from the `npm` floor in `engines`. The npm bundled with Node.js 22 ignores the [3-day release age](../dotfiles.mdx#npmrc).
 
 </details>
 
