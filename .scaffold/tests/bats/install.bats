@@ -1023,9 +1023,12 @@ WORKFLOW
       matrix:
         os:
           - ubuntu-latest
-          # yamllint disable-line #;< WINDOWS
-          - windows-latest
-          # yamllint disable-line #;> WINDOWS
+        php-versions: ['8.3', '8.4']
+        # yamllint disable-line #;< WINDOWS
+        include:
+          - os: windows-latest
+            php-versions: '8.4'
+        # yamllint disable-line #;> WINDOWS
     steps:
       # yamllint disable-line #;< WINDOWS
       - name: Keep LF line endings on Windows
@@ -1043,7 +1046,12 @@ WORKFLOW
   run grep -A1 '^    steps:$' "${tmpdir}/.github/workflows/test-php.yml"
   assert_output_contains "      - name: Checkout code"
 
+  run grep -A1 '^        os:$' "${tmpdir}/.github/workflows/test-php.yml"
+  assert_output_contains "          - ubuntu-latest"
+
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "windows-latest"
+  assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "include:"
+  assert_file_contains "${tmpdir}/.github/workflows/test-php.yml" "php-versions: ['8.3', '8.4']"
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "autocrlf"
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "WINDOWS"
   assert_file_contains "${tmpdir}/.github/workflows/test-php.yml" "- ubuntu-latest"

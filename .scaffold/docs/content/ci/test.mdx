@@ -20,17 +20,17 @@ You can also start the PHP, Node.js, Shell and Docker workflows by hand from the
 
 ## Windows
 
-The PHP, Node.js and Shell workflows can also run their jobs on `windows-latest`. `install.sh` leaves Windows out of new projects by default. To add it, answer yes to **Use Windows in CI** or pass `--windows`.
+The PHP, Node.js and Shell workflows can each add 1 job on `windows-latest`. The PHP and Node.js jobs use the versions of the lint job: PHP 8.4 with `Deps normal`, and Node.js 24. `install.sh` leaves Windows out of new projects by default. To add it, answer yes to **Use Windows in CI** or pass `--windows`.
 
 Each job name ends with its runner, such as `PHP 8.4, Deps normal, windows-latest`. Linting, the coverage threshold and the coverage uploads run on `ubuntu-latest` only. On Windows, each job turns off Git's line ending conversion before the checkout, so scripts and fixtures keep LF line endings. The Node.js jobs also run the npm scripts with Git Bash, because `cmd.exe` doesn't expand the `tests/nodejs/*.test.js` glob.
 
-To remove Windows from an existing project, delete the `windows-latest` matrix entries and the Windows-only steps from each `.github/workflows/test-*.yml` file.
+To remove Windows from an existing project, delete the `windows-latest` matrix entries, including any `include` block that holds them, and the Windows-only steps from each `.github/workflows/test-*.yml` file.
 
 [//]: # (#;< PHP)
 
 ## Test PHP
 
-The `Test PHP` workflow runs 8 jobs on `ubuntu-latest`: PHP 8.3, 8.4, 8.5 and 8.6, each with 2 dependency sets. `Deps normal` installs the versions in `composer.lock`, and `Deps lowest` installs the lowest versions `composer.json` allows. A class library has no `composer.lock`, so its `Deps normal` jobs install the latest allowed versions. Composer installs with `--no-scripts`. On PHP 8.5 and 8.6, it also passes `--ignore-platform-req=php+`, which ignores only the upper PHP version bound. With [Windows](#windows) on, the same 8 jobs also run on `windows-latest`.
+The `Test PHP` workflow runs 8 jobs on `ubuntu-latest`: PHP 8.3, 8.4, 8.5 and 8.6, each with 2 dependency sets. `Deps normal` installs the versions in `composer.lock`, and `Deps lowest` installs the lowest versions `composer.json` allows. A class library has no `composer.lock`, so its `Deps normal` jobs install the latest allowed versions. Composer installs with `--no-scripts`. On PHP 8.5 and 8.6, it also passes `--ignore-platform-req=php+`, which ignores only the upper PHP version bound. With [Windows](#windows) on, 1 more job runs on `windows-latest`: PHP 8.4 with `Deps normal`.
 
 The following table lists which jobs run each check:
 
@@ -51,7 +51,7 @@ In a command app with a PHAR, a separate `Build PHAR` job runs on PHP 8.4. It bu
 
 ## Test Node.js
 
-The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 20, 22 and 24. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. Before that install, each library job installs the npm version from the `npm` floor in `engines`, because the npm bundled with Node.js 20 and 22 ignores the [3-day release age](../dotfiles.mdx#npmrc). With [Windows](#windows) on, the same 3 jobs also run on `windows-latest`.
+The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 20, 22 and 24. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. A Node.js library has no `package-lock.json`, so its jobs install the latest allowed versions with `npm install --ignore-scripts`. Before that install, each library job installs the npm version from the `npm` floor in `engines`, because the npm bundled with Node.js 20 and 22 ignores the [3-day release age](../dotfiles.mdx#npmrc). With [Windows](#windows) on, 1 more job runs on `windows-latest`: Node.js 24.
 
 The following table lists which jobs run each check:
 
@@ -69,7 +69,7 @@ Every job uploads the `.logs` directory as an artifact. For the coverage comment
 
 ## Test shell
 
-The `Test shell` workflow runs 1 job on each of these runners: `ubuntu-latest`, `ubuntu-24.04`, `macos-latest` and `macos-15`. With [Windows](#windows) on, 1 more job runs on `windows-latest` under Git Bash. On macOS, the job first installs the current Bash with Homebrew. Every job installs the BATS testing framework with `npm ci --ignore-scripts` in `tests/bats`.
+The `Test shell` workflow runs 1 job on each of these runners: `ubuntu-latest`, `ubuntu-24.04` and `macos-latest`. With [Windows](#windows) on, 1 more job runs on `windows-latest` under Git Bash. On macOS, the job first installs the current Bash with Homebrew. Every job installs the BATS testing framework with `npm ci --ignore-scripts` in `tests/bats`.
 
 The following table lists which jobs run each check:
 
