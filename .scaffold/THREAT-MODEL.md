@@ -104,6 +104,9 @@ site run in this repository. Every file that ships is a default that many projec
 - invariants:
   - I9 Every workflow sets `permissions: {}`, every job its own permissions, every action a commit SHA and every
     checkout `persist-credentials: false`. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
+  - I20 A pull request from a fork runs no step that reads a secret, such as the Codecov upload or the Netlify
+    deploy. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
+  - I21 A change under `.github/` requests the code owner's review. Enforced: `.github/CODEOWNERS`.
 - sinks: `run:` scripts, `GITHUB_ENV`, PR comments, Codecov upload
 
 ### S4 Docs sites

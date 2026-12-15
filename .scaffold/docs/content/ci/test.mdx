@@ -127,7 +127,7 @@ The following screenshot shows the PHP comment on an example [pull request](http
 
 ![The coverage summary that the Test PHP workflow posts as a pull request comment](/img/coverage.png)
 
-Each of these jobs sends its report to [Codecov](https://about.codecov.io/) with the [`codecov/codecov-action`](https://github.com/codecov/codecov-action) action. The PHP job also sends its test results. The uploads run only when the repository has a `CODECOV_TOKEN` secret, and a failed upload fails the job.
+Each of these jobs sends its report to [Codecov](https://about.codecov.io/) with the [`codecov/codecov-action`](https://github.com/codecov/codecov-action) action. The PHP job also sends its test results. The uploads run only when the repository has a `CODECOV_TOKEN` secret, and a failed upload fails the job. They skip a pull request from a fork, because GitHub passes it no secrets.
 
 To set up the uploads:
 

@@ -661,8 +661,11 @@ when a workflow lacks top-level `permissions: {}`, a job declares no
 `permissions`, an action isn't pinned to a commit SHA, `actions/checkout`
 lacks `persist-credentials: false`, an npm install lacks `--ignore-scripts`
 or, in a project that commits `package-lock.json`, uses anything but `npm ci`
-outside a global tool install, or a Composer install or update lacks
-`--no-scripts`.
+outside a global tool install, a Composer install or update lacks
+`--no-scripts`, a tag-push job publishes outside the `release` environment
+or without needing a job that uses it, a job reads a release secret outside
+its environment, or a pull-request workflow runs a step that reads a secret
+without `!github.event.pull_request.head.repo.fork` in its condition.
 
 Unlike the other `scaffold-*` maintenance workflows, this one is a **selectable
 consumer feature**: `install.sh` offers "Use GitHub Actions linting" (off by
