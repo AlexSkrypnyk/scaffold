@@ -29,13 +29,7 @@ To release the PHAR, see [PHP release](../php/release.mdx). The Scaffold reposit
 
 ## PHAR version
 
-The PHAR prints its version with the `--version` flag. Box writes the version into the copy of `bin/php-command` inside the PHAR:
-
-1. `bin/php-command`, the launcher, passes the `@yourproject-version@` placeholder to the Symfony Console `Application` class as its version.
-2. `box.json` sets the `yourproject-version` value under `replacements` to `development`. Before it builds, `Release PHP` replaces `development` with the release version in its own checkout of `box.json`. The change never reaches your repository.
-3. Box replaces `@yourproject-version@` with the `yourproject-version` value.
-
-The following table lists the version each build gets:
+The PHAR prints its version with the `--version` flag. The following table lists the version each build gets:
 
 | Build | Version |
 |---|---|
@@ -48,27 +42,43 @@ To print the version of your build, run the following command in the `dist` dire
 ./php-command.phar --version
 ```
 
+<details>
+<summary>How Box writes the version into the PHAR</summary>
+
+Box writes the version into the copy of `bin/php-command` inside the PHAR:
+
+1. `bin/php-command`, the launcher, passes the `@yourproject-version@` placeholder to the Symfony Console `Application` class as its version.
+2. `box.json` sets the `yourproject-version` value under `replacements` to `development`. Before it builds, `Release PHP` replaces `development` with the release version in its own checkout of `box.json`. The change never reaches your repository.
+3. Box replaces `@yourproject-version@` with the `yourproject-version` value.
+
+</details>
+
 ## Box configuration
 
-`box.json` sets which files go into the PHAR, where Box writes it and how Box compresses it. Scaffold ships this [`box.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/box.json):
-
-import CodeBlock from '@theme/CodeBlock';
-import MyComponentSource from '!!raw-loader!../../../../box.json';
-
-<CodeBlock language="jsx">{MyComponentSource}</CodeBlock>
-
-The following table describes each setting:
+`box.json` sets which files go into the PHAR, where Box writes it and how Box compresses it. The following table describes each setting in the `box.json` that Scaffold ships:
 
 | Setting | Value | Effect |
 |---|---|---|
 | `main` | Unset | Box uses the first `bin` entry in `composer.json`, `bin/php-command`, so the PHAR and a Composer install use the same launcher. |
-| `output` | `dist/php-command.phar` | Sets where Box writes the PHAR. Git ignores `dist`, so the PHAR stays out of your commits. |
+| `output` | `dist/php-command.phar` | Sets where Box writes the PHAR. `.gitignore` lists `/dist`, so the PHAR stays out of your commits. |
 | `compression` | `GZ` | Compresses the PHAR with gzip, so the file is smaller. |
 | `finder` | Every file in `./`, excluding `dist`, `docs`, `php-script` and `tests` | Selects the files to bundle. Excluding `dist` keeps a previous build out of the next PHAR. |
 | `blacklist` | 11 paths, such as `.github`, `phpcs.xml` and `box.json` | Leaves these paths out of the PHAR. |
 | `replacements` | `yourproject-version` set to `development` | Replaces the version placeholder in the launcher. See [PHAR version](#phar-version). |
 
 The [Box documentation](https://box-project.github.io/box/) lists every setting.
+
+import CodeBlock from '@theme/CodeBlock';
+import MyComponentSource from '!!raw-loader!../../../../box.json';
+
+<details>
+<summary>Scaffold's full <code>box.json</code></summary>
+
+This is the [`box.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/box.json) that Scaffold ships:
+
+<CodeBlock language="jsx">{MyComponentSource}</CodeBlock>
+
+</details>
 
 ## Remove the PHAR build
 

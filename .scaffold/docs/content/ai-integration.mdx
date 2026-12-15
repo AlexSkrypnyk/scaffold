@@ -6,7 +6,7 @@ cspell: ignore PHPCBF
 
 # AI integration
 
-Scaffold ships configuration for AI coding agents, so an agent can work in a generated project from the first commit. This page is for developers who use those agents. It describes each file, lists the commands an agent runs without asking and shows how to keep the architecture documentation current.
+Scaffold ships configuration for AI coding agents, so an agent can work in a generated project from the first commit. This page is for developers who use those agents. It describes each file, explains which commands an agent runs without asking and shows how to keep the architecture documentation current.
 
 `install.sh` keeps this configuration by default. To remove it, answer `n` to the **Use AI agents** prompt, or pass `--no-ai` in place of `--ai`. `install.sh` then deletes `CLAUDE.md`, `AGENTS.md`, the `.claude/` directory and the [architecture documentation](#architecture-documentation).
 
@@ -26,7 +26,7 @@ The generated file's "Updating from the template" section holds the steps for pu
 
 Each entry is a rule in 1 of 2 forms:
 
-- Rules for `composer`, `npm` and the project image's `docker build` and `docker run` each match 1 exact command line, such as `Bash(composer test)`. Claude Code asks before any other spelling, such as `composer run test`.
+- Rules for `composer` and `npm` each match 1 exact command line, such as `Bash(composer test)`. The 2 `docker` rules that build and run the project's image work the same way. Claude Code asks before any other spelling, such as `composer run test`.
 - Rules for PHPCS, PHPCBF, PHPStan, Rector, PHPUnit, BATS, Hadolint and PlantUML end in `:*` and match any arguments. So `./vendor/bin/phpunit --filter testName` runs without a prompt.
 
 `.claude/settings.local.json` holds your personal overrides, such as machine-specific or experimental permissions. To pre-approve a command for yourself only, add it to that file. The project's `.gitignore` lists the file, so it stays out of your commits.
@@ -41,7 +41,7 @@ The [documentation site](./documentation.mdx#serve-an-index-for-ai-agents) write
 
 ## Architecture documentation
 
-The architecture documentation is a walkthrough of how your project works, with diagrams an AI agent draws from the source code. It lives in `docs/content/architecture/README.md`, so the documentation site serves it with your other pages. When you leave out the [documentation site](./documentation.mdx), `install.sh` moves `docs/content/architecture/` to `docs/architecture/` and rewrites every path that points to it.
+The architecture documentation is a walkthrough of how your project works, with diagrams an AI agent draws from the source code. It lives in `docs/content/architecture/README.md`, so the documentation site serves it with your other pages. Without the [documentation site](./documentation.mdx), `install.sh` moves `docs/content/architecture/` to `docs/architecture/` and rewrites every path that points to it.
 
 The feature adds the following:
 
@@ -61,10 +61,17 @@ When you keep the AI configuration, `install.sh` asks for the **AI architecture 
 
 The `mermaid` format needs no extra tools. GitHub renders Mermaid blocks in its light and dark themes. The documentation site renders them through its bundled `@docusaurus/theme-mermaid` theme.
 
-The `plantuml` format needs PlantUML installed. `.claude/settings.json` keeps its `Bash(plantuml:*)` rule only for this format.
+The `plantuml` format needs PlantUML installed where the agent runs. For the other formats, `install.sh` removes the `Bash(plantuml:*)` rule from `.claude/settings.json`.
 
 ### Update the walkthrough
 
 To update the walkthrough, ask your agent to "update architecture docs". The agent traces the codebase from its entry points and rewrites `docs/content/architecture/README.md`, or `docs/architecture/README.md` without the documentation site. The result has 1 component diagram for the overall structure and 1 sequence or flow diagram for each primary flow. When the walkthrough and the code disagree, the code wins.
 
-With the `plantuml` format, the agent checks for PlantUML with `plantuml -version`, then renders the diagrams with `plantuml -tsvg docs/content/architecture/*.puml`, or `docs/architecture/*.puml` without the documentation site. When PlantUML is missing, the agent edits the prose and `.puml` sources but skips rendering. It reports that the `.svg` files weren't regenerated. The report includes the install commands: `brew install plantuml` on macOS and `apt-get install plantuml` on Debian or Ubuntu.
+With the `plantuml` format, the agent also renders the diagrams with `plantuml -tsvg docs/content/architecture/*.puml`, or `docs/architecture/*.puml` without the documentation site. When PlantUML is missing, the agent updates the prose and `.puml` sources, skips rendering and reports how to install PlantUML.
+
+<details>
+<summary>How the agent checks for PlantUML</summary>
+
+The agent checks for PlantUML with `plantuml -version` before it renders. When the check fails, the agent reports that the `.svg` files weren't regenerated. The report includes the install commands: `brew install plantuml` on macOS and `apt-get install plantuml` on Debian or Ubuntu.
+
+</details>

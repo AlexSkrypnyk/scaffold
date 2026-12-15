@@ -60,12 +60,17 @@ The `Test PHP` GitHub Actions workflow runs `composer test-coverage`. It checks 
 
 ## PHPUnit settings
 
-With the settings in [`phpunit.xml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/phpunit.xml), PHPUnit does the following:
+With the settings in [`phpunit.xml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/phpunit.xml), PHPUnit fails the whole run when any test is risky or triggers a warning. PHPUnit marks a test as risky in 2 cases:
+
+- The test prints output.
+- The test has no coverage metadata, such as `#[CoversClass]`.
+
+<details>
+<summary>Other PHPUnit settings</summary>
+
+`phpunit.xml` also makes PHPUnit do the following:
 
 - Runs the tests that failed last time first. A test that depends on other tests still runs after them.
-- Marks a test as risky when it prints output.
-- Marks a test as risky when it has no coverage metadata, such as `#[CoversClass]`.
-- Fails the whole run when any test is risky or triggers a warning.
 - Shows details for tests that trigger warnings, errors, notices, deprecations or PHPUnit deprecations.
 - Reports notices and warnings only from your source: `src`, or the script file in CLI script mode.
 - Ignores indirect deprecations.
@@ -73,3 +78,5 @@ With the settings in [`phpunit.xml`](https://github.com/AlexSkrypnyk/scaffold/bl
 - Leaves path coverage off.
 - Ignores deprecated code units in coverage.
 - Honors `@codeCoverageIgnore` annotations.
+
+</details>

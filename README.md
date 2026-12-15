@@ -24,7 +24,7 @@
 
 <div align="center">
 
-📘 [Scaffold documentation](https://getscaffold.dev)
+📘 [Documentation](https://getscaffold.dev) | 🚧 [Unreleased documentation](https://scaffold-docs.netlify.app)
 
 </div>
 
@@ -93,7 +93,16 @@ Answer the prompts, and confirm that the script ends with `Initialization comple
 <details>
 <summary>Verify the install script before you run it</summary>
 
-getscaffold.dev/install.sh serves the `install.sh` attached to the latest published release. Each release signs the checksum of that file with GPG and records a GitHub build attestation for it.
+`install.sh` runs on your machine with your permissions. It reads its options, your answers to the prompts and 2 environment variables, `SCAFFOLD_ARCHIVE_URL` and `SCAFFOLD_GITHUB_TOKEN`:
+
+- Outside a template checkout, the script needs an empty directory and stops when the directory holds any file or directory, hidden ones included. In that empty directory, it downloads the Scaffold archive over HTTPS from github.com and extracts it there. `SCAFFOLD_ARCHIVE_URL` replaces that download URL.
+- After extracting, it runs the `install.sh` from the archive.
+- In the project directory, it rewrites the template files and removes the features you leave out.
+- The GitHub step calls the GitHub API with the token in `SCAFFOLD_GITHUB_TOKEN` only, so it ignores the account `gh` is logged in to.
+
+getscaffold.dev/install.sh serves the `install.sh` attached to the latest published release. Each release signs the checksum of that file with GPG and records a GitHub build attestation for it. Both checks cover only the install script you download. That script then runs the `install.sh` from the archive, which no check covers.
+
+To verify the install script and run it:
 
 1. Download the install script of the latest published release:
 
@@ -126,7 +135,7 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
 
    `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails. Confirm that it reports a good signature from `alex+scaffold@drevops.com`, made with the key `86F077A2E80667D7CF4A3320EDEAF2FCD434756C`.
 
-3. Create an empty project directory and run the verified install script from it:
+3. In the directory that holds `install.sh`, create an empty project directory and run the verified install script from it:
 
    ```bash
    mkdir my-project
@@ -134,11 +143,12 @@ getscaffold.dev/install.sh serves the `install.sh` attached to the latest publis
    bash ../install.sh
    ```
 
-[Verify the install script](https://getscaffold.dev/#verify-the-install-script) explains what each check proves.
+[Verify the install script](https://getscaffold.dev/#verify-the-install-script) explains what each check proves. To report a vulnerability, follow the [security policy](SECURITY.md).
 
 </details>
 
-### Non-interactive setup
+<details>
+<summary>Run without prompts</summary>
 
 Pass options to `install.sh` to skip the prompts, for example in automation or from an AI agent. Any option switches the script to non-interactive mode. The `--author` option is always required. The `--namespace` and `--name` options are required unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. Every other choice uses its default:
 
@@ -149,7 +159,10 @@ curl -fsSL https://getscaffold.dev/install.sh | \
 
 To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
 
-### Start from a GitHub template
+</details>
+
+<details>
+<summary>Start from a GitHub template</summary>
 
 To create a project from a GitHub repository:
 
@@ -157,7 +170,23 @@ To create a project from a GitHub repository:
 2. Clone your new repository.
 3. In the repository root, run [`./install.sh`](install.sh) and answer the prompts. The same options work here, such as `./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe"`.
 
-### Set up the GitHub repository
+</details>
+
+<details>
+<summary>Try unreleased changes</summary>
+
+The [unreleased documentation](https://scaffold-docs.netlify.app) serves the `install.sh` of the `main` branch, and that install script downloads `main`. To create a project from unreleased changes, run the following command in a new empty directory:
+
+```bash
+curl -fsSL https://scaffold-docs.netlify.app/install.sh | bash
+```
+
+The unreleased install script has no attestation and no signature.
+
+</details>
+
+<details>
+<summary>Set up the GitHub repository</summary>
 
 With [GitHub CLI](https://cli.github.com) installed and a token in `SCAFFOLD_GITHUB_TOKEN`, the last prompt sets up the project's GitHub repository. In an empty directory it offers to create the repository, push the project and protect its default branch with the checks of the first CI run:
 
@@ -169,28 +198,12 @@ In a clone, the same prompt applies the settings, labels, security settings, imm
 
 The [GitHub repository setup](https://getscaffold.dev/github) page lists the token permissions and every option.
 
-## Security
-
-`install.sh` runs on your machine with your permissions. It reads its options, your answers to the prompts and 2 environment variables, `SCAFFOLD_ARCHIVE_URL` and `SCAFFOLD_GITHUB_TOKEN`:
-
-- Piped from `curl` into an empty directory, it downloads the Scaffold archive over HTTPS from github.com and extracts it into that directory. `SCAFFOLD_ARCHIVE_URL` replaces that download URL. It stops when the directory holds any file or directory, hidden ones included.
-- After extracting, it runs the `install.sh` from the archive. The attestation and the signature cover the installer you downloaded, not the archive's copy.
-- In the project directory, it rewrites the template files and removes the features you leave out.
-- The GitHub step calls the GitHub API with the token in `SCAFFOLD_GITHUB_TOKEN` only, so it ignores the account `gh` is logged in to.
-
-To check the install script before it runs, expand **Verify the install script before you run it** in [Create a project](#create-a-project). To report a vulnerability, follow the [security policy](SECURITY.md).
+</details>
 
 ## Update a generated project
 
-You can pull later template changes into a project generated from Scaffold and keep its own code. In Claude Code, ask Claude to "update scaffold" in your generated project. Claude fetches the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill and follows its steps:
-
-1. Download the latest Scaffold release.
-2. Run `install.sh` again with your project's original answers.
-3. Restore your project-specific files from git.
-4. Reconcile the differences.
-
-The generated project's [`AGENTS.md`](AGENTS.md) holds these instructions, so any AI agent can follow them. A project generated with `--no-ai` has no `AGENTS.md`, so it can't update this way.
+To pull later template changes into a generated project, ask your AI agent to "update scaffold" in that project. The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill: it runs `install.sh` of the latest release again with your project's original answers, then reconciles the result with your project's own code. [AI integration](https://getscaffold.dev/ai-integration) covers the details.
 
 ## Contributing
 
-To report a bug or request a feature, open an [issue](https://github.com/AlexSkrypnyk/scaffold/issues). To submit a change, follow the [contributing guide](CONTRIBUTING.md). Maintainers release Scaffold with the [release guide](RELEASING.md).
+To report a bug or request a feature, open an [issue](https://github.com/AlexSkrypnyk/scaffold/issues). To submit a change, follow the [contributing guide](CONTRIBUTING.md). To report a vulnerability, follow the [security policy](SECURITY.md). Maintainers release Scaffold with the [release guide](RELEASING.md).

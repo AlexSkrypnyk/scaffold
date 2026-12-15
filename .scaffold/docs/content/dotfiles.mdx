@@ -50,16 +50,26 @@ In the generated project, `git archive` leaves out the following paths:
 - On a PHP project, `tests`, `phpcs.xml`, `phpstan.neon`, `phpunit.xml` and `rector.php`
 - On a Node.js project, `.npmignore` and `.npmrc`
 
-The archive keeps `.github` and `renovate.json`, because an [OpenSSF Scorecard](./ci/audit.mdx) run in its default archive mode reads the repository through it. Without them, that run finds no workflows and no dependency update tool. The shipped `Audit` job sets `file_mode: git`, so it reads the Git checkout instead. The 2 paths add a few kilobytes to a Composer `--prefer-dist` download.
+The archive keeps `.github` and `renovate.json`, because [OpenSSF Scorecard](./ci/audit.mdx) can read them from it. When you add property-based or fuzz tests to `tests`, delete the `/tests` line from `.gitattributes` so the archive keeps them too.
 
-In archive mode, Scorecard also looks in the archive for fuzz tests. When you add property-based or fuzz tests to `tests`, delete the `/tests` line so the archive keeps them.
+<details>
+<summary>How Scorecard reads the archive</summary>
+
+A Scorecard run in its default archive mode reads the repository through the archive. Without `.github` and `renovate.json`, that run finds no workflows and no dependency update tool. In archive mode, Scorecard also looks in the archive for fuzz tests. The shipped `Audit` job sets `file_mode: git`, so it reads the Git checkout instead. `.github` and `renovate.json` add a few kilobytes to a Composer `--prefer-dist` download.
+
+</details>
 
 ## `.npmrc`
 
-`.npmrc` holds npm settings for the project. On a Node.js project, it sets `ignore-scripts=true`, so npm skips the install scripts of your dependencies. A compromised package then can't run code when you install it.
+`.npmrc` holds the npm settings of a Node.js project:
 
-`min-release-age=3` makes npm skip versions released less than 3 days ago, including the dependencies of your dependencies. It applies whenever npm resolves versions, such as during `npm install` or `npm update`. npm supports the setting from version 11.10.0, and an older npm ignores it. The `npm` entry of `engines` in `package.json` requires at least that version. On a Node.js library, every [`Test Node.js`](./ci/test.mdx#test-nodejs) job installs the npm version from that entry first. [Renovate](./ci/renovate.mdx) applies the same 3-day wait to its updates.
+| Setting | Effect |
+|---|---|
+| `ignore-scripts=true` | npm skips the install scripts of your dependencies, so a compromised package can't run code when you install it. npm also skips the `pre` and `post` scripts around `npm run`, such as a `pretest` script before `npm test`. |
+| `min-release-age=3` | npm skips versions released less than 3 days ago, including the dependencies of your dependencies. The setting applies whenever npm resolves versions, such as during `npm install` or `npm update`. |
+| `tag-version-prefix=""` | `npm version` tags a [release](./nodejs/release.mdx) with the bare version, such as `1.2.3`. |
+| `message="Released %s."` | Sets the message of the commit that `npm version` creates. |
 
-The setting also skips the `pre` and `post` scripts around `npm run`, such as a `pretest` script before `npm test`. To run one of those scripts, call it by name, such as `npm run pretest`.
+To run a `pre` or `post` script, call it by name, such as `npm run pretest`.
 
-2 more settings shape the tag and the commit that `npm version` creates for a [release](./nodejs/release.mdx). `tag-version-prefix=""` makes the tag the bare version, such as `1.2.3`. `message="Released %s."` sets the commit message.
+npm supports `min-release-age` from version 11.10.0, and an older npm ignores it. The `npm` entry of `engines` in `package.json` requires at least that version. On a Node.js library, every [`Test Node.js`](./ci/test.mdx#test-nodejs) job installs the npm version from that entry first. [Renovate](./ci/renovate.mdx) applies the same 3-day wait to its updates.

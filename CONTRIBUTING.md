@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions to Scaffold are welcome. Follow this guide to run the checks that cover your change before you open a pull request. To release a version, follow [`RELEASING.md`](RELEASING.md).
+Contributions to Scaffold are welcome. Follow this guide to run the checks that cover your change and open a pull request. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
 Scaffold is a multi-stack project template. The `.scaffold/` directory holds the template's own infrastructure, and [`install.sh`](install.sh) removes it from generated projects. Before you change template files, read the maintenance guide in [`.scaffold/CLAUDE.md`](.scaffold/CLAUDE.md). It documents the template architecture, the `install.sh` token system and the test and fixture workflow.
 
@@ -10,38 +10,41 @@ Make sure you have the following:
 
 - PHP 8.3 or later with the `pcov` extension
 - Composer 2.11.0 or later
-- Node.js 20.20.1 or a later 20.x, 22.13.0 or a later 22.x or any release from 24
-- npm at the minimum version that the `engines` field of `package.json` sets, or later
+- Node.js and npm at the versions that the `engines` field of [`package.json`](package.json) sets
 
 ## Local development
 
-The example app is the code at the repository root that `install.sh` turns into a generated project. To test it, run the following commands from the repository root:
+Scaffold has 2 test suites. The root suite tests the example app: the code at the repository root that `install.sh` turns into a generated project. The template suite runs `install.sh` and compares its output with fixtures of the generated example app. The root suite can pass while the template is broken, so run both suites for every change.
 
-```bash
-composer install
-composer lint
-composer test
-```
+1. From the repository root, lint and test the example app:
 
-The example app also holds NodeJS and shell code. [`CONTRIBUTING.dist.md`](CONTRIBUTING.dist.md) lists the lint and test commands for every stack.
+   ```bash
+   composer install
+   composer lint
+   composer test
+   ```
 
-The template suite runs `install.sh` and compares its output with fixtures that hold the generated example app. The root suite can pass even when the template is broken, so run the template suite from the repository root for every change:
+   The example app also holds NodeJS and shell code. [`CONTRIBUTING.dist.md`](CONTRIBUTING.dist.md) lists the lint and test commands for every stack.
 
-```bash
-cd .scaffold/tests/phpunit
-composer install
-composer lint
-composer test
-```
+2. From the repository root, lint and test the template:
 
-For a change to `install.sh`, also run its BATS unit tests in `.scaffold/tests/bats`. Run the following commands from the repository root:
+   ```bash
+   cd .scaffold/tests/phpunit
+   composer install
+   composer lint
+   composer test
+   ```
 
-```bash
-npm --prefix=.scaffold/tests/bats ci
-./.scaffold/tests/bats/node_modules/.bin/bats .scaffold/tests/bats
-```
+Some changes need 1 more suite:
 
-For a change to the getscaffold.dev pages in `.scaffold/docs`, follow [`.scaffold/docs/README.md`](.scaffold/docs/README.md) to build the site and run its tests.
+- For a change to `install.sh`, run its BATS unit tests from the repository root:
+
+  ```bash
+  npm --prefix=.scaffold/tests/bats ci
+  ./.scaffold/tests/bats/node_modules/.bin/bats .scaffold/tests/bats
+  ```
+
+- For a change to the getscaffold.dev pages in `.scaffold/docs`, follow [`.scaffold/docs/README.md`](.scaffold/docs/README.md) to build the site and run its tests.
 
 ### Update the fixtures
 
@@ -64,17 +67,24 @@ Every change reaches `main` through a pull request. The pull request merges afte
 
 1. Fork the repository, or create a branch if you have write access.
 2. Make your change. Add or update tests for every new feature and every bug fix, in the suite that covers the code you changed.
-3. Run the lint and test commands from [Local development](#local-development) for every suite your change touches. The linters check the coding standard. Confirm that each command exits with code `0`.
+3. Run the lint and test commands of both suites in [Local development](#local-development), and of any other suite your change touches. Confirm that each command exits with code `0`.
 4. Open a pull request against `main`, and fill in the pull request template.
-5. Confirm that the required checks pass. The `main` ruleset requires the following checks:
+5. Confirm that the required checks pass.
 
-   | Area | Checks |
-   |---|---|
-   | PHP | `PHP VERSION, Deps lowest, ubuntu-latest` and `PHP VERSION, Deps normal, ubuntu-latest` for PHP 8.3, 8.4, 8.5 and 8.6, plus `PHP 8.4, Deps normal, windows-latest` |
-   | PHAR | `Build PHAR` |
-   | Shell | `Shell, ubuntu-latest`, `Shell, ubuntu-24.04`, `Shell, macos-latest` and `Shell, windows-latest` |
-   | Node.js | `Node.js VERSION, ubuntu-latest` for Node.js 20, 22 and 24, plus `Node.js 24, windows-latest` |
-   | Docker | `Docker` |
-   | Documentation | `Test documentation` and `Test Scaffold documentation` |
-   | Workflows | `Test Actions` |
-   | Template | `Test Scaffold` |
+<details>
+<summary>Checks that the <code>main</code> ruleset requires</summary>
+
+In each check name, `VERSION` stands for every version listed in its row.
+
+| Area | Checks |
+|---|---|
+| PHP | `PHP VERSION, Deps lowest, ubuntu-latest` and `PHP VERSION, Deps normal, ubuntu-latest` for PHP 8.3, 8.4, 8.5 and 8.6, plus `PHP 8.4, Deps normal, windows-latest` |
+| PHAR | `Build PHAR` |
+| Shell | `Shell, ubuntu-latest`, `Shell, ubuntu-24.04`, `Shell, macos-latest` and `Shell, windows-latest` |
+| Node.js | `Node.js VERSION, ubuntu-latest` for Node.js 20, 22 and 24, plus `Node.js 24, windows-latest` |
+| Docker | `Docker` |
+| Documentation | `Test documentation` and `Test Scaffold documentation` |
+| Workflows | `Test Actions` |
+| Template | `Test Scaffold` |
+
+</details>

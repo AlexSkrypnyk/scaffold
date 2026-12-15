@@ -12,22 +12,6 @@ To select this mode, pass `--php-script` to `install.sh`. Or, at the `install.sh
 
 ## Template features
 
-The template provides the following:
-
-- **Shebang:** the first line is `#!/usr/bin/env php`, so `./php-script` runs with the `php` on your `PATH`.
-- **Help:** when any argument is `help`, `--help`, `-h` or `-?`, `main()` calls `print_help()` and returns before the argument check.
-- **Argument check:** after the help check, `main()` throws an exception unless the script gets exactly 1 argument.
-- **Error handling:** a handler set with `set_error_handler()` turns PHP errors into exceptions. The entry point, the code at the end of the file, catches an exception from `main()`. It prints the message and exits with the exception's code, or `1` if that code is `0`. For a deprecation or a user notice, the entry point discards the exception, so the script exits with code `0` and no message.
-- **Output buffer:** `verbose()` prints each message and records it in an internal buffer. It returns the buffer, so tests can assert on the output.
-- **CLI only:** outside the command line, such as under a web server, the script prints an error and stops.
-
-The script reads 2 environment variables:
-
-| Variable | Effect when set to `1` |
-|---|---|
-| `SCRIPT_QUIET` | `verbose()` records messages in its buffer without printing them. |
-| `SCRIPT_RUN_SKIP` | The entry point skips `main()`, so you can `require` the file and call `main()` yourself. |
-
 Run the script with 1 argument from the project root:
 
 ```bash
@@ -40,23 +24,30 @@ The script prints:
 Would execute script business logic with argument value/of/argument.
 ```
 
-## Script tests
+The template provides the following:
 
-The example tests check the script at 2 levels, each with a base class. Both base classes include `AssertArrayTrait` from [`alexskrypnyk/phpunit-helpers`](https://github.com/AlexSkrypnyk/phpunit-helpers), whose `assertArrayContainsString()` checks output lines.
+- **Shebang:** the first line is `#!/usr/bin/env php`, so `./php-script` runs with the `php` on your `PATH`.
+- **Help:** when any argument is `help`, `--help`, `-h` or `-?`, `main()` calls `print_help()` and returns before the argument check.
+- **Argument check:** after the help check, `main()` throws an exception unless the script gets exactly 1 argument.
+- **Error handling:** the entry point, the code at the end of the file, catches an exception from `main()`. It prints the message and exits with an error code.
+- **Output buffer:** `verbose()` prints each message and records it in an internal buffer. It returns the buffer, so tests can assert on the output.
+- **CLI only:** outside the command line, such as under a web server, the script prints an error and stops.
 
-### Unit tests
+<details>
+<summary>Exit codes and PHP errors</summary>
 
-Unit tests call `main()` inside the test process. [`ScriptUnitTestCase`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Unit/ScriptUnitTestCase.php) sets `SCRIPT_RUN_SKIP=1` and `SCRIPT_QUIET=1`, then loads the script. Its `runMain()` method calls `main()` with your arguments and returns the `verbose()` buffer.
+The template sets a handler with `set_error_handler()` that turns PHP errors into exceptions. After an exception from `main()`, the script exits with the exception's code, or `1` if that code is `0`.
 
-[`ExampleScriptUnitTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Unit/ExampleScriptUnitTest.php) runs `main()` with different arguments and checks the output or the exception.
+A PHP error such as `E_WARNING` prints its message, and the script exits with code `1`. The entry point discards the exception for 5 error levels: `E_USER_NOTICE`, `E_STRICT`, `E_RECOVERABLE_ERROR`, `E_DEPRECATED` and `E_USER_DEPRECATED`. For those, `main()` stops and the script exits with code `0` and no message.
 
-### Functional tests
+</details>
 
-Functional tests run the script in a separate process. [`ScriptFunctionalTestCase`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/ScriptFunctionalTestCase.php) extends the unit base class and sets both variables back to `0`. Its `runScript()` method runs `php php-script` with your arguments and returns the exit code and output lines.
+The script reads 2 environment variables:
 
-[`ExampleScriptFunctionalTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/ExampleScriptFunctionalTest.php) runs the same cases as the unit test and checks each exit code against `EXIT_SUCCESS` (`0`) or `EXIT_ERROR` (`1`).
-
-For the PHPUnit configuration and coverage reports, see [Testing](./testing.mdx).
+| Variable | Effect when set to `1` |
+|---|---|
+| `SCRIPT_QUIET` | `verbose()` records messages in its buffer without printing them. |
+| `SCRIPT_RUN_SKIP` | The entry point skips `main()`, so you can `require` the file and call `main()` yourself. |
 
 ## Adapt the script
 
@@ -75,6 +66,22 @@ To turn the template into your script:
    ```
 
    Confirm that every test passes.
+
+## Script tests
+
+The example tests check the script at 2 levels, each with a base class. Both base classes include `AssertArrayTrait` from [`alexskrypnyk/phpunit-helpers`](https://github.com/AlexSkrypnyk/phpunit-helpers), whose `assertArrayContainsString()` checks output lines. For the PHPUnit configuration and coverage reports, see [Testing](./testing.mdx).
+
+### Unit tests
+
+Unit tests call `main()` inside the test process. [`ScriptUnitTestCase`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Unit/ScriptUnitTestCase.php) sets `SCRIPT_RUN_SKIP=1` and `SCRIPT_QUIET=1`, then loads the script. Its `runMain()` method calls `main()` with your arguments and returns the `verbose()` buffer.
+
+[`ExampleScriptUnitTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Unit/ExampleScriptUnitTest.php) runs `main()` with different arguments and checks the output or the exception.
+
+### Functional tests
+
+Functional tests run the script in a separate process. [`ScriptFunctionalTestCase`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/ScriptFunctionalTestCase.php) extends the unit base class and sets `SCRIPT_RUN_SKIP` and `SCRIPT_QUIET` back to `0`. Its `runScript()` method runs `php php-script` with your arguments and returns the exit code and output lines.
+
+[`ExampleScriptFunctionalTest.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/phpunit/Functional/ExampleScriptFunctionalTest.php) runs the same cases as the unit test and checks each exit code against `EXIT_SUCCESS` (`0`) or `EXIT_ERROR` (`1`).
 
 ## Ship the script
 

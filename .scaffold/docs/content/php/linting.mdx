@@ -30,9 +30,16 @@ PHP_CodeSniffer and PHPStan check these paths, depending on the PHP mode:
 | `php-script` | A CLI script |
 | `tests/phpunit` | Every mode |
 
-`install.sh` renames `bin/php-command` or `php-script` to the name you choose and updates its path in `phpcs.xml`, `phpstan.neon` and `rector.php`. To check another directory with PHP_CodeSniffer and PHPStan, add it to `phpcs.xml` and `phpstan.neon`.
+To check another directory with PHP_CodeSniffer and PHPStan, add it to `phpcs.xml` and `phpstan.neon`. Rector checks every `.php` and `.inc` file outside `vendor` and `node_modules`, so a new directory needs no change to `rector.php`.
 
-Rector checks every `.php` and `.inc` file outside `vendor` and `node_modules`, so a new directory needs no change to `rector.php`. It also checks the entry point, which has no extension, so `rector.php` lists it by name. To check another file with no extension, add its path to `withPaths()` in `rector.php`.
+<details>
+<summary>Entry points and other files with no extension</summary>
+
+In your project, `install.sh` has renamed `bin/php-command` or `php-script` to the name you chose. It has also updated that path in `phpcs.xml`, `phpstan.neon` and `rector.php`.
+
+The entry point of a CLI command app or a CLI script has no extension, so `rector.php` lists it by name. To check another file with no extension, add its path to `withPaths()` in `rector.php`.
+
+</details>
 
 ## PHP_CodeSniffer
 
@@ -44,7 +51,7 @@ The [`phpcs.xml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/phpcs.xml) 
 - The DrevOps standard, from the `drevops/phpcs-standard` package
 - `Generic.PHP.RequireStrictTypes`, which requires `declare(strict_types=1);` in every file
 
-Both packages are development dependencies. In test files, which end in `Test.php`, `TestCase.php` or `.test`, PHP_CodeSniffer allows long array lines and functions without a docblock. The ruleset's `arg` entries add sniff codes, progress and colors to the output.
+`drupal/coder` and `drevops/phpcs-standard` are development dependencies. In test files, which end in `Test.php`, `TestCase.php` or `.test`, PHP_CodeSniffer allows long array lines and functions without a docblock. The ruleset's `arg` entries add sniff codes, progress and colors to the output.
 
 For every ruleset option, see [Annotated ruleset](https://github.com/squizlabs/PHP_CodeSniffer/wiki/Annotated-Ruleset).
 
@@ -68,6 +75,6 @@ The [`rector.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/rector.php
 - The `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `naming`, `instanceOf`, `earlyReturn` and `phpunitCodeQuality` prepared sets
 - The PHPUnit sets for the PHPUnit version that Composer installs
 
-It also lists 8 rules from those sets to skip. Rector replaces fully qualified class names in code with `use` imports. It leaves global classes such as `\Exception` and the names in docblocks as written.
+`rector.php` also skips 8 rules from those sets. Rector replaces fully qualified class names in code with `use` imports. It leaves global classes such as `\Exception` and the names in docblocks as written.
 
 For every setting, see the [Rector documentation](https://getrector.com/documentation/).

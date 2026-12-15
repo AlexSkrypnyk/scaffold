@@ -7,14 +7,14 @@ import AsciinemaPlayer from '@site/src/components/AsciinemaPlayer';
 
 # GitHub repository setup
 
-`install.sh` can create your project's GitHub repository and apply a fixed set of general settings, labels, security settings, immutable releases and a default branch ruleset to it. This page is for developers who publish a Scaffold project on GitHub. Follow it to set up the repository during an install, or later on a project that already exists.
+`install.sh` can create your project's GitHub repository and apply a fixed set of settings to it: general settings, labels, security settings, immutable releases and a default branch ruleset. This page is for developers who publish a Scaffold project on GitHub. Follow it to set up the repository during an install, or later on a project that already exists.
 
 The GitHub step changes only git and the repository on GitHub. It runs after `Initialization complete.`, so the project files are ready even when a request fails.
 
 ## Before you begin
 
 - Install [GitHub CLI](https://cli.github.com). `install.sh` calls `gh` for every GitHub request.
-- Create a GitHub token and export it as `SCAFFOLD_GITHUB_TOKEN`:
+- Create a GitHub token: a classic token with the `repo` and `workflow` scopes, or a fine-grained token with the permissions listed under **Fine-grained token permissions**. Export the token as `SCAFFOLD_GITHUB_TOKEN`:
 
   ```bash
   export SCAFFOLD_GITHUB_TOKEN=github_pat_xxx
@@ -23,6 +23,9 @@ The GitHub step changes only git and the repository on GitHub. It runs after `In
   Replace `github_pat_xxx` with your token. `install.sh` sends only this token. It ignores the account `gh` is logged in with and any `GITHUB_TOKEN` in your shell.
 
 - To create a repository, install git and set your git email with `git config --global user.email "you@example.com"`, replacing `you@example.com` with your address.
+
+<details>
+<summary>Fine-grained token permissions</summary>
 
 A fine-grained token needs these repository permissions:
 
@@ -36,7 +39,9 @@ A fine-grained token needs these repository permissions:
 | Contents: read | Reading workflow triggers |
 | Contents: write and Workflows: write | Pushing a new repository |
 
-For settings only, you can limit a fine-grained token to the repositories it manages. Creating a repository needs **All repositories** access, because a token limited to selected repositories can't include one that doesn't exist yet. A classic token needs the `repo` and `workflow` scopes.
+To only apply settings, limit the token to the repositories it manages. To create a repository, give the token **All repositories** access, because a token limited to selected repositories can't include a repository that doesn't exist yet.
+
+</details>
 
 When `gh` or the token is missing, `install.sh` prints what's missing and the command to run later. An install carries on without the GitHub step and exits 0. The `github` command stops with exit code 1.
 
@@ -47,7 +52,9 @@ The GitHub prompt of an interactive install depends on the directory:
 - In a directory with a `.git` directory, such as a clone of a repository made with **Use this template**, the prompt is **Configure GitHub repository settings**.
 - In a directory without one, such as a run piped from `curl`, the prompt is **Create a GitHub repository**. When git or your git email is missing, the install prints why and asks **Configure GitHub repository settings** instead.
 
-Both prompts appear only when `gh` and the token are available, and both default to `n`. After a `y`, the install asks for the owner, the repository and each section. It reads the repository from GitHub before the section prompts, so the **Description** prompt shows the current description. Press <kbd>Enter</kbd> to keep it.
+Both prompts appear only when `gh` and the token are available, and both default to `n`. After a `y`, the install asks for the owner, the repository and each section. It reads the repository from GitHub first, so the **Description** prompt shows the current description. Press <kbd>Enter</kbd> to keep it.
+
+Before the **Proceed with project init** prompt, an interactive install prints the non-interactive command that repeats your answers. The command leaves out the token.
 
 Without prompts, pass `--github`:
 
@@ -75,20 +82,27 @@ curl -fsSL https://getscaffold.dev/install.sh | \
   bash -s -- --github-owner=acme-org --github-repo=acme-app --author="Jane Doe" --github-create
 ```
 
+`install.sh` commits the project, creates a `public` repository, pushes the current branch and applies every section. To create a private repository, pass `--github-visibility=private`. To create the repository without pushing, pass `--no-github-push`.
+
+<details>
+<summary>Each step of creating the repository</summary>
+
 `install.sh` creates the repository in this order:
 
 1. Without a `.git` directory, it runs `git init` on a `main` branch.
-2. Without commits, it commits every file in 1 initial commit. Unless you pass `--keep`, `install.sh` itself stays out of that commit.
-3. It creates the repository with `gh repo create`, as `public` unless you pass `--github-visibility=private`.
+2. Without commits, it commits every file except `install.sh` in 1 initial commit. With `--keep`, the script stays on disk and goes into that commit too.
+3. It creates the repository with `gh repo create`.
 4. It adds an `origin` remote when there is none. An existing `origin` stays as it is.
 5. It pushes the current branch with the token, so your local git credentials don't matter.
 6. It applies the general settings, the labels, the security settings, immutable releases and the ruleset.
 7. It waits for the first CI run and adds that run's checks to the ruleset. For details, see [Required status checks](#required-status-checks).
 8. It removes `install.sh`, unless you passed `--keep`.
 
-A repository with commits keeps them, and `install.sh` warns about uncommitted changes because it pushes only what's committed. To create the repository without pushing, pass `--no-github-push`.
+A repository with commits keeps them. `install.sh` pushes only what's committed, so it warns about uncommitted changes.
 
 `install.sh` removes itself only as the very last step. A run that fails or is interrupted keeps the script, so you can run `./install.sh github` again.
+
+</details>
 
 ## Configure an existing project
 
@@ -187,29 +201,47 @@ Names match without regard to case, as they do on GitHub. `install.sh` deletes e
 | `release` environment | Only tags that match `*.*.*` can deploy to the environment that holds the release secrets, and a required reviewer approves each release job. |
 | `canary` environment | Only `main` can deploy to the environment that holds the Docker Hub credentials of the canary push. `install.sh` creates it only when `test-docker.yml` uses it. |
 
-A 403 skips only its setting. On a private repository, `install.sh` skips secret scanning and private vulnerability reporting. GitHub offers private vulnerability reporting only on public repositories, and secret scanning on a private repository needs GitHub Secret Protection.
+A 403 skips only its setting. On a private repository, `install.sh` skips secret scanning and private vulnerability reporting. GitHub offers private vulnerability reporting only on public repositories. Secret scanning on a private repository needs GitHub Secret Protection.
+
+When the `release` environment has required reviewers, every release job waits until 1 of them approves it. `install.sh` keeps the environment's reviewers and adds new ones by these rules:
+
+- With `--github-release-reviewers`, such as `--github-release-reviewers=jane,john`, it adds each login the environment doesn't have.
+- On a public repository without the option, it adds the token's user to an environment with no reviewers.
+- On a private repository without the option, it adds none, because GitHub offers required reviewers there only on GitHub Enterprise.
+
+The `Release environment:` line of the output names the added logins, or says that `install.sh` skipped the reviewers.
+
+To store the signing secrets, follow `RELEASING.md` in your project. To skip the security settings, pass `--no-github-security`.
+
+<details>
+<summary>Why the tags and environments are limited, and how existing ones change</summary>
 
 A tag push starts the release workflows, so the `tags` ruleset matches every tag. `install.sh` manages it like the default branch ruleset: it finds the ruleset by name and keeps the rules and bypass actors it doesn't manage.
 
-The release workflows publish from jobs of the `release` environment, which hold the signing key and, on Docker Hub, the registry credentials. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the secrets in a branch workflow. The canary push of `test-docker.yml` reads the Docker Hub credentials from the `canary` environment, which `install.sh` limits to `main` in the same way. What `install.sh` changes in each environment depends on its **Deployment branches and tags** setting:
+The release workflows publish from jobs of the `release` environment. Those jobs hold the signing key and, on Docker Hub, the registry credentials. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the secrets in a branch workflow. The canary push of `test-docker.yml` reads the Docker Hub credentials from the `canary` environment, which `install.sh` limits to `main` in the same way.
+
+What `install.sh` changes in each environment depends on its **Deployment branches and tags** setting:
 
 - A missing environment is created with **Selected branches and tags** and its rule: a `*.*.*` tag rule for `release`, a `main` branch rule for `canary`.
 - An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets its rule when it has no rule.
 - An environment with **Selected branches and tags** keeps its rules. It gets its rule when it has no rule.
 
-Every release job waits until a required reviewer of the `release` environment approves it. `install.sh` keeps the reviewers the environment has. When it has none, `install.sh` adds the token's user. To pick the reviewers, pass their logins to `--github-release-reviewers`, such as `--github-release-reviewers=jane,john`. `install.sh` adds each one the environment doesn't have, and prints the added logins in the `Release environment:` line. GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, `install.sh` adds only the logins from `--github-release-reviewers`, and without the option it says in that line that it skipped the reviewers.
-
-To store the signing secrets, follow `RELEASING.md` in your project.
-
-To skip the security settings, pass `--no-github-security`.
+</details>
 
 ### Immutable releases
 
-`install.sh` turns on **Enable release immutability** under **Settings > General > Releases**. After that, GitHub locks the tag and assets of every release you publish. Releases published earlier stay editable.
+`install.sh` turns on **Enable release immutability** under **Settings > General > Releases**. After that, GitHub locks the tag and assets of every release you publish. Releases published earlier stay editable. To keep releases editable, pass `--no-github-immutable-releases`.
+
+A release workflow that changes a release after publishing it fails with the setting on, such as one that uploads assets to a published release. Scaffold's release workflows attach every asset to the draft release before they publish it, so they work with the setting on.
+
+<details>
+<summary>When the setting is skipped or set twice</summary>
 
 `install.sh` leaves the setting alone when it's already on or the owner enforces it for every repository. After turning it on, `install.sh` reads it back, because GitHub can still report it as off. When it reads as off, `install.sh` turns it on 1 more time.
 
-A release workflow that changes a release after publishing it fails after this, such as one that uploads assets to a published release. Scaffold's release workflows attach every asset to the draft release before they publish it, so they work with the setting on. A PHP project without Node.js or Shell can have a `release-php.yml` from an older Scaffold, which attaches the assets after you publish. `install.sh` skips the setting for that project until you [update it from Scaffold](ai-integration.mdx). To keep releases editable on any project, pass `--no-github-immutable-releases`.
+A PHP project without Node.js or Shell can have a `release-php.yml` from an older Scaffold, which attaches the assets after you publish. `install.sh` skips the setting for that project until you [update it from Scaffold](ai-integration.mdx).
+
+</details>
 
 ### Default branch ruleset
 
@@ -225,22 +257,29 @@ Rulesets on a private repository of a personal account need GitHub Pro. On a fre
 
 ### Required status checks
 
-`install.sh` reads the checks from the latest commit on the default branch. It keeps a check only when all 3 of these hold:
+`install.sh` reads the checks from the latest commit on the default branch and requires those that every pull request reports. The checks it finds replace the ruleset's required checks. When it finds none, the ruleset keeps the checks it already had, and `install.sh` prints the command to run again after CI. On an existing repository, `--no-github-required-checks` leaves the required checks as they are.
+
+A repository that `install.sh` created in the same run has no CI run yet, so `install.sh` applies the ruleset without checks first. It then waits for the first CI run of the pushed commit and adds its checks. To skip the wait, pass `--no-github-wait-checks`.
+
+<details>
+<summary>Which checks count, and how the wait works</summary>
+
+`install.sh` keeps a check only when all 3 of these hold:
 
 - GitHub Actions reported it.
-- Its workflow file has a `pull_request` trigger. A check from a workflow that runs only on push never reports on a pull request, so requiring it would block every pull request.
+- Its workflow runs on every pull request to the default branch. The workflow file needs a `pull_request` trigger with no `paths`, `paths-ignore` or `branches-ignore` filter. A `branches` list on that trigger must match the default branch. A required check that skips a pull request blocks it.
 - Its conclusion isn't `skipped`, `cancelled` or `neutral`.
 
-`install.sh` reads each workflow file through the GitHub API, so the check works from a `curl` run with no checkout. The checks it finds replace the ruleset's required checks. When it finds none, the ruleset keeps the checks it already had, and `install.sh` prints the command to run again after CI. On an existing repository, `--no-github-required-checks` leaves the required checks as they are.
+`install.sh` reads each workflow file through the GitHub API, so the check works from a `curl` run with no checkout.
 
-A repository that `install.sh` created in the same run has no CI run yet. The ruleset goes on without checks, and `install.sh` then waits for the first CI run of the pushed commit:
+The wait for the first CI run of a new repository follows these rules:
 
 - When no run starts within about 60 seconds, it stops waiting and prints the command to run again later.
 - It waits up to 1800 seconds for every run to finish. To change the limit, pass `--github-wait-timeout`.
 - When every run has finished, it adds the checks to the ruleset. A failed run still adds its checks, with a warning that pull requests stay blocked until CI passes.
 - When the wait times out or you press <kbd>Ctrl-C</kbd>, the ruleset stays without checks and `install.sh` prints the command to run again.
 
-To skip the wait, pass `--no-github-wait-checks`.
+</details>
 
 ## Preview the changes
 
@@ -287,5 +326,3 @@ These options control the GitHub step. Each one also works with the `github` com
 | `--github-wait-checks`, `--no-github-wait-checks` | On | Waits for the first CI run of a created repository and requires its checks. |
 | `--github-wait-timeout=SECONDS` | `1800` | Sets how long to wait for CI. |
 | `--dry-run` | Off | Prints the requests and git commands without running them. |
-
-Every interactive install also prints the non-interactive command that repeats your answers, before the **Proceed with project init** prompt. The command leaves out the token.

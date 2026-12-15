@@ -23,13 +23,13 @@ Both tools check `nodejs-script`, `eslint.config.js` and the `.js` files in `tes
    npm run lint
    ```
 
-   ESLint lists each problem it finds. Prettier runs only when ESLint finds no problems, and lists the files that need formatting.
+   ESLint lists each problem it finds. Prettier runs only when ESLint reports no errors, and lists the files that need formatting.
 
 The `Test Node.js` workflow runs `npm run lint` in CI, in its `Node.js 24, ubuntu-latest` job only. See [Test](../ci/test.mdx).
 
 ## Fix the code
 
-To fix what the tools can fix automatically, run `npm run lint-fix`. It runs ESLint with `--fix`. When no ESLint problems remain after those fixes, it runs Prettier with `--write`, which reformats the files in place.
+To fix what the tools can fix automatically, run `npm run lint-fix`. It runs ESLint with `--fix`. When no ESLint errors remain after those fixes, it runs Prettier with `--write`, which reformats the files in place.
 
 ## Lint another file
 

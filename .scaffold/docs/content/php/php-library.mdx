@@ -27,13 +27,13 @@ Replace the namespace, name and author with your own. In interactive mode, answe
 - PHPUnit, configured to report coverage of `src`
 - The `Test PHP` GitHub Actions workflow
 
-`install.sh` leaves out both entry points, `box.json`, the PHAR build and the `Release PHP` workflow. A library has no PHAR or script for that workflow to attach. It also commits no [`composer.lock`](./composer.mdx#lock-file).
+`install.sh` leaves out both entry points, `box.json`, the PHAR build and the `Release PHP` workflow. A library has no PHAR or script for that workflow to attach. A library also commits no [`composer.lock`](./composer.mdx#lock-file).
 
 When Renovate is on, which is the default, `install.sh` adds a rule to `renovate.json` so that Renovate skips the `require` section of `composer.json`. Those constraints are your package's public contract, so change them by hand.
 
 ## Add your classes
 
-PHP_CodeSniffer and PHPStan both report an error when neither `src` nor `tests/phpunit` holds a PHP file, so add your first class before you delete the placeholders.
+PHP_CodeSniffer and PHPStan both report an error when `src` and `tests/phpunit` hold no PHP file, so add your first class before you delete the placeholders.
 
 To replace the placeholder pair with your classes:
 
