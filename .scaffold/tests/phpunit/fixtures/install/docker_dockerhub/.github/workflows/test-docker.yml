@@ -58,7 +58,7 @@ jobs:
 
     # The Docker Hub credentials are secrets of this environment, so its
     # deployment policy applies before the job can read them.
-    environment: docker
+    environment: canary
 
     permissions:
       contents: read

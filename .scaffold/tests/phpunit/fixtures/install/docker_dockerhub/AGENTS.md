@@ -1,4 +1,4 @@
-@@ -10,233 +10,50 @@
+@@ -10,238 +10,55 @@
  for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
  testing, code quality tools, and CI/CD workflows.
  
@@ -10,32 +10,35 @@
 +release a version, follow it. Update it in the same change as any release
 +workflow.
  
++Every job that publishes a release uses the `release` environment, which only
++version tags can deploy to and a reviewer must approve. Keep it that way in any
++new or changed release workflow.
  
 -### Symfony Console Application
-+## Security audit
  
 -Multi-command CLI application structure:
-+`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and, on PHP
-+projects, Semgrep. The results appear under **Security > Code scanning** in the
-+GitHub repository.
  
 -- **Location:** `src/Command/` directory
 -- **Entry point:** `bin/force-crystal`
 -- **Use for:** Complex applications with multiple commands, shared logic, OOP
 -  architecture
++## Security audit
  
 -### Adding New Commands
-+## Docker
++`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and, on PHP
++projects, Semgrep. The results appear under **Security > Code scanning** in the
++GitHub repository.
  
 -To add a Symfony Console command:
-+### Building
  
 -1. Create class in `src/Command/YourCommand.php` extending
 -   `Symfony\Component\Console\Command\Command`
 -2. Register in `bin/force-crystal`: `$application->add(new YourCommand());`
 -3. Add functional test in `tests/phpunit/Functional/YourCommandTest.php`
--
--
++## Docker
+ 
++### Building
+ 
 -### Namespace Structure
 -
 -- Source code: `YodasHut\App\`
@@ -91,7 +94,7 @@
 +- `.github/workflows/release-docker.yml` - Build and push multi-arch image on tag, with provenance, an SBOM and an attestation
  
 -### Standalone Single-File Script
-+Both workflows push to Docker Hub. Docker Hub credentials are secrets of the `docker` environment, which allows only `main` and version tags to deploy:
++Both workflows push to Docker Hub, and only jobs of 2 environments may read the Docker Hub credentials. `release-docker.yml` uses `release`, which only version tags can deploy to. The canary push of `test-docker.yml` uses `canary`, which only `main` can deploy to. Store both secrets in both environments, and keep no repository copy:
 +- `DOCKER_USER` - Docker Hub username
 +- `DOCKER_PASS` - Docker Hub access token
  
@@ -246,6 +249,11 @@
 -what each release workflow publishes and the setup it needs. When asked to
 -release a version, follow it. Update it in the same change as any release
 -workflow.
+-
+-Every job that publishes a release uses the `release` environment, which only
+-version tags can deploy to and a reviewer must approve. Keep it that way in any
+-new or changed release workflow.
+-
 -
 -
 -## Security audit

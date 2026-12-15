@@ -219,3 +219,14 @@
  ## Releasing
  
  `RELEASING.md` describes how to release the project: where a release starts,
+@@ -230,10 +16,6 @@
+ what each release workflow publishes and the setup it needs. When asked to
+ release a version, follow it. Update it in the same change as any release
+ workflow.
+-
+-Every job that publishes a release uses the `release` environment, which only
+-version tags can deploy to and a reviewer must approve. Keep it that way in any
+-new or changed release workflow.
+ 
+ 
+ 
