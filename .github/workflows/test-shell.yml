@@ -29,7 +29,6 @@ jobs:
           - ubuntu-latest
           - ubuntu-24.04
           - macos-latest
-          - macos-15
           # yamllint disable-line #;< WINDOWS
           - windows-latest
           # yamllint disable-line #;> WINDOWS

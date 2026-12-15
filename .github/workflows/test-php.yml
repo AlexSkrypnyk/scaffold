@@ -30,11 +30,14 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # yamllint disable-line #;< WINDOWS
-          - windows-latest
-          # yamllint disable-line #;> WINDOWS
         php-versions: ['8.3', '8.4', '8.5', '8.6']
         deps: ['normal', 'lowest']
+        # yamllint disable-line #;< WINDOWS
+        include:
+          - os: windows-latest
+            php-versions: '8.4'
+            deps: 'normal'
+        # yamllint disable-line #;> WINDOWS
 
     steps:
       # yamllint disable-line #;< WINDOWS

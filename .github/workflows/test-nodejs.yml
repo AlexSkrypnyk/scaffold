@@ -30,10 +30,12 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # yamllint disable-line #;< WINDOWS
-          - windows-latest
-          # yamllint disable-line #;> WINDOWS
         node: [20, 22, 24]
+        # yamllint disable-line #;< WINDOWS
+        include:
+          - os: windows-latest
+            node: 24
+        # yamllint disable-line #;> WINDOWS
 
     steps:
       # yamllint disable-line #;< WINDOWS
