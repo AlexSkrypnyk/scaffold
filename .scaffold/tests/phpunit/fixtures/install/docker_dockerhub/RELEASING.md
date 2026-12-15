@@ -1,6 +1,6 @@
 @@ -30,90 +30,35 @@
  
- GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
+ GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, the command adds reviewers only from `--github-release-reviewers`, so pass it on GitHub Enterprise. Without a required reviewer, a pushed version tag publishes without approval.
  
 -### Release signing
 +### Docker image
@@ -45,7 +45,7 @@
     ```
  
 -2. Upload the public key to keys.openpgp.org:
-+   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** that `main` is its only rule. Delete any other rule, because it lets another branch read the credentials.
++   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** for a `main` branch rule, and add it when it's missing. Then delete every other rule, because it lets another branch read the credentials.
  
 -   ```bash
 -   gpg --export KEY_FINGERPRINT | curl -T - https://keys.openpgp.org
