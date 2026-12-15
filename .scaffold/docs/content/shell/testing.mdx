@@ -31,24 +31,36 @@ To run the tests from your project root:
 
 ## Write tests
 
-[`shell-command.bats`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/shell-command.bats) holds 6 example tests. Each test runs the script with the `tui_run` function from BATS Helpers, which feeds answers to the script's prompts. The tests check the output with BATS Helpers assertions such as `assert_output_contains` and `assert_any_line_matches_case`. They cover the following cases:
+[`shell-command.bats`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/shell-command.bats) holds 6 example tests. Each test runs the script with the `tui_run` function from BATS Helpers, which feeds answers to the script's prompts. The tests check the output with BATS Helpers assertions such as `assert_output_contains` and `assert_any_line_matches_case`. The example script asks for the number of sides on a die, so the tests cover the following cases:
 
 - Answers to the sides prompt and the `Proceed?` question
-- A sides answer and `SHOULD_PROCEED=y`, so the script skips the `Proceed?` question
+- A sides answer and the `SHOULD_PROCEED=y` environment variable, so the script skips the `Proceed?` question
 - A sides answer and `SHOULD_PROCEED=n`, so the script stops
 - 20 rolls of a 2-sided die, each checked to be `1` or `2`
 - A sides answer of `010`, read as the base-10 number 10
 - Sides answers outside 2-100 or not whole numbers, so the script exits with an error
 
-In a project with Docker support, [`entrypoint.bats`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/entrypoint.bats) tests `entrypoint.sh`. It runs `entrypoint.sh` from your working copy, so it needs no commit. Its tests check the startup line, the command passed with its arguments and that command's exit code.
+To add a test, copy a `@test` block in `shell-command.bats`. Then change the answers it passes to `tui_run` and the output it asserts.
 
-`shell-command.bats` loads [`_helper.bash`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/_helper.bash), which sets up every test:
+In a project with Docker support, [`entrypoint.bats`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/entrypoint.bats) tests `entrypoint.sh`. It runs `entrypoint.sh` from your working copy, so it needs no commit. Its tests check the startup line, the command passed with its arguments, that command's exit code and a command that doesn't exist.
+
+<details>
+<summary>What <code>_helper.bash</code> sets up for each test</summary>
+
+Every test file loads [`_helper.bash`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/bats/_helper.bash). It sets up every test:
 
 - It stops the run unless you start BATS from the project root.
 - It loads BATS Helpers.
 - It creates a temporary build directory and runs each test inside it.
 - It copies your last commit into the build directory when a test file sets `BATS_HELPERS_FIXTURE_EXPORT_CODEBASE_ENABLED=1`, as `shell-command.bats` does.
 
+</details>
+
 ## Coverage
 
-In CI, the [Test shell workflow](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-shell.yml) runs the tests under kcov on the `ubuntu-latest` runner to measure coverage. It writes HTML and Cobertura (`cobertura.xml`) reports to `.logs/.coverage-html`. It also writes the line coverage of each script to `.logs/coverage.txt` and posts that summary as a comment on a pull request. The job uploads the `.logs` directory as a build artifact. When the `CODECOV_TOKEN` secret is set, it also uploads the reports to [Codecov](https://codecov.io/).
+In CI, the [Test shell workflow](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-shell.yml) runs the tests under kcov on the `ubuntu-latest` runner to measure coverage. That job then does the following:
+
+- Writes HTML and Cobertura (`cobertura.xml`) reports to `.logs/.coverage-html`
+- Writes the line coverage of each script to `.logs/coverage.txt`, and posts that summary as a comment on a pull request
+- Uploads the `.logs` directory as a build artifact
+- Uploads the reports to [Codecov](https://codecov.io/) when the `CODECOV_TOKEN` secret is set

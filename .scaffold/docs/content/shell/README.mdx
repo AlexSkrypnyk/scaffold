@@ -12,7 +12,9 @@ Shell support is on by default. To leave it out, run `install.sh` with `--no-she
 
 ## 1 way to use Shell
 
-Shell support sets up 1 form: a single Bash script that runs from your repository, with BATS tests and ShellCheck linting. `install.sh` renames `shell-command.sh` to your project name with a `.sh` extension. To pick another name, pass it without the extension, such as `--shell-command-name=deploy` for `deploy.sh`, or answer the **Shell command name** prompt. The release workflow attaches the script to each GitHub release.
+Shell support sets up 1 form: a single Bash script that runs from your repository, with BATS tests and ShellCheck linting. The release workflow attaches the script to each GitHub release.
+
+`install.sh` renames `shell-command.sh` after your project, such as `acme-app.sh`. To pick another name, answer the **Shell command name** prompt, or pass the name without its extension to `--shell-command-name`. For example, `--shell-command-name=deploy` creates `deploy.sh`.
 
 ## Pages in this section
 
