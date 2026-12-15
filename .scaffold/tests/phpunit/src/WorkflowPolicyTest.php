@@ -196,6 +196,11 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'Docker Hub credentials in the canary environment' => [['on' => $branches, 'jobs' => ['canary' => ['environment' => 'canary', 'steps' => [$docker_login, $push_image]]]], []];
     yield 'Docker Hub credentials without an environment' => [['on' => $branches, 'jobs' => ['canary' => ['steps' => [$docker_login]]]], ['release.yml: job "canary" reads "DOCKER_USER" outside the "release" or "canary" environment.', 'release.yml: job "canary" reads "DOCKER_PASS" outside the "release" or "canary" environment.']];
     yield 'signing key in the canary environment' => [['on' => $branches, 'jobs' => ['canary' => ['environment' => 'canary', 'steps' => [$sign]]]], ['release.yml: job "canary" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
+    yield 'upload after an approved job that may be skipped' => [['on' => $tags, 'jobs' => ['build' => ['environment' => 'release', 'steps' => []], 'publish' => ['needs' => 'build', 'if' => '${{ always() }}', 'steps' => [$upload]]]], [$unapproved]];
+    yield 'upload after an approved job that may fail' => [['on' => $tags, 'jobs' => ['build' => ['environment' => 'release', 'steps' => []], 'publish' => ['needs' => 'build', 'if' => 'failure() || success()', 'steps' => [$upload]]]], [$unapproved]];
+    yield 'upload after an approved job with a plain condition' => [['on' => $tags, 'jobs' => ['build' => ['environment' => 'release', 'steps' => []], 'publish' => ['needs' => 'build', 'if' => "github.ref_type == 'tag'", 'steps' => [$upload]]]], []];
+    yield 'signing key by index' => [['on' => $branches, 'jobs' => ['test' => ['steps' => [['env' => ['KEY' => "\${{ secrets['GPG_PRIVATE_KEY'] }}"], 'run' => 'true']]]]], ['release.yml: job "test" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
+    yield 'signing key in workflow env' => [['on' => $branches, 'env' => ['KEY' => '${{ secrets.GPG_PRIVATE_KEY }}'], 'jobs' => ['test' => ['steps' => [['run' => 'true']]]]], ['release.yml: job "test" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
     yield 'similar secret name' => [['on' => $branches, 'jobs' => ['test' => ['steps' => [['env' => ['TOKEN' => '${{ secrets.DOCKER_USERNAME }}'], 'run' => 'true']]]]], []];
   }
 
@@ -211,7 +216,9 @@ final class WorkflowPolicyTest extends UnitTestCase {
     $triggers = is_array($workflow['on'] ?? NULL) ? $workflow['on'] : [];
     $on_tag = is_array($triggers['push'] ?? NULL) && isset($triggers['push']['tags']);
 
-    // A job that needs an approved job runs only after the approval.
+    // A job that needs an approved job runs only after the approval, unless a
+    // status function in its condition lets it run after a skipped or failed
+    // dependency.
     $approved = [];
 
     do {
@@ -225,7 +232,10 @@ final class WorkflowPolicyTest extends UnitTestCase {
         $needs = is_array($job['needs'] ?? NULL) ? $job['needs'] : [$job['needs'] ?? NULL];
         $needs = array_filter($needs, is_string(...));
 
-        if (self::environmentName($job) === 'release' || array_intersect($needs, $approved) !== []) {
+        $condition = is_string($job['if'] ?? NULL) ? $job['if'] : '';
+        $waits = preg_match('/\b(always|failure|cancelled)\(\)/', $condition) !== 1 && array_intersect($needs, $approved) !== [];
+
+        if (self::environmentName($job) === 'release' || $waits) {
           $approved[] = $job_id;
         }
       }
@@ -244,10 +254,11 @@ final class WorkflowPolicyTest extends UnitTestCase {
         $violations[] = $location . ' publishes without waiting for the approval of the "release" environment.';
       }
 
-      $encoded = (string) json_encode($job);
+      // A workflow-level env value reaches every job.
+      $encoded = json_encode($workflow['env'] ?? []) . json_encode($job);
 
       foreach (self::SECRET_ENVIRONMENTS as $secret => $environments) {
-        if (preg_match('/secrets\.' . $secret . '\b/', $encoded) === 1 && !in_array(self::environmentName($job), $environments, TRUE)) {
+        if (preg_match('/secrets(\.' . $secret . '\b|\[\W*' . $secret . '\W*\])/', $encoded) === 1 && !in_array(self::environmentName($job), $environments, TRUE)) {
           $violations[] = sprintf('%s reads "%s" outside the "%s" environment.', $location, $secret, implode('" or "', $environments));
         }
       }
