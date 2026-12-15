@@ -6,9 +6,16 @@ sidebar_position: 0
 
 # CI
 
-Scaffold ships continuous integration (CI) workflows that lint, test and release your project, and a configuration for Renovate, a bot that updates your dependencies. This section is for maintainers of a project created from Scaffold. Use it to look up what each workflow runs, when it runs and how to change its behavior.
+Scaffold ships continuous integration (CI) workflows that lint, test and release your project. It also ships a configuration for Renovate, a bot that updates your dependencies. This section is for maintainers of a project created from Scaffold. Use it to look up what each workflow runs, when it runs and how to change its behavior.
 
-The workflows run on GitHub Actions, the CI service built into GitHub. A workflow is a YAML file in your repository's `.github/workflows` directory. An event starts it, such as a push, a pull request, a schedule or a manual run. Each workflow runs 1 or more jobs, and each job runs its steps in order on a runner, a machine GitHub provides.
+The workflows run on GitHub Actions, the CI service built into GitHub.
+
+<details>
+<summary>How GitHub Actions runs a workflow</summary>
+
+A workflow is a YAML file in your repository's `.github/workflows` directory. An event starts it, such as a push, a pull request, a schedule or a manual run. Each workflow runs 1 or more jobs. Each job runs its steps in order on a runner, a machine GitHub provides.
+
+</details>
 
 The following table lists the pages in this section:
 
@@ -25,14 +32,14 @@ The following table lists the pages in this section:
 
 ## Workflow security
 
-Every job gets a `GITHUB_TOKEN`, a token that can change your repository within the permissions the workflow grants. Every workflow Scaffold ships follows 4 rules that limit what a compromised step can do with it. Follow the same rules in any workflow you add:
+Every job gets a `GITHUB_TOKEN`, a token that can change your repository within the permissions the workflow grants. Every workflow Scaffold ships follows 4 rules that limit what a compromised step can do with that token. Follow the same rules in any workflow you add:
 
 - Set `permissions: {}` at the top of the workflow, and grant each job only the permissions it uses. A job that checks out code needs `contents: read`.
 - Pin each action to a full commit SHA, with its version in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7`. Renovate updates the SHA and the comment together.
 - Set `persist-credentials: false` on each `actions/checkout` step, so the token stays out of the checked-out repository's Git configuration.
-- Install dependencies with `npm ci --ignore-scripts` or `npm install --ignore-scripts`, and with `composer install --no-scripts`. The flags stop dependencies' install scripts from running with the job's token. Composer plugins listed in `config.allow-plugins` still run, because `composer lint`, `composer normalize` and `composer build` need them.
+- Install npm dependencies with `npm ci --ignore-scripts` or `npm install --ignore-scripts`, and Composer dependencies with `composer install --no-scripts`. The flags stop dependencies' install scripts from running with the job's token. Composer plugins listed in `config.allow-plugins` of `composer.json` still run, because `composer lint`, `composer normalize` and `composer build` need them.
 
-The [Test Actions](test.mdx#test-actions) workflow runs zizmor, which reports a checkout without `persist-credentials: false`.
+The [Test Actions](test.mdx#test-actions) workflow runs zizmor, which reports a checkout that lacks `persist-credentials: false`.
 
 ## Background reading
 

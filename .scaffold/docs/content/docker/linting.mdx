@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # Linting
 
-Hadolint checks a `Dockerfile` for common mistakes and departures from Dockerfile best practices. This page is for developers who change the `Dockerfile` in a project generated from Scaffold. Follow it to lint the `Dockerfile` before you build an image.
+Hadolint checks a `Dockerfile` for common mistakes and for departures from Dockerfile best practices. This page is for developers who change the `Dockerfile` in a project generated from Scaffold. Follow it to lint the `Dockerfile` before you build an image.
 
 ## Check the Dockerfile
 
@@ -18,9 +18,9 @@ To check the `Dockerfile`:
    hadolint Dockerfile
    ```
 
-   Hadolint lists each problem with its line number and rule code.
+   Hadolint lists each problem with its line number and rule code. It prints nothing when it finds no problem.
 
-The `test-docker.yml` workflow runs Hadolint on the `Dockerfile` in CI too. To let CI pass when Hadolint fails, see [Testing](./testing.mdx).
+The `test-docker.yml` workflow runs the same check in CI. To let CI pass when Hadolint fails, see [Testing](./testing.mdx).
 
 ## Hadolint settings
 

@@ -6,7 +6,7 @@ cspell: ignore acmeapp
 
 # Publishing
 
-2 GitHub Actions workflows build your project's image for `linux/amd64` and `linux/arm64` and push it to the registry you picked in `install.sh`: GitHub Container Registry (GHCR) or Docker Hub. This page is for developers who publish that image from a project generated from Scaffold. It covers when each tag gets published and how to set up the registry and the image name the workflows use.
+2 GitHub Actions workflows build your project's image for `linux/amd64` and `linux/arm64`. They push it to the registry you picked in `install.sh`, GitHub Container Registry (GHCR) or Docker Hub. This page is for developers who publish that image from a project generated from Scaffold. It covers when each tag gets published and how to set up the registry and the image name the workflows use.
 
 ## Published tags
 
@@ -17,11 +17,11 @@ The following table lists the image tags each workflow pushes:
 | `canary` | [`test-docker.yml`](./testing.mdx) | On a push to `main`, after the workflow's tests pass |
 | The Git tag's name and `latest` | [`release-docker.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/release-docker.yml) | On a push of a Git tag that passes the [release checks](../ci/release.mdx#release-checks), after a reviewer [approves the release](../ci/release.mdx#release-approval) |
 
-The `canary` tag points to the last image that the `Docker canary` job pushed from `main`, so you can try changes between tagged releases. The workflows never publish an image from a pull request, including one from a fork. To change the image tags for a release, edit the `docker/metadata-action` step in `release-docker.yml`.
+The `canary` tag points to the last image that the `Docker canary` job of `test-docker.yml` pushed from `main`, so you can try changes between tagged releases. The workflows never publish an image from a pull request, including one from a fork. To change the image tags for a release, edit the `docker/metadata-action` step in `release-docker.yml`.
 
 ## Provenance and SBOM
 
-`release-docker.yml` builds each release image with a build provenance record in `mode=max` and a software bill of materials (SBOM), a list of the packages in the image. Both are stored with the image in the registry. The workflow then signs an attestation for the pushed image digest and pushes it to the registry too. On a private repository, it skips the attestation, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud.
+`release-docker.yml` builds each release image with a build provenance record in `mode=max` and a software bill of materials (SBOM). The SBOM lists the packages in the image, and the registry stores both records with the image. The workflow then signs an attestation for the pushed image digest and pushes it to the registry too. On a private repository, it skips the attestation, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud.
 
 To verify a release image with [GitHub CLI](https://cli.github.com/), run the following command. It passes only for an image that `release-docker.yml` built from the release's tag:
 
@@ -29,7 +29,20 @@ To verify a release image with [GitHub CLI](https://cli.github.com/), run the fo
 gh attestation verify oci://IMAGE:TAG --repo OWNER/REPO --cert-identity-regex '^https://github\.com/(?i:OWNER/REPO)/\.github/workflows/release-docker\.yml@refs/tags/\QTAG\E$'
 ```
 
-Replace `IMAGE` with the image name and its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`. Replace `TAG` with the release's version tag, such as `1.2.3`, which is also the image tag, and `OWNER/REPO` with the repository. The `latest` and `canary` tags have no release tag to check against, so verify a version-tagged image. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally.
+Replace the placeholders:
+
+- `IMAGE`: the image name with its registry host, such as `ghcr.io/acmeapp/acme-app` or `index.docker.io/acmeapp/acme-app`
+- `TAG`: the release's version tag, such as `1.2.3`, which is also the image tag
+- `OWNER/REPO`: the repository
+
+Verify a version-tagged image, because the `latest` and `canary` tags have no release tag to check against.
+
+<details>
+<summary>How the identity pattern matches</summary>
+
+The attestation records the repository with its exact case, and `(?i:...)` lets `OWNER/REPO` match it in any case. `\Q...\E` matches the tag literally.
+
+</details>
 
 ## Set up GitHub Container Registry
 
@@ -41,15 +54,22 @@ On GHCR, both workflows sign in with the workflow's `GITHUB_TOKEN`, so they need
 
 ## Set up Docker Hub credentials
 
-On Docker Hub, both workflows sign in with the `DOCKER_USER` and `DOCKER_PASS` secrets. `release-docker.yml` reads them from the `release` environment, which only version tags can deploy to. The canary push of `test-docker.yml` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name. To add them:
+On Docker Hub, both workflows sign in with the `DOCKER_USER` and `DOCKER_PASS` secrets. Each workflow reads them from its own deployment environment, and only the refs in the table can deploy to that environment:
+
+| Workflow | Environment | Refs that can deploy |
+|---|---|---|
+| `release-docker.yml` | `release` | Version tags |
+| `test-docker.yml`, canary push | `canary` | `main` |
+
+A workflow on a pull request or another branch can't read the secrets, so it can't push an image under the project's name. [`install.sh github`](../github.mdx#security-settings) creates both environments with their rules, so after you run it, start at step 3. To add the secrets:
 
 1. Create the `release` environment, as [Release approval](../ci/release.mdx#release-approval) describes.
-2. In your repository, open **Settings > Environments** and create a `canary` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Branch** ref type and the `main` name pattern. [`install.sh github`](../github.mdx#security-settings) creates both environments with their rules.
+2. In your repository, open **Settings > Environments** and create a `canary` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Branch** ref type and the `main` name pattern.
 3. In each of the 2 environments, under **Environment secrets**, add a `DOCKER_USER` secret with your Docker Hub username.
 4. In each of the 2 environments, add a `DOCKER_PASS` secret with a Docker Hub access token.
-5. Delete every other copy of `DOCKER_USER` and `DOCKER_PASS`: repository secrets under **Settings > Secrets and variables > Actions**, and secrets of any other environment. A job that uses an environment also reads repository secrets, so the policies protect the credentials only after the other copies are gone.
+5. Delete every other copy of `DOCKER_USER` and `DOCKER_PASS`: repository secrets under **Settings > Secrets and variables > Actions**, and secrets of any other environment. A job that uses an environment also reads repository secrets, so the environments' deployment rules protect the credentials only after the other copies are gone.
 6. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
 
 ## Override the image name
 
-Both workflows publish to the image name from `install.sh`. To publish to another image without editing the workflows, set the `DOCKER_IMAGE` repository or organization variable to that image name. On GHCR, the name starts with `ghcr.io/` and the repository owner, because `GITHUB_TOKEN` pushes only to that owner's packages. Create the variable on the **Variables** tab of **Settings > Secrets and variables > Actions**, because the workflows ignore a secret with that name. For example, point `DOCKER_IMAGE` at a throwaway image to test the pipeline end to end.
+Both workflows publish to the image name from `install.sh`. To publish to another image without editing the workflows, set a `DOCKER_IMAGE` variable to that image name. Create it as a repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**, or as an organization variable. The workflows read only variables, so a secret named `DOCKER_IMAGE` has no effect. On GHCR, start the name with `ghcr.io/` and the repository owner, because `GITHUB_TOKEN` pushes only to that owner's packages. To test the pipeline end to end, point `DOCKER_IMAGE` at a throwaway image.

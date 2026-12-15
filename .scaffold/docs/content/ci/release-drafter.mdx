@@ -9,9 +9,16 @@ sidebar_position: 5
 
 ## Workflow
 
-The `Draft release notes` workflow, `.github/workflows/draft-release-notes.yml`, runs Release Drafter on every push to the `main` branch and on every tag push. Each run updates the draft from `.github/release-drafter.yml`. The workflow authenticates with `GITHUB_TOKEN`, the token GitHub creates for every run, so it needs no secret. The workflow grants that token 2 permissions: `contents: write` to update the draft and `pull-requests: read` to list the merged pull requests. Runs queue one at a time, so 2 quick pushes update the same draft.
+The `Draft release notes` workflow, `.github/workflows/draft-release-notes.yml`, runs Release Drafter on every push to the `main` branch and on every tag push. Each run updates the draft from `.github/release-drafter.yml`. A run waits until the previous run finishes, so 2 quick pushes update 1 draft.
 
-A release workflow attaches the project's assets to the draft and then publishes it. A project with no release assets, such as a PHP class library, publishes the draft on the **Releases** page. [Release workflows](release.mdx#release-workflows) lists each workflow and the page that covers it. The Scaffold repository's [Releases](https://github.com/AlexSkrypnyk/scaffold/releases) page shows releases drafted this way.
+<details>
+<summary>Token and permissions</summary>
+
+The workflow authenticates with `GITHUB_TOKEN`, the token GitHub creates for every run, so it needs no secret. The workflow grants that token 2 permissions: `contents: write` to update the draft and `pull-requests: read` to list the merged pull requests.
+
+</details>
+
+The `Release PHP`, `Release Node.js` and `Release Shell` workflows attach the project's assets to the draft, and the last of them to run publishes it. In a project with none of these workflows, such as a PHP class library, publish the draft yourself on your repository's **Releases** page. [Release workflows](release.mdx#release-workflows) lists each workflow and the page that covers it. The Scaffold repository's [Releases](https://github.com/AlexSkrypnyk/scaffold/releases) page shows releases drafted this way.
 
 `install.sh` keeps Release Drafter by default. To leave it out of a new project, answer no to the `install.sh` prompt **Use GitHub release drafter**, or pass `--no-release-drafter`. To remove it from an existing project, delete `.github/workflows/draft-release-notes.yml` and `.github/release-drafter.yml`.
 
@@ -24,9 +31,14 @@ The workflow reads the `RELEASE_VERSION_SCHEME` repository variable to pick the 
 | Unset, or any value other than `calver` | [Semantic Versioning (SemVer)](https://semver.org/) | The last release's version with the minor part bumped, so `2.4.3` becomes `2.5.0` |
 | `calver` | [Calendar Versioning (CalVer)](https://calver.org/) | `YY.M.N` from the run date, such as `25.12.0` for the first release of December 2025 and `25.12.1` for the second |
 
+Set the variable on the **Variables** tab of your repository's **Settings > Secrets and variables > Actions**. After you set it to `calver`, the **Set version** step of the next `Draft release notes` run logs `Using CalVer:` and the version.
+
+<details>
+<summary>How CalVer picks the patch number</summary>
+
 Under CalVer, the workflow reads the patch number `N` from the repository's tags. It takes the highest `YY.M.N` tag of the current month and adds 1, or uses `0` when the month has no tag yet. A tag with a suffix, such as `25.12.0-rc1`, doesn't count.
 
-Set the variable on the **Variables** tab of your repository's **Settings > Secrets and variables > Actions**. After you set it to `calver`, the **Set version** step of the next `Draft release notes` run logs `Using CalVer:` and the version.
+</details>
 
 ## Configuration
 
@@ -50,7 +62,14 @@ The following table describes each setting:
 | `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
-A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter skips text between backticks, so the backtick is escaped too: otherwise a code span could carry an unescaped `[`. A code span in a title renders as plain text. The author mention comes from `@$AUTHOR` in `change-template`, so it stays. Add `#` to the string to stop issue links.
+A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. To also stop issue links, add `#` to the `change-title-escapes` string.
+
+<details>
+<summary>How each escape works</summary>
+
+Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter escapes nothing between backticks, so a code span could carry an unescaped `[`. Escaping the backtick stops that, and a code span in a title renders as plain text. The author mention comes from `@$AUTHOR` in `change-template`, outside `$TITLE`, so the `@` escape leaves it in place.
+
+</details>
 
 The following table lists the lines of `template`:
 

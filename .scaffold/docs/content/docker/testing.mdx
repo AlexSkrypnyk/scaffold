@@ -5,11 +5,11 @@ sidebar_position: 4
 
 # Testing
 
-The [`test-docker.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-docker.yml) workflow lints the `Dockerfile` and checks that the image builds and that a container from it exits without an error. This page is for developers who change the `Dockerfile` or `entrypoint.sh` in a project generated from Scaffold. It covers when the workflow runs and what it checks.
+The [`test-docker.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/test-docker.yml) workflow lints the `Dockerfile`, builds the image and checks that a container from it exits without an error. This page is for developers who change the `Dockerfile` or `entrypoint.sh` in a project generated from Scaffold. It covers when the workflow runs and what it checks.
 
 ## When the workflow runs
 
-The workflow runs on every push to `main` and on every pull request that targets `main` or a `feature/**` branch. When a pull request breaks the `Dockerfile` or `entrypoint.sh`, the workflow fails, so you see the break before you merge. The workflow also has daily and manual runs. See [Trigger conditions](../ci/test.mdx#trigger-conditions).
+The workflow runs on every push to `main` and on every pull request that targets `main` or a `feature/**` branch. When a pull request breaks the `Dockerfile` or `entrypoint.sh`, the workflow fails, so you see the break before you merge. It also runs daily when scheduled builds are on, and you can start it by hand from the **Actions** tab. See [Trigger conditions](../ci/test.mdx#trigger-conditions).
 
 ## What the workflow checks
 

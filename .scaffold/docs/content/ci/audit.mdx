@@ -5,7 +5,7 @@ sidebar_position: 1.5
 
 # Audit
 
-The `Audit` workflow scans your project for security problems and rates its security practices. This page is for maintainers of a project created from Scaffold. It lists what each job checks, when the workflow runs and where you read the results.
+The `Audit` workflow scans your project for security problems and rates its security practices. This page is for maintainers of a project created from Scaffold. It lists what each job checks, when the workflow runs and where to read the results.
 
 `install.sh` adds the workflow to new projects by default. To leave it out, answer no to **Use security audit** or pass `--no-audit`. In an existing project, delete `.github/workflows/audit.yml`.
 
@@ -13,8 +13,15 @@ The `Audit` workflow scans your project for security problems and rates its secu
 
 The workflow runs 2 jobs on `ubuntu-latest`:
 
-- `Audit` scores the repository's security practices with [OpenSSF Scorecard](https://scorecard.dev/). It checks practices such as branch protection, pinned dependencies and signed releases. Scorecard reads the files from the Git checkout, so the `export-ignore` paths in `.gitattributes`, such as `.github`, still count. It skips pull requests, because a pull request doesn't change the repository settings and history that most Scorecard checks rate. To check pinned actions and workflow permissions on a pull request, turn on [GitHub Actions linting](test.mdx#test-actions).
+- `Audit` scores the repository's security practices, such as branch protection, pinned dependencies and signed releases, with [OpenSSF Scorecard](https://scorecard.dev/). It skips pull requests. To check pinned actions and workflow permissions on a pull request, turn on [GitHub Actions linting](test.mdx#test-actions).
 - `Security` scans the code for vulnerabilities. It skips runs that a branch protection change starts.
+
+<details>
+<summary>What Scorecard reads, and why it skips pull requests</summary>
+
+Scorecard reads the files from the Git checkout, so the `export-ignore` paths in `.gitattributes`, such as `.github`, still count. Most Scorecard checks rate the repository's settings and history, which a pull request doesn't change.
+
+</details>
 
 The following table lists the scans the `Security` job runs:
 
@@ -32,7 +39,7 @@ The workflow runs on the following events:
 
 - A pull request that targets `main` or a branch that begins with `feature/`.
 - A push to `main`.
-- A weekly scheduled run on Mondays at 05:37 UTC, which keeps the Scorecard result current. `--no-schedule` leaves this run in place.
+- A weekly scheduled run on Mondays at 05:37 UTC, which keeps the Scorecard result current. The `install.sh` option `--no-schedule` removes only the daily runs of the test workflows, so this weekly run stays.
 - A change to the repository's branch protection rules.
 
 ## Read the results

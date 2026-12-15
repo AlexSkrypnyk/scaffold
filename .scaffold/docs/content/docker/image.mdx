@@ -6,7 +6,7 @@ cspell: ignore opencontainers yournamespace yourproject
 
 # Image
 
-This page is for developers who change or run the Docker image in a project generated from Scaffold. It covers what the image contains and how to build it and run a container on your machine.
+This page is for developers who change or run the Docker image in a project generated from Scaffold. It covers what the image contains, then how to build it and run a container on your machine.
 
 ## Dockerfile
 
@@ -26,7 +26,7 @@ The full file pins `alpine:3` to a digest. It also sets the `org.opencontainers.
 
 ## Entrypoint
 
-The [`entrypoint.sh`](https://github.com/AlexSkrypnyk/scaffold/blob/main/entrypoint.sh) script sets strict shell options with `set -euo pipefail` and prints a line with your project name, such as `acme-app is running`. It then runs the container's arguments as a command with `exec`. With no arguments, the script ends after that line, so the container exits.
+The [`entrypoint.sh`](https://github.com/AlexSkrypnyk/scaffold/blob/main/entrypoint.sh) script sets strict shell options with `set -euo pipefail`. It prints a line with your project name, such as `acme-app is running`, then runs the container's arguments as a command with `exec`. With no arguments, the script ends after that line, so the container exits.
 
 ## Build and run the image
 
