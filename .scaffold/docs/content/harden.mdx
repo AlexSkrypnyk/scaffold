@@ -19,16 +19,21 @@ Make sure you have the following:
 
 [OpenSSF Scorecard](https://scorecard.dev/) scores the repository's security practices with a list of checks, each from 0 to 10. The `Audit` workflow publishes the result after each run on `main`.
 
-To read the result, open `https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO`. Replace `OWNER` and `REPO` with your repository's owner and name. Until the `Audit` workflow has run once on `main`, the viewer reports that the repository isn't found.
+To read the result, open `https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO`. Replace `OWNER` and `REPO` with your repository's owner and name. Until the first `Audit` run on `main`, the viewer reports that the repository isn't found.
 
 Most checks score the files and settings that Scaffold and `install.sh github` set up. The Code-Review, Branch-Protection and Signed-Releases checks need you, as the next sections describe.
 
 ## Decide on required reviews
 
-Scorecard's Code-Review and Branch-Protection checks want a second person to approve each change:
+Scorecard's Code-Review and Branch-Protection checks score higher when a second person approves each change.
+
+<details>
+<summary>How the 2 checks score approvals</summary>
 
 - Code-Review scores about the 30 most recent commits. Each change merged without an approval lowers the score.
 - Branch-Protection scores the default branch's protection in 5 tiers. Each tier counts only after every lower tier is met in full. The `default-branch` ruleset that `install.sh github` applies blocks force pushes and deleting the branch, which meets the first tier. The second tier needs at least 1 required approval. Until the ruleset requires an approval, its required status checks earn no points.
+
+</details>
 
 A maintainer can't approve their own pull request. Pick the option that fits your project:
 
@@ -53,7 +58,7 @@ To earn the badge:
 2. Add the project with your repository's URL.
 3. Answer every passing criterion. The first of the following tables lists the evidence to link, and the second lists the criteria that need your own answer.
 4. In `README.md`, find the commented-out OpenSSF Best Practices badge. Replace `PROJECT_ID` in it with the number in the project's bestpractices.dev URL.
-5. Move the badge out of the comment and delete the comment. Confirm that the badge on your repository's page reads **passing**. Before the project meets every criterion, the badge shows its progress.
+5. Move the badge out of the comment and delete the comment. Confirm that the badge on your GitHub repository's page reads **passing**. Before the project meets every criterion, the badge shows its progress.
 
 ### Criteria the template covers
 

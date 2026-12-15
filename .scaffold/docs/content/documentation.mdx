@@ -21,7 +21,7 @@ You can reuse the configuration and structure of this site for your own project.
 
 ## Replace the logo
 
-`install.sh` writes placeholder logos as SVG files, each with a version for dark mode:
+Scaffold ships placeholder logos as SVG files, each with a version for dark mode. `install.sh` writes your project name into them:
 
 | File | Shows | Used by |
 |---|---|---|
@@ -91,7 +91,14 @@ To check the files, run `npm run build`, then open `build/llms.txt` and `build/l
 
 ## Preview pull requests on Netlify
 
-The Test Docs workflow builds and tests the site on every push to `main`. It also runs on every pull request into `main` or into a branch that matches `feature/**`. When the repository has the `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` secrets, the workflow deploys each build except scheduled runs to Netlify and comments the preview link on the pull request. The workflow skips the deploy on a pull request from a fork, because GitHub passes it no secrets.
+The Test Docs workflow builds and tests the site on pushes and pull requests. When the repository has 2 Netlify secrets, the workflow also deploys each build to Netlify and comments the preview link on the pull request.
+
+<details>
+<summary>Which runs deploy</summary>
+
+The workflow runs on every push to `main` and on every pull request into `main` or into a branch that matches `feature/**`. It deploys every run except a scheduled run. It skips the deploy on a pull request from a fork, because GitHub passes that pull request no secrets.
+
+</details>
 
 To set up Netlify previews:
 
@@ -108,13 +115,18 @@ To set up Netlify previews:
 
 The [Release docs](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/release-docs.yml) workflow builds the site and deploys it to GitHub Pages when you push a tag whose name has no `/`. You can also start it by hand from the **Actions** tab and enter a **Release version**. The site footer shows the tag name, or the version you entered.
 
-The workflow fails until 2 repository settings allow the deploy. Both are required. To set them up before your first release:
+The workflow fails until 2 repository settings allow the deploy. To set them up before your first release:
 
 1. In your GitHub repository, click **Settings > Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 2. Click **Settings > Environments > github-pages**. Under **Deployment branches and tags**, add a rule with the **Tag** ref type and the `*` name pattern. The `github-pages` environment accepts only the default branch by default, so a tag run can't deploy without this rule.
 3. Push a tag. In the **Actions** tab, confirm that the Release docs run passes and its job links to the published site.
 
+<details>
+<summary>How runs deploy</summary>
+
 The workflow runs in the `pages` concurrency group, so a new run cancels any run in progress. Only the most recent run deploys. The job deploys to the `github-pages` environment and sets its URL from the `Setup GitHub pages` step.
+
+</details>
 
 ## Embed a terminal recording
 
@@ -139,7 +151,7 @@ To add a recording to a page:
 3. Run `npm start`.
 4. Open the page. Confirm that the player shows the recording.
 
-The component loads the asciinema player's script and styles from the jsDelivr CDN. It pins both to an exact version with a Subresource Integrity (SRI) hash, so the browser refuses a file that differs from the pinned one. It loads them only in the browser, so the server-side build can render pages that use it. The following table lists the props the component passes to the player:
+The following table lists the props the component passes to the player:
 
 | Prop | Default |
 |---|---|
@@ -155,3 +167,10 @@ The component loads the asciinema player's script and styles from the jsDelivr C
 | `terminalFontFamily` | `Consolas, "Courier New", Courier, "Liberation Mono", monospace` |
 
 The component passes any other prop to the `div` that holds the player.
+
+<details>
+<summary>How the component loads the player</summary>
+
+The component loads the asciinema player's script and styles from the jsDelivr CDN. It pins both to an exact version with a Subresource Integrity (SRI) hash, so the browser refuses a file that differs from the pinned one. It loads them only in the browser, so the server-side build can render pages that use it.
+
+</details>
