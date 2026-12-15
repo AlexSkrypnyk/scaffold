@@ -184,17 +184,20 @@ Names match without regard to case, as they do on GitHub. `install.sh` deletes e
 | Private vulnerability reporting | The **Security** tab shows **Report a vulnerability**, the channel that `SECURITY.md` names. |
 | Workflow token | Workflows get a read-only `GITHUB_TOKEN` unless a workflow's `permissions` asks for more. |
 | `tags` ruleset | Only the maintain and admin repository roles can create, move or delete tags. |
-| `release` environment | Only tags that match `*.*.*` can deploy to the environment that holds the signing secrets. |
+| `release` environment | Only tags that match `*.*.*` can deploy to the environment that holds the release secrets, and a required reviewer approves each release job. |
+| `canary` environment | Only `main` can deploy to the environment that holds the Docker Hub credentials of the canary push. `install.sh` creates it only when `test-docker.yml` uses it. |
 
 A 403 skips only its setting. On a private repository, `install.sh` skips secret scanning and private vulnerability reporting. GitHub offers private vulnerability reporting only on public repositories, and secret scanning on a private repository needs GitHub Secret Protection.
 
 A tag push starts the release workflows, so the `tags` ruleset matches every tag. `install.sh` manages it like the default branch ruleset: it finds the ruleset by name and keeps the rules and bypass actors it doesn't manage.
 
-The release workflows read the signing key from the secrets of the `release` environment. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the key in a branch workflow. What `install.sh` changes depends on the environment's **Deployment branches and tags** setting:
+The release workflows publish from jobs of the `release` environment, which hold the signing key and, on Docker Hub, the registry credentials. A job reads those secrets only when its ref can deploy to the environment. Limiting the environment to version tags stops a collaborator with write access from reading the secrets in a branch workflow. The canary push of `test-docker.yml` reads the Docker Hub credentials from the `canary` environment, which `install.sh` limits to `main` in the same way. What `install.sh` changes in each environment depends on its **Deployment branches and tags** setting:
 
-- A missing environment is created with **Selected branches and tags** and a `*.*.*` tag rule.
-- An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets the `*.*.*` tag rule when it has no rule.
-- An environment with **Selected branches and tags** keeps its rules. It gets the `*.*.*` tag rule when it has no rule.
+- A missing environment is created with **Selected branches and tags** and its rule: a `*.*.*` tag rule for `release`, a `main` branch rule for `canary`.
+- An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets its rule when it has no rule.
+- An environment with **Selected branches and tags** keeps its rules. It gets its rule when it has no rule.
+
+Every release job waits until a required reviewer of the `release` environment approves it. `install.sh` keeps the reviewers the environment has. When it has none, `install.sh` adds the token's user. To pick the reviewers, pass their logins to `--github-release-reviewers`, such as `--github-release-reviewers=jane,john`. `install.sh` adds each one the environment doesn't have, and prints the added logins in the `Release environment:` line. GitHub offers required reviewers on a private repository only on GitHub Enterprise, so `install.sh` adds none there and says so in that line.
 
 To store the signing secrets, follow `RELEASING.md` in your project.
 
@@ -277,6 +280,7 @@ These options control the GitHub step. Each one also works with the `github` com
 | `--github-labels`, `--no-github-labels` | On | Applies the labels. |
 | `--github-labels-prune`, `--no-github-labels-prune` | On | Deletes labels that aren't in the list. |
 | `--github-security`, `--no-github-security` | On | Applies the security settings. |
+| `--github-release-reviewers=VALUE` | The token's user, when the `release` environment has no reviewers | Adds the required reviewers of the `release` environment, as comma-separated GitHub logins. |
 | `--github-immutable-releases`, `--no-github-immutable-releases` | On | Makes published releases immutable. |
 | `--github-ruleset`, `--no-github-ruleset` | On | Applies the default branch ruleset. |
 | `--github-required-checks`, `--no-github-required-checks` | On | Requires the checks of the latest CI run on an existing repository. |

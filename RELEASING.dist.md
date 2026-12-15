@@ -14,6 +14,27 @@ The `Draft release notes` workflow keeps a draft release, with notes for every p
 [//]: # (#;> RELEASEDRAFTER)
 In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
 
+[//]: # (#;< RELEASE_APPROVAL)
+### Release approval
+
+Each release workflow publishes from a job that uses the `release` environment. That job waits until a reviewer of the environment approves it, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.
+
+To create the environment, run the following command in the project's root directory:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
+```
+
+The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags. When the environment has no reviewers, the command makes the token's user its reviewer. To pick the reviewers, add `--github-release-reviewers=LOGIN1,LOGIN2` to the command.
+
+Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store a secret in the environment. An environment with deployment rules from before keeps them. Under **Settings > Environments > release**, check that 1 of its rules matches your version tags, such as `*.*.*`. Then check that **Required reviewers** lists at least 1 maintainer.
+
+A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read its secrets.
+
+GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
+
+[//]: # (#;> RELEASE_APPROVAL)
+
 [//]: # (#;< RELEASE_SIGNING)
 ### Release signing
 
@@ -58,18 +79,7 @@ To set up signing:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Create the `release` environment, and let only version tags deploy to it. In the project's root directory, run the following command:
-
-   ```bash
-   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
-   ```
-
-   The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags.
-
-   Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store the secrets. An environment with deployment rules from before keeps them, so check under **Settings > Environments > release** that 1 of its rules matches your version tags, such as `*.*.*`.
-
-   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key.
-
+4. Create the `release` environment, as [Release approval](#release-approval) describes.
 5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
 
    ```bash
@@ -83,8 +93,6 @@ To set up signing:
 Replace `SIGNING_ADDRESS` with the project's signing address and `KEY_FINGERPRINT` with the fingerprint from step 1. Export only that key into `GPG_PRIVATE_KEY`, because the workflows stop on a secret that holds more than 1 key.
 
 The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
-
-To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
 
 [//]: # (#;> RELEASE_SIGNING)
 [//]: # (#;< PHP_RELEASE)
@@ -149,26 +157,28 @@ GitHub creates the package as private on its first push. To let anyone pull the 
 [//]: # (#;< REGISTRY_DOCKERHUB)
 `Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version and `latest`.
 
-`Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with 2 secrets of the `docker` environment. To store them:
+Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
 
-1. Create the `docker` environment, and let only `main` and version tags deploy to it:
+To store the credentials:
 
-   ```bash
-   gh api -X PUT repos/yournamespace/yourproject/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name=main -f type=branch
-   gh api -X POST repos/yournamespace/yourproject/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
-   ```
-
-   A job reads the credentials only when it runs from `main` or a version tag. Without this policy, a collaborator with write access can push a branch whose workflow reads them and pushes any image under the project's name.
-
-2. Store your Docker Hub username and a Docker Hub access token. Each command prompts for its value:
+1. Create both environments. In the project's root directory, run the following command:
 
    ```bash
-   gh secret set DOCKER_USER --env docker --repo yournamespace/yourproject
-   gh secret set DOCKER_PASS --env docker --repo yournamespace/yourproject
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
    ```
 
-3. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
+   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** that 1 of its rules matches `main`.
+
+2. Store your Docker Hub username and a Docker Hub access token in both environments. Each command prompts for its value:
+
+   ```bash
+   gh secret set DOCKER_USER --env release --repo yournamespace/yourproject
+   gh secret set DOCKER_PASS --env release --repo yournamespace/yourproject
+   gh secret set DOCKER_USER --env canary --repo yournamespace/yourproject
+   gh secret set DOCKER_PASS --env canary --repo yournamespace/yourproject
+   ```
+
+3. Delete every other copy of `DOCKER_USER` and `DOCKER_PASS`, as repository secrets or in another environment. A job that uses an environment also reads repository secrets, so the policies protect the credentials only after the other copies are gone.
 
 [//]: # (#;> REGISTRY_DOCKERHUB)
 To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
@@ -213,7 +223,8 @@ Before the first release, set up [release signing](#release-signing). To release
    git push origin main --follow-tags
    ```
 
-4. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the same tab.
+4. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+5. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
 
 To release a pre-release, set a version with a suffix, such as `npm version 1.2.3-rc.1`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
 
@@ -235,7 +246,8 @@ Before the first release, set up [release signing](#release-signing). To release
    git push origin 1.2.3
    ```
 
-3. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the same tab.
+3. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+4. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
 
 To release a pre-release, tag a version with a suffix, such as `1.2.3-rc.1`. Its GitHub release becomes a pre-release.
 
@@ -249,7 +261,13 @@ To release a version:
 2. Set the tag to the new version, such as `1.2.3`.
 3. Optional: Edit the release notes.
 4. Click **Publish release**. GitHub creates the tag.
-5. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published.
+5. On the **Actions** tab, open each release workflow's run for the tag.
+[//]: # (#;< RELEASE_APPROVAL)
+
+   Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+[//]: # (#;> RELEASE_APPROVAL)
+
+   Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published.
 
 [//]: # (#;> !RELEASE_SIGNING)
 [//]: # (#;> !NODEJS)
