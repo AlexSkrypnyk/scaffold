@@ -81,7 +81,7 @@ In each check name, `VERSION` stands for every version listed in its row.
 | PHP | `PHP VERSION, Deps lowest, ubuntu-latest` and `PHP VERSION, Deps normal, ubuntu-latest` for PHP 8.3, 8.4, 8.5 and 8.6, plus `PHP 8.4, Deps normal, windows-latest` |
 | PHAR | `Build PHAR` |
 | Shell | `Shell, ubuntu-latest`, `Shell, ubuntu-24.04`, `Shell, macos-latest` and `Shell, windows-latest` |
-| Node.js | `Node.js VERSION, ubuntu-latest` for Node.js 20, 22 and 24, plus `Node.js 24, windows-latest` |
+| Node.js | `Node.js VERSION, ubuntu-latest` for Node.js 22, 24 and 26, plus `Node.js 24, windows-latest` |
 | Docker | `Docker` |
 | Documentation | `Test documentation` and `Test Scaffold documentation` |
 | Workflows | `Test Actions` |

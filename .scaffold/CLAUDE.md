@@ -221,7 +221,7 @@ root `dependencies`. An application drops the blocks in
 
 `npm install` resolves fresh on every library run, so the `NODEJS_LIBRARY`
 step of `test-nodejs.yml` first installs npm at the `engines.npm` floor. The
-npm bundled with Node 20 and 22 predates 11.10.0 and ignores
+npm bundled with Node 22 predates 11.10.0 and ignores
 `min-release-age`. Renovate raises the floor only after the 3-day
 `minimumReleaseAge`, so the installed npm is always outside the cooldown and
 needs no version pin of its own. The step runs in the template's own CI too,
