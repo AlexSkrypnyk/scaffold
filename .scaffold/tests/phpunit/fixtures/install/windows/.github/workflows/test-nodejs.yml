@@ -1,9 +1,10 @@
-@@ -28,9 +28,14 @@
-       matrix:
+@@ -29,8 +29,15 @@
          os:
            - ubuntu-latest
-+          - windows-latest
          node: [20, 22, 24]
++        include:
++          - os: windows-latest
++            node: 24
  
      steps:
 +      - name: Keep LF line endings on Windows
@@ -13,7 +14,7 @@
        - name: Checkout code
          uses: actions/checkout@__HASH__ # __VERSION__
          with:
-@@ -40,6 +45,11 @@
+@@ -40,6 +47,11 @@
          uses: actions/setup-node@__HASH__ # __VERSION__
          with:
            node-version: ${{ matrix.node }}
