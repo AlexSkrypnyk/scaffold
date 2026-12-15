@@ -25,7 +25,7 @@ The following table lists each release workflow, the event that starts it and th
 | Release Docker | `release-docker.yml` | A version tag | Docker is selected (off by default) | [Publishing](../docker/publishing.mdx) |
 | Release docs | `release-docs.yml` | A tag or a manual run | The documentation site is selected | [Documentation](../documentation.mdx) |
 
-A PHP class library and a PHP command app built with `--no-phar` have no asset to attach, so they have no release workflow. A project with no `Release PHP`, `Release Node.js` or `Release Shell` workflow publishes its draft release on the **Releases** page.
+A PHP class library and a PHP command app built with `--no-phar` have no asset to attach, so they have no release workflow. In a project with no `Release PHP`, `Release Node.js` or `Release Shell` workflow, publish the draft release on the **Releases** page.
 
 ## Release checks
 
@@ -38,11 +38,20 @@ A tag that fails either check stops the workflow, so nothing gets published from
 
 ## Release approval
 
-Release PHP, Release Node.js, Release Shell and Release Docker publish from a job that uses the `release` environment. That job waits until a required reviewer of the environment approves it, so a pushed tag publishes nothing until a maintainer approves each run under **Review deployments**. Only version tags can deploy to the environment, and only its jobs read its secrets. [`install.sh github`](../github.mdx#security-settings) creates the environment with the tag rule and a reviewer. GitHub offers required reviewers on a private repository only on GitHub Enterprise, so on any other private repository the job runs without approval. On GitHub Enterprise, pass the reviewers to `--github-release-reviewers`.
+Release PHP, Release Node.js, Release Shell and Release Docker publish from a job that uses the `release` environment. That job waits until a required reviewer of the environment approves it under **Review deployments**, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.
+
+[`install.sh github`](../github.mdx#security-settings) creates the environment with the tag rule and a reviewer. GitHub offers required reviewers on a private repository only on GitHub Enterprise. On any other private repository, the job runs without approval. For a private repository on GitHub Enterprise, pass the reviewers to `--github-release-reviewers`.
 
 ## Release signing
 
-Release PHP, Release Node.js and Release Shell sign every asset they attach. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file and signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
+Release PHP, Release Node.js and Release Shell sign every asset they attach. Each workflow writes the SHA-256 checksums of its assets to a `.sha256` file. It signs that file with the project's GPG key as a `.sha256.asc` file. Verifiers fetch the public half of the key from [keys.openpgp.org](https://keys.openpgp.org), under the project's signing address.
+
+A project with a release asset always signs it, so each of these workflows fails until you [set up signing](#set-up-signing). A project with no release asset, such as a PHP class library, has no release workflow to sign with. `install.sh` leaves the signing steps and their documentation out of that project.
+
+<details>
+<summary>How a workflow checks the key before it signs</summary>
+
+The following diagram shows how the key moves between the maintainer, keys.openpgp.org, the release workflow and a verifier:
 
 ```mermaid
 sequenceDiagram
@@ -75,7 +84,7 @@ Before a workflow signs, it runs these checks:
 
 A key swapped into `GPG_PRIVATE_KEY` alone fails step 3. Anyone who can change both secrets can point the check at an address they control. Verifiers stay protected because the generated `SECURITY.md` names the signing address and fetches the key by it.
 
-A project with a release asset always signs it, so the workflow stops until signing is set up. A project with no release asset, such as a PHP class library, has no release workflow to sign with, and `install.sh` leaves the signing steps and their documentation out.
+</details>
 
 ### Set up signing
 
@@ -96,7 +105,16 @@ To create the key and store it:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Under **Settings > Environments**, create a `release` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Tag** ref type and the `*.*.*` name pattern. A job then reads the environment's secrets only when it runs from a version tag. Under **Required reviewers**, add the maintainers who approve releases. Store these secrets in the environment:
+4. Create the `release` environment with `install.sh github`, as [Release approval](#release-approval) describes.
+
+   <details>
+   <summary>Create the environment by hand</summary>
+
+   Under **Settings > Environments**, create a `release` environment. Under **Deployment branches and tags**, select **Selected branches and tags**. Add a rule with the **Tag** ref type and the `*.*.*` name pattern, so a job reads the environment's secrets only when it runs from a version tag. Under **Required reviewers**, add the maintainers who approve releases.
+
+   </details>
+
+5. Store these secrets in the `release` environment:
 
    | Secret | Value |
    |---|---|
@@ -104,7 +122,7 @@ To create the key and store it:
    | `RELEASE_GPG_KEY_EMAIL` | The signing address |
    | `GPG_PASSPHRASE` | The key's passphrase |
 
-5. In the project's `SECURITY.md`, replace `SIGNING_ADDRESS` with the signing address.
+6. In the project's `SECURITY.md`, replace `SIGNING_ADDRESS` with the signing address.
 
 Replace `SIGNING_ADDRESS` with the signing address and `KEY_FINGERPRINT` with the fingerprint from step 1. The generated `RELEASING.md` holds the same steps with the `gh` commands for the project.
 

@@ -7,13 +7,27 @@ sidebar_position: 4.5
 
 The Renovate GitHub app updates dependencies on the app's own schedule. To get updates between the app's runs, start the **Update dependencies** workflow, [`update-dependencies.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/update-dependencies.yml), by hand. This page is for maintainers of a project created from Scaffold. For what Renovate updates, see [Renovate](renovate.mdx).
 
-The workflow runs Renovate a single time with your `renovate.json`, and ignores the schedule and the pull request limits for that run. It commits as `renovate[bot]`, the Renovate app's account. It also updates the pull requests the app opened, so the app and the workflow share 1 set of branches. To commit as another author, set the `RENOVATE_GIT_AUTHOR` repository variable to `Name <email@example.com>`. Only the app updates the Dependency Dashboard issue.
+The workflow runs Renovate a single time with your `renovate.json`, and ignores its schedule and Renovate's pull request limits for that run.
+
+<details>
+<summary>How the workflow shares branches with the app</summary>
+
+The workflow commits as `renovate[bot]`, the Renovate app's account. It also updates the pull requests the app opened, so the app and the workflow share 1 set of branches. To commit as another author, set the `RENOVATE_GIT_AUTHOR` repository variable to `Name <email@example.com>`. Only the app updates the Dependency Dashboard issue.
+
+</details>
 
 ## Before you begin
 
-The workflow pushes branches and opens pull requests with the token in the `RENOVATE_TOKEN` secret of the `renovate` environment. Without that secret, the workflow fails at its first step. The built-in `GITHUB_TOKEN` can't change files in `.github/workflows`, and its pull requests start no CI runs.
+The workflow pushes branches and opens pull requests with a personal access token, stored as the `RENOVATE_TOKEN` secret of the `renovate` environment. Without that secret, the workflow fails at its first step.
 
-The token acts as you, so a job reads it only when it runs from `main`. Without that limit, a collaborator with write access can push a branch whose workflow reads the token.
+<details>
+<summary>Why the workflow needs its own token in an environment</summary>
+
+The built-in `GITHUB_TOKEN` can't change files in `.github/workflows`, and its pull requests start no CI runs.
+
+The token acts as you, so the `renovate` environment lets only a job that runs from `main` read it. Without that limit, a collaborator with write access can push a branch whose workflow reads the token.
+
+</details>
 
 To add the secret:
 
@@ -21,7 +35,7 @@ To add the secret:
 2. Under **Settings > Environments**, create a `renovate` environment.
 3. Under **Deployment branches and tags**, select **Selected branches and tags**, and add a rule with the **Branch** ref type and the `main` name pattern.
 4. Under **Environment secrets**, add the token as the `RENOVATE_TOKEN` secret.
-5. If the repository also has a `RENOVATE_TOKEN` repository secret, delete it under **Settings > Secrets and variables > Actions**. A job that uses an environment also reads repository secrets, so the policy protects the token only after the repository copy is gone.
+5. If the repository also has a `RENOVATE_TOKEN` repository secret, delete it under **Settings > Secrets and variables > Actions**. A job that uses an environment also reads repository secrets, so the `main` rule protects the token only after the repository copy is gone.
 
 ## Start a run
 

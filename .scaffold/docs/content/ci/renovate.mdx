@@ -22,17 +22,28 @@ The following table lists the top-level settings in `renovate.json`:
 | `pinDigests` | `true` | If true, Renovate pins Docker images and GitHub Actions to exact digests, so their versions are reproducible. |
 | `branchPrefix` | `deps/` | Renovate starts every branch name with `deps/`. |
 | `minimumReleaseAge` | `3 days` | Renovate offers a version 3 days after its release, so a broken or compromised release can be withdrawn before it reaches your project. |
-| `minimumReleaseAgePackageManagerSync` | `true` | Renovate reads `min-release-age` from the `.npmrc` next to a `package-lock.json`, and npm skips versions younger than 3 days among the dependencies of your dependencies. Where no `.npmrc` sets it, Renovate passes `minimumReleaseAge` to npm as `--before` instead. Renovate leaves out `--before` for a security update, and retries a regular update without it when npm can't resolve the lock file. |
-| `internalChecksFilter` | `strict` | Renovate opens no pull request for a version younger than `minimumReleaseAge`. If an older version has passed the wait, Renovate offers that version. |
-| `lockFileMaintenance` | `enabled`, `automerge` | Every Monday before 4 AM, Renovate regenerates every `composer.lock` and `package-lock.json` in the repository and merges the pull request after all its checks pass. A library commits no lock file for its own stack, so that stack gets no lock file maintenance. |
+| `minimumReleaseAgePackageManagerSync` | `true` | When Renovate updates a `package-lock.json`, npm also skips versions younger than 3 days among the dependencies of your dependencies. |
+| `internalChecksFilter` | `strict` | Renovate opens no pull request for a version younger than `minimumReleaseAge`. If an older version has passed the wait, Renovate offers that older version instead. |
+| `lockFileMaintenance` | `enabled`, `automerge` | Every Monday before 4 AM, Renovate regenerates every `composer.lock` and `package-lock.json` in the repository and merges the pull request after all its checks pass. A PHP class library commits no `composer.lock` and a Node.js library no `package-lock.json`, so that lock file gets no maintenance. |
 
-Lock file maintenance has no release dates for Renovate to check, so each package manager applies the 3-day wait itself. For the root `package-lock.json`, npm gets it from `min-release-age=3` in [`.npmrc`](../dotfiles.mdx#npmrc). For any other `package-lock.json`, such as the documentation site's, Renovate passes it to npm as `--before`. Composer gets it from the `cooldown` policy in `composer.json`, described in [Composer](../php/composer.mdx#dependency-policy-composer-211). A rule in `packageRules` sets `minimumReleaseAge` to `null` for Composer lock file maintenance, so Renovate doesn't hold that pull request back.
+<details>
+<summary>How npm and Composer apply the 3-day wait</summary>
+
+With `minimumReleaseAgePackageManagerSync`, Renovate reads `min-release-age` from the `.npmrc` next to a `package-lock.json`. Where no `.npmrc` sets it, Renovate passes `minimumReleaseAge` to npm as `--before` instead. Renovate leaves out `--before` for a security update. It retries a regular update without `--before` when npm can't resolve the lock file.
+
+Lock file maintenance has no release dates for Renovate to check, so each package manager applies the 3-day wait itself:
+
+- For the root `package-lock.json`, npm gets it from `min-release-age=3` in [`.npmrc`](../dotfiles.mdx#npmrc).
+- For any other `package-lock.json`, such as the documentation site's, Renovate passes it to npm as `--before`.
+- Composer gets it from the `cooldown` policy in `composer.json`, described in [Composer](../php/composer.mdx#dependency-policy-composer-211). A rule in `packageRules` sets `minimumReleaseAge` to `null` for Composer lock file maintenance, so Renovate doesn't hold that pull request back.
+
+</details>
 
 ## Update rules
 
 Renovate applies the rules in `packageRules`. A catch-all rule puts every package in the `all dependencies` group, with the slug `all`, so Renovate batches the updates into 1 pull request on the `deps/all` branch. Major updates for GitHub Actions and Docker go into a second pull request, on `deps/major-all`.
 
-Runtime dependencies are the packages in the `require` section of the root `composer.json` and the `dependencies` section of the root `package.json`. Their code ships to your users, so Renovate leaves their updates for you to review. 2 runtime rules after the catch-all rule move them into the `runtime dependencies` group on the `deps/runtime` branch and turn off its automerge. Renovate merges a group's pull request on its own only when every update in the group has automerge on, so the separate group keeps `deps/all` merging on its own.
+Runtime dependencies are the packages in the `require` section of the root `composer.json` and the `dependencies` section of the root `package.json`. Their code ships to your users, so Renovate puts their updates in a pull request on the `deps/runtime` branch for you to review.
 
 The following table lists the updates each group of dependencies gets:
 
@@ -45,7 +56,14 @@ The following table lists the updates each group of dependencies gets:
 | GitHub Actions | Merged automatically | Merged automatically |
 | Docker | Merged automatically | Merged automatically |
 
-A major version can contain breaking changes, so Renovate leaves npm and Composer majors to you. To move a package to a new major version, edit its constraint, then run `composer update` or `npm install`.
+<details>
+<summary>Why runtime dependencies get a group of their own</summary>
+
+2 runtime rules after the catch-all rule move runtime dependencies into the `runtime dependencies` group and turn off its automerge. Renovate merges a group's pull request on its own only when every update in the group has automerge on. The separate group keeps `deps/all` merging on its own.
+
+</details>
+
+A major version can contain breaking changes, so a rule blocks npm and Composer majors and leaves them to you. To move a package to a new major version, edit its constraint, then run `composer update` or `npm install`.
 
 Renovate also skips the language version constraints, because each one changes the environment your code runs in. Update these constraints by hand:
 
