@@ -74,7 +74,7 @@ Every change reaches `main` through a pull request. The pull request merges afte
 <details>
 <summary>Checks that the <code>main</code> ruleset requires</summary>
 
-In each check name, `VERSION` and `OS` stand for every version and runner listed in its row.
+In each check name, `VERSION` stands for every version listed in its row.
 
 | Area | Checks |
 |---|---|
