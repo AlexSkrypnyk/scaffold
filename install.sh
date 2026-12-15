@@ -2091,7 +2091,9 @@ github_release_reviewer_ids() {
 # reviewers on, the reviewers of github_release_reviewer_ids() that are missing
 # are added, but the default reviewer only to an environment with none.
 # GitHub offers required reviewers on a private repository only on GitHub
-# Enterprise, so a private repository gets none.
+# Enterprise, so a private repository gets none. A failed reviewer lookup
+# still applies the deployment policy, so the section fails only after the
+# environment is limited.
 #
 # @param $1 string Section label, e.g. "Release environment"
 # @param $2 string Environment name
@@ -2099,6 +2101,8 @@ github_release_reviewer_ids() {
 # @param $4 string Policy ref type: "tag" or "branch"
 # @param $5 string Refs the policy names, for the report, e.g. "*.*.* tags"
 # @param $6 string "1" to add required reviewers (optional)
+# @return int 1 when the reviewer lookup or a call failed, 2 when skipped on a
+#             403.
 #
 github_apply_environment() {
   local label="${1}"
@@ -2115,6 +2119,7 @@ github_apply_environment() {
   local added=""
   local details="${name}"
   local note=""
+  local status=0
   local output=""
   local list=1
   local modified=0
@@ -2140,9 +2145,11 @@ github_apply_environment() {
   if [ "${add_reviewers}" = "1" ] && github_is_private; then
     note=" (reviewers skipped: a private repository needs GitHub Enterprise)"
   elif [ "${add_reviewers}" = "1" ] && { [ -z "${reviewers}" ] || [ -n "${github_release_reviewers}" ]; }; then
+    # A failed lookup still lets the deployment policy apply below.
     if ! output="$(github_release_reviewer_ids 2>&1)"; then
-      github_section_error "${label}" "Metadata: read" "${output}"
-      return $?
+      note=" (reviewers failed: ${output//$'\n'/ })"
+      status=1
+      output=""
     fi
 
     while read -r id login; do
@@ -2181,15 +2188,13 @@ github_apply_environment() {
 
   if [ "${modified}" = "0" ]; then
     echo "  ${label}: unchanged${note}"
-    return 0
-  fi
-
-  if [ "${state}" = "missing" ]; then
+  elif [ "${state}" = "missing" ]; then
     github_report "${label}" "would create" "created" "${details}${note}"
-    return 0
+  else
+    github_report "${label}" "would update" "updated" "${details}${note}"
   fi
 
-  github_report "${label}" "would update" "updated" "${details}${note}"
+  return "${status}"
 }
 
 ##

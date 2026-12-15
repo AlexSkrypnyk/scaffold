@@ -1414,14 +1414,26 @@ ${release_env_policy_post}"
   assert_output_not_contains "gh api user"
 }
 
-@test "github_apply_release_environment reports a reviewer that does not exist" {
+@test "github_apply_release_environment reports a reviewer that does not exist and still limits the environment" {
   github_setup
   github_release_reviewers="ghost"
 
   run github_apply_release_environment
   assert_status 1
-  assert_output "  Release environment: failed (gh: Not Found (HTTP 404))"
+  assert_output "  Release environment: unchanged (reviewers failed: gh: Not Found (HTTP 404))"
   assert_no_writes
+
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
+  GH_RELEASE_POLICIES=""
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: updated release for *.*.* tags (reviewers failed: gh: Not Found (HTTP 404))"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
 }
 
 @test "github_apply_release_environment limits an environment without custom policies and keeps its protections" {
@@ -1533,8 +1545,12 @@ ${release_env_body}"
 
   run github_apply_release_environment
   assert_status 1
-  assert_output "  Release environment: failed (gh: Server Error (HTTP 500))"
-  assert_no_writes
+  assert_output "  Release environment: created release for *.*.* tags (reviewers failed: gh: Server Error (HTTP 500))"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
 }
 
 @test "github_apply_release_environment prints the calls under --dry-run" {
