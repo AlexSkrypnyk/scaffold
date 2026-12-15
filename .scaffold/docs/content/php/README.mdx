@@ -33,7 +33,7 @@ A CLI command is a console app built on Symfony Console, with 1 class per comman
 - Other projects require the Composer package and run the app from `vendor/bin`.
 - A PHAR is 1 executable file that holds the app and its dependencies. The release workflow attaches it to each GitHub release.
 
-`install.sh` selects the command app by default, and `--php-command` also selects it. It builds a PHAR by default too. To build no PHAR, pass `--no-phar` or answer `n` to **Build PHAR**. See [CLI command](./php-command.mdx).
+`install.sh` selects the command app by default, and `--php-command` selects it explicitly. It also builds a PHAR by default. To build no PHAR, pass `--no-phar` or answer `n` to **Build PHAR**. See [CLI command](./php-command.mdx).
 
 ### Library
 
