@@ -24,7 +24,7 @@ curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
 
 The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags. When the environment has no reviewers, the command makes the token's user its reviewer. To pick the reviewers, add `--github-release-reviewers=LOGIN1,LOGIN2` to the command.
 
-Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store a secret in the environment. An environment with deployment rules from before keeps them. Under **Settings > Environments > release**, check that 1 of its rules matches your version tags, such as `*.*.*`. Then check that **Required reviewers** lists at least 1 maintainer.
+Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store a secret in the environment. An environment with deployment rules from before keeps them. Under **Settings > Environments > release**, delete every branch rule and every tag rule that matches more than your version tags, such as `*`. Keep a rule that matches your version tags, such as `*.*.*`. Then check that **Required reviewers** lists at least 1 maintainer.
 
 A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read its secrets.
 

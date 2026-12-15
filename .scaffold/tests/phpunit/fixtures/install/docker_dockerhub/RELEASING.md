@@ -45,7 +45,7 @@
     ```
  
 -2. Upload the public key to keys.openpgp.org:
-+   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** that 1 of its rules matches `main`.
++   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** that `main` is its only rule. Delete any other rule, because it lets another branch read the credentials.
  
 -   ```bash
 -   gpg --export KEY_FINGERPRINT | curl -T - https://keys.openpgp.org
