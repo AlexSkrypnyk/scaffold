@@ -2127,8 +2127,10 @@ github_apply_environment() {
   local login
 
   # Prints the state ("custom" or "open"), the update body without reviewers
-  # and the reviewers as comma-separated JSON objects, 1 per line.
-  local jq_state='(if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open" end), ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review}] | add // {}) | tojson), ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]? | {type, id: .reviewer.id} | tojson] | join(","))'
+  # and the reviewers as comma-separated JSON objects, 1 per line. The
+  # reviewers are built as strings, because gojq sorts the keys of an object
+  # and the lookup below matches the "type" then "id" order.
+  local jq_state='(if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open" end), ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review}] | add // {}) | tojson), ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]? | "{\"type\":\"\(.type)\",\"id\":\(.reviewer.id)}"] | join(","))'
 
   # A dry run that would create the repository has no environment to read.
   if [ "${github_repo_exists}" != "n" ]; then
