@@ -14,9 +14,22 @@ use Symfony\Component\Yaml\Yaml;
  * Every workflow grants no permissions at the top level, every job declares
  * its own, every action is pinned to a commit SHA, every checkout drops its
  * credentials, every dependency install skips the dependencies' scripts, and
- * a project that commits 'package-lock.json' installs with "npm ci".
+ * a project that commits 'package-lock.json' installs with "npm ci". Every
+ * release job waits for the approval of the 'release' environment, and every
+ * release secret is read only in the environments that hold it.
  */
 final class WorkflowPolicyTest extends UnitTestCase {
+
+  /**
+   * The environments allowed to read each release secret.
+   */
+  protected const SECRET_ENVIRONMENTS = [
+    'GPG_PRIVATE_KEY' => ['release'],
+    'GPG_PASSPHRASE' => ['release'],
+    'RELEASE_GPG_KEY_EMAIL' => ['release'],
+    'DOCKER_USER' => ['release', 'canary'],
+    'DOCKER_PASS' => ['release', 'canary'],
+  ];
 
   /**
    * @param list<string>|null $arguments
@@ -50,6 +63,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
   public static function dataProviderWorkflowPolicy(): \Iterator {
     yield 'template' => [NULL];
     yield 'generated project with every workflow' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--docker', '--test-actions']];
+    yield 'generated project publishing to Docker Hub' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--docker', '--docker-registry=dockerhub']];
     yield 'generated Node.js project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-shell']];
     yield 'generated Node.js library' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-shell', '--nodejs-library', '--test-actions']];
     yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-nodejs', '--test-actions']];
@@ -143,7 +157,147 @@ final class WorkflowPolicyTest extends UnitTestCase {
       }
     }
 
+    return array_merge($violations, self::environmentViolations($name, $workflow));
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   * @param list<string> $expected
+   *   The expected violation messages.
+   */
+  #[DataProvider('dataProviderEnvironmentViolations')]
+  public function testEnvironmentViolations(array $workflow, array $expected): void {
+    $this->assertSame($expected, self::environmentViolations('release.yml', $workflow));
+  }
+
+  public static function dataProviderEnvironmentViolations(): \Iterator {
+    $tags = ['push' => ['tags' => ['[0-9]+.[0-9]+.[0-9]+']]];
+    $branches = ['push' => ['branches' => ['main']]];
+    $upload = ['run' => 'gh release upload "${TAG}" .release/*'];
+    $publish_npm = ['run' => 'npm publish --ignore-scripts'];
+    $push_image = ['uses' => 'docker/build-push-action@0000000000000000000000000000000000000000', 'with' => ['push' => TRUE]];
+    $build_image = ['uses' => 'docker/build-push-action@0000000000000000000000000000000000000000', 'with' => ['push' => FALSE]];
+    $docker_login = ['uses' => 'docker/login-action@0000000000000000000000000000000000000000', 'with' => ['username' => '${{ secrets.DOCKER_USER }}', 'password' => '${{ secrets.DOCKER_PASS }}']];
+    $sign = ['env' => ['GPG_PRIVATE_KEY' => '${{ secrets.GPG_PRIVATE_KEY }}'], 'run' => 'gpg --import'];
+    $unapproved = 'release.yml: job "publish" publishes without waiting for the approval of the "release" environment.';
+
+    yield 'upload in the release environment' => [['on' => $tags, 'jobs' => ['publish' => ['environment' => 'release', 'steps' => [$upload]]]], []];
+    yield 'upload in the release environment as a map' => [['on' => $tags, 'jobs' => ['publish' => ['environment' => ['name' => 'release'], 'steps' => [$upload]]]], []];
+    yield 'upload without an environment' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$upload]]]], [$unapproved]];
+    yield 'upload in another environment' => [['on' => $tags, 'jobs' => ['publish' => ['environment' => 'docker', 'steps' => [$upload]]]], [$unapproved]];
+    yield 'upload after an approved job' => [['on' => $tags, 'jobs' => ['build' => ['environment' => 'release', 'steps' => []], 'publish' => ['needs' => 'build', 'steps' => [$upload]]]], []];
+    yield 'upload after a chain from an approved job' => [['on' => $tags, 'jobs' => ['publish' => ['needs' => ['check'], 'steps' => [$upload]], 'check' => ['needs' => ['build'], 'steps' => []], 'build' => ['environment' => 'release', 'steps' => []]]], []];
+    yield 'upload after an unapproved job' => [['on' => $tags, 'jobs' => ['build' => ['steps' => []], 'publish' => ['needs' => 'build', 'steps' => [$upload]]]], [$unapproved]];
+    yield 'npm publish without an environment' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$publish_npm]]]], [$unapproved]];
+    yield 'image push without an environment' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$push_image]]]], [$unapproved]];
+    yield 'image build without a push' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$build_image]]]], []];
+    yield 'image push on a branch' => [['on' => $branches, 'jobs' => ['publish' => ['steps' => [$push_image]]]], []];
+    yield 'Docker Hub credentials in the canary environment' => [['on' => $branches, 'jobs' => ['canary' => ['environment' => 'canary', 'steps' => [$docker_login, $push_image]]]], []];
+    yield 'Docker Hub credentials without an environment' => [['on' => $branches, 'jobs' => ['canary' => ['steps' => [$docker_login]]]], ['release.yml: job "canary" reads "DOCKER_USER" outside the "release" or "canary" environment.', 'release.yml: job "canary" reads "DOCKER_PASS" outside the "release" or "canary" environment.']];
+    yield 'signing key in the canary environment' => [['on' => $branches, 'jobs' => ['canary' => ['environment' => 'canary', 'steps' => [$sign]]]], ['release.yml: job "canary" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
+    yield 'similar secret name' => [['on' => $branches, 'jobs' => ['test' => ['steps' => [['env' => ['TOKEN' => '${{ secrets.DOCKER_USERNAME }}'], 'run' => 'true']]]]], []];
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return list<string>
+   *   1 message per violation.
+   */
+  protected static function environmentViolations(string $name, array $workflow): array {
+    $jobs = is_array($workflow['jobs'] ?? NULL) ? $workflow['jobs'] : [];
+    $triggers = is_array($workflow['on'] ?? NULL) ? $workflow['on'] : [];
+    $on_tag = is_array($triggers['push'] ?? NULL) && isset($triggers['push']['tags']);
+
+    // A job that needs an approved job runs only after the approval.
+    $approved = [];
+
+    do {
+      $count = count($approved);
+
+      foreach ($jobs as $job_id => $job) {
+        if (!is_array($job) || in_array($job_id, $approved, TRUE)) {
+          continue;
+        }
+
+        $needs = is_array($job['needs'] ?? NULL) ? $job['needs'] : [$job['needs'] ?? NULL];
+        $needs = array_filter($needs, is_string(...));
+
+        if (self::environmentName($job) === 'release' || array_intersect($needs, $approved) !== []) {
+          $approved[] = $job_id;
+        }
+      }
+    } while (count($approved) > $count);
+
+    $violations = [];
+
+    foreach ($jobs as $job_id => $job) {
+      if (!is_array($job)) {
+        continue;
+      }
+
+      $location = sprintf('%s: job "%s"', $name, $job_id);
+
+      if ($on_tag && self::publishes($job) && !in_array($job_id, $approved, TRUE)) {
+        $violations[] = $location . ' publishes without waiting for the approval of the "release" environment.';
+      }
+
+      $encoded = (string) json_encode($job);
+
+      foreach (self::SECRET_ENVIRONMENTS as $secret => $environments) {
+        if (preg_match('/secrets\.' . $secret . '\b/', $encoded) === 1 && !in_array(self::environmentName($job), $environments, TRUE)) {
+          $violations[] = sprintf('%s reads "%s" outside the "%s" environment.', $location, $secret, implode('" or "', $environments));
+        }
+      }
+    }
+
     return $violations;
+  }
+
+  /**
+   * @param array<mixed> $job
+   *   The parsed job.
+   */
+  protected static function environmentName(array $job): ?string {
+    $environment = $job['environment'] ?? NULL;
+
+    if (is_array($environment)) {
+      $environment = $environment['name'] ?? NULL;
+    }
+
+    return is_string($environment) ? $environment : NULL;
+  }
+
+  /**
+   * Checks whether a job publishes a release, a package or an image.
+   *
+   * @param array<mixed> $job
+   *   The parsed job.
+   */
+  protected static function publishes(array $job): bool {
+    $steps = is_array($job['steps'] ?? NULL) ? $job['steps'] : [];
+
+    foreach ($steps as $step) {
+      if (!is_array($step)) {
+        continue;
+      }
+
+      $run = is_string($step['run'] ?? NULL) ? $step['run'] : '';
+
+      if (preg_match('/gh release (upload|edit|create)|npm publish/', $run) === 1) {
+        return TRUE;
+      }
+
+      $with = is_array($step['with'] ?? NULL) ? $step['with'] : [];
+
+      if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'docker/build-push-action@') && in_array($with['push'] ?? NULL, [TRUE, 'true'], TRUE)) {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
   /**

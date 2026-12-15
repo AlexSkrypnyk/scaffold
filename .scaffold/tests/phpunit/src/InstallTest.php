@@ -1480,7 +1480,7 @@ final class InstallTest extends UnitTestCase {
     ];
     $ghcr = [
       '.github/workflows/test-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write'],
-      '.github/workflows/release-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write', 'subject-name: ${{ env.IMAGE_SUBJECT }}'],
+      '.github/workflows/release-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write', 'subject-name: ${{ env.IMAGE_SUBJECT }}', 'environment: release'],
       'AGENTS.md' => ['push to GitHub Container Registry'],
       'RELEASING.md' => ['to GitHub Container Registry', '**Package settings**'],
     ];
@@ -1491,17 +1491,17 @@ final class InstallTest extends UnitTestCase {
       'RELEASING.md' => ['GitHub Container Registry'],
     ];
     $docker_hub = [
-      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
-      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
-      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`', '`docker` environment'],
-      'RELEASING.md' => ['gh secret set DOCKER_USER --env docker', 'gh secret set DOCKER_PASS --env docker', 'environments/docker/deployment-branch-policies'],
+      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: canary'],
+      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: release'],
+      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`', 'uses `canary`, which only `main` can deploy to'],
+      'RELEASING.md' => ['gh secret set DOCKER_USER --env release', 'gh secret set DOCKER_PASS --env release', 'gh secret set DOCKER_USER --env canary', 'gh secret set DOCKER_PASS --env canary', 'Canary environment:'],
       'SECURITY.md' => ['A name without a registry resolves to Docker Hub.'],
     ];
     $not_docker_hub = [
-      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
-      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
+      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment:'],
+      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'Docker Hub credentials'],
       'AGENTS.md' => ['DOCKER_USER', 'DOCKER_PASS'],
-      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS', 'environments/docker'],
+      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS', 'Canary environment'],
       'SECURITY.md' => ['resolves to Docker Hub'],
     ];
 
