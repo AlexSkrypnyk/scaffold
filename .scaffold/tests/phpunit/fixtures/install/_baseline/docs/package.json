@@ -57,10 +57,6 @@
     "css-minimizer-webpack-plugin": {
       "serialize-javascript": "__VERSION__"
     },
-    "docusaurus-plugin-llms": {
-      "minimatch": "__VERSION__",
-      "yaml": "__VERSION__"
-    },
     "jest-config": {
       "glob": "__VERSION__"
     },
