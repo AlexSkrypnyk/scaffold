@@ -1,6 +1,6 @@
-@@ -31,90 +31,15 @@
- GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
+@@ -30,90 +30,15 @@
  
+ GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
  
 -### Release signing
 +### Docker image
@@ -94,7 +94,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -126,32 +51,19 @@
+@@ -125,32 +50,19 @@
  
  ## Release a version
  

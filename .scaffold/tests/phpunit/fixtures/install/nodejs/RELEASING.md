@@ -1,4 +1,4 @@
-@@ -89,14 +89,6 @@
+@@ -88,14 +88,6 @@
  
  The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
  

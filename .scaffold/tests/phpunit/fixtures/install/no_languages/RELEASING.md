@@ -1,9 +1,9 @@
-@@ -12,109 +12,7 @@
+@@ -12,108 +12,6 @@
  
  In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
  
 -### Release approval
- 
+-
 -Each release workflow publishes from a job that uses the `release` environment. That job waits until a reviewer of the environment approves it, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.
 -
 -To create the environment, run the following command in the project's root directory:
@@ -19,7 +19,6 @@
 -A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read its secrets.
 -
 -GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
--
 -
 -### Release signing
 -
@@ -108,7 +107,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -126,32 +24,17 @@
+@@ -125,32 +23,17 @@
  
  ## Release a version
  

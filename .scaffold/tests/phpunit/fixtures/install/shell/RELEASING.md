@@ -1,4 +1,4 @@
-@@ -89,32 +89,12 @@
+@@ -88,32 +88,12 @@
  
  The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
  
@@ -32,7 +32,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -126,32 +106,25 @@
+@@ -125,32 +105,25 @@
  
  ## Release a version
  

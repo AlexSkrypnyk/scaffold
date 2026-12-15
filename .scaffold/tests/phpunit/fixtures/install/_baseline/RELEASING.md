@@ -30,7 +30,6 @@ A job reads the environment's secrets only when it runs from a version tag. With
 
 GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
 
-
 ### Release signing
 
 The release workflows sign every release asset, so anyone can confirm that a download comes from this project's maintainers. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file, then signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:

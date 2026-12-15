@@ -1,4 +1,4 @@
-@@ -57,7 +57,7 @@
+@@ -56,7 +56,7 @@
  
  keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. A verifier who fetches the key by the address gets the key the maintainers confirmed. Someone who changes the repository's secrets can't replace that key without access to the mailbox.
  
@@ -7,7 +7,7 @@
  
  To set up signing:
  
-@@ -64,7 +64,7 @@
+@@ -63,7 +63,7 @@
  1. Create a signing key for the address. `gpg` asks for a passphrase and prints the key's fingerprint:
  
     ```bash
@@ -16,7 +16,7 @@
     ```
  
  2. Upload the public key to keys.openpgp.org:
-@@ -78,9 +78,9 @@
+@@ -77,9 +77,9 @@
  5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
  
     ```bash
@@ -29,7 +29,7 @@
     ```
  
  6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
-@@ -91,15 +91,15 @@
+@@ -90,15 +90,15 @@
  
  ### PHP release asset
  
