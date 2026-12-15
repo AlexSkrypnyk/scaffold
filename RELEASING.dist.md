@@ -34,7 +34,6 @@ A job reads the environment's secrets only when it runs from a version tag. With
 GitHub offers required reviewers on a private repository only on GitHub Enterprise, so the command adds no reviewer on a private repository.
 
 [//]: # (#;> RELEASE_APPROVAL)
-
 [//]: # (#;< RELEASE_SIGNING)
 ### Release signing
 
