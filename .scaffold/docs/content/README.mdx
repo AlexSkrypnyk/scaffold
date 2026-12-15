@@ -56,7 +56,12 @@ To start from a tag, branch or commit in place of the latest release, add `--ref
 
 ## Verify the install script
 
-The install script runs on your machine with your permissions, so you can check it before it runs. getscaffold.dev/install.sh serves the `install.sh` attached to the latest GitHub release, so the file you check is the file the one-line command runs. From 1.6.0, each release attaches 4 installer files:
+The install script runs on your machine with your permissions, so you can check it before it runs. getscaffold.dev/install.sh serves the `install.sh` attached to the latest GitHub release, so the file you check is the file the one-line command runs.
+
+<details>
+<summary>Check the install script with GitHub CLI or GPG</summary>
+
+From 1.6.0, each release attaches 4 installer files:
 
 - `install.sh`, the install script of that release
 - `SHA256SUMS`, the SHA-256 checksum of `install.sh`
@@ -116,9 +121,11 @@ To verify a specific release, download its files from `https://github.com/AlexSk
 
 The attestation trusts the `AlexSkrypnyk/scaffold` repository: anyone who controls the repository can rebuild it. The signature is also tied to the maintainer's address. keys.openpgp.org publishes an address on a key only after it's confirmed from that mailbox. The release workflow stops unless its signing key is the key confirmed for `alex+scaffold@drevops.com`. Both checks cover only the `install.sh` you downloaded, which then runs the unchecked `install.sh` from the release's source archive. Record the fingerprint on your first download and compare it on every later one.
 
+</details>
+
 ## Try unreleased changes
 
-The development site serves the `install.sh` of the `main` branch, and that install script downloads `main`. To create a project from unreleased changes, run the following command in a new empty directory:
+The [development site](https://scaffold-docs.netlify.app) serves the documentation and the `install.sh` of the `main` branch, and that install script downloads `main`. To create a project from unreleased changes, run the following command in a new empty directory:
 
 ```bash
 curl -fsSL https://scaffold-docs.netlify.app/install.sh | bash
