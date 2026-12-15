@@ -1306,6 +1306,7 @@ process_internal() {
   # Replace the real repository name with the placeholder token used in the
   # replacements below.
   replace_string_content "AlexSkrypnyk/scaffold" "yournamespace/yourproject"
+  replace_string_content "@AlexSkrypnyk" "@yournamespace"
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
