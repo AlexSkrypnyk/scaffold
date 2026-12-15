@@ -75,7 +75,7 @@ The `Build Node.js release` job has read-only access to the repository contents.
 
 On a private repository, the job skips the attestation and the bundle, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud.
 
-The `Publish Node.js release` job has write access to the repository contents and runs in the `release` environment, so it starts only after a reviewer [approves the release](../ci/release.mdx#release-approval). It runs these steps:
+The `Publish Node.js release` job has write access to the repository contents and runs in the `release` environment, so it waits for the [release approval](../ci/release.mdx#release-approval). It runs these steps:
 
 1. In a project that also has `Release PHP` or `Release Shell`, waits for those runs of the same tag, which attach their assets to the draft first. The job stops when 1 of them fails, so neither npm nor GitHub gets a release without those assets.
 2. Stops with an error when the tag no longer points to the commit the assets were built from.

@@ -38,7 +38,7 @@ A tag that fails either check stops the workflow, so nothing gets published from
 
 ## Release approval
 
-Release PHP, Release Node.js, Release Shell and Release Docker publish from a job that uses the `release` environment. That job waits until a required reviewer of the environment approves it, so a pushed tag publishes nothing until a maintainer approves each run under **Review deployments**. Only version tags can deploy to the environment, and only its jobs read its secrets. [`install.sh github`](../github.mdx#security-settings) creates the environment with the tag rule and a reviewer.
+Release PHP, Release Node.js, Release Shell and Release Docker publish from a job that uses the `release` environment. That job waits until a required reviewer of the environment approves it, so a pushed tag publishes nothing until a maintainer approves each run under **Review deployments**. Only version tags can deploy to the environment, and only its jobs read its secrets. [`install.sh github`](../github.mdx#security-settings) creates the environment with the tag rule and a reviewer. GitHub offers required reviewers on a private repository only on GitHub Enterprise, so on any other private repository the job runs without approval.
 
 ## Release signing
 
