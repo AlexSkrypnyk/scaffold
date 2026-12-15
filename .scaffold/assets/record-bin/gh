@@ -83,6 +83,11 @@ case "$*" in
     echo "*.*.*"
     ;;
   "api --method POST repos/${slug}/environments/release/deployment-branch-policies "*) ;;
+  "api repos/${slug}/environments/canary --jq "*)
+    echo "gh: Not Found (HTTP 404)" >&2
+    exit 1
+    ;;
+  "api --method POST repos/${slug}/environments/canary/deployment-branch-policies "*) ;;
   "api --method PUT "*)
     cat >/dev/null
     ;;
