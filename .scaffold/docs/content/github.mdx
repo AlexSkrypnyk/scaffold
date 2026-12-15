@@ -197,7 +197,7 @@ The release workflows publish from jobs of the `release` environment, which hold
 - An environment with **No restriction** or **Protected branches only** switches to **Selected branches and tags** and keeps its required reviewers and wait timer. It gets its rule when it has no rule.
 - An environment with **Selected branches and tags** keeps its rules. It gets its rule when it has no rule.
 
-Every release job waits until a required reviewer of the `release` environment approves it. `install.sh` keeps the reviewers the environment has. When it has none, `install.sh` adds the token's user. To pick the reviewers, pass their logins to `--github-release-reviewers`, such as `--github-release-reviewers=jane,john`. `install.sh` adds each one the environment doesn't have, and prints the added logins in the `Release environment:` line. GitHub offers required reviewers on a private repository only on GitHub Enterprise, so `install.sh` adds none there and says so in that line.
+Every release job waits until a required reviewer of the `release` environment approves it. `install.sh` keeps the reviewers the environment has. When it has none, `install.sh` adds the token's user. To pick the reviewers, pass their logins to `--github-release-reviewers`, such as `--github-release-reviewers=jane,john`. `install.sh` adds each one the environment doesn't have, and prints the added logins in the `Release environment:` line. GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, `install.sh` adds only the logins from `--github-release-reviewers`, and without the option it says in that line that it skipped the reviewers.
 
 To store the signing secrets, follow `RELEASING.md` in your project.
 
@@ -280,7 +280,7 @@ These options control the GitHub step. Each one also works with the `github` com
 | `--github-labels`, `--no-github-labels` | On | Applies the labels. |
 | `--github-labels-prune`, `--no-github-labels-prune` | On | Deletes labels that aren't in the list. |
 | `--github-security`, `--no-github-security` | On | Applies the security settings. |
-| `--github-release-reviewers=VALUE` | The token's user, when the `release` environment has no reviewers | Adds the required reviewers of the `release` environment, as comma-separated GitHub logins. |
+| `--github-release-reviewers=VALUE` | The token's user, when the `release` environment has no reviewers. None on a private repository. | Adds the required reviewers of the `release` environment, as comma-separated GitHub logins. |
 | `--github-immutable-releases`, `--no-github-immutable-releases` | On | Makes published releases immutable. |
 | `--github-ruleset`, `--no-github-ruleset` | On | Applies the default branch ruleset. |
 | `--github-required-checks`, `--no-github-required-checks` | On | Requires the checks of the latest CI run on an existing repository. |

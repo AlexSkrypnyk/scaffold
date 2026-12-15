@@ -203,6 +203,14 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'signing key by index' => [['on' => $branches, 'jobs' => ['test' => ['steps' => [['env' => ['KEY' => "\${{ secrets['GPG_PRIVATE_KEY'] }}"], 'run' => 'true']]]]], ['release.yml: job "test" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
     yield 'signing key in workflow env' => [['on' => $branches, 'env' => ['KEY' => '${{ secrets.GPG_PRIVATE_KEY }}'], 'jobs' => ['test' => ['steps' => [['run' => 'true']]]]], ['release.yml: job "test" reads "GPG_PRIVATE_KEY" outside the "release" environment.']];
     yield 'similar secret name' => [['on' => $branches, 'jobs' => ['test' => ['steps' => [['env' => ['TOKEN' => '${{ secrets.DOCKER_USERNAME }}'], 'run' => 'true']]]]], []];
+    yield 'upload after an approved job with an overriding success condition' => [['on' => $tags, 'jobs' => ['build' => ['environment' => 'release', 'steps' => []], 'publish' => ['needs' => 'build', 'if' => '${{ success() || true }}', 'steps' => [$upload]]]], [$unapproved]];
+    yield 'upload on an unfiltered push' => [['on' => 'push', 'jobs' => ['publish' => ['steps' => [$upload]]]], [$unapproved]];
+    yield 'upload on a push in an event list' => [['on' => ['push', 'pull_request'], 'jobs' => ['publish' => ['steps' => [$upload]]]], [$unapproved]];
+    yield 'upload on a push without filters' => [['on' => ['push' => NULL], 'jobs' => ['publish' => ['steps' => [$upload]]]], [$unapproved]];
+    yield 'upload on a push with ignored tags' => [['on' => ['push' => ['tags-ignore' => ['v*']]], 'jobs' => ['publish' => ['steps' => [$upload]]]], [$unapproved]];
+    yield 'upload on a push with ignored branches' => [['on' => ['push' => ['branches-ignore' => ['main']]], 'jobs' => ['publish' => ['steps' => [$upload]]]], []];
+    yield 'image push by expression' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [['uses' => $push_image['uses'], 'with' => ['push' => '${{ true }}']]]]]], [$unapproved]];
+    yield 'image build by default' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [['uses' => $push_image['uses'], 'with' => ['load' => TRUE]]]]]], []];
   }
 
   /**
@@ -214,8 +222,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
    */
   protected static function environmentViolations(string $name, array $workflow): array {
     $jobs = is_array($workflow['jobs'] ?? NULL) ? $workflow['jobs'] : [];
-    $triggers = is_array($workflow['on'] ?? NULL) ? $workflow['on'] : [];
-    $on_tag = is_array($triggers['push'] ?? NULL) && isset($triggers['push']['tags']);
+    $on_tag = self::runsOnTagPush(self::triggers($workflow));
 
     // A job that needs an approved job runs only after the approval, unless a
     // status function in its condition lets it run after a skipped or failed
@@ -234,7 +241,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
         $needs = array_filter($needs, is_string(...));
 
         $condition = is_string($job['if'] ?? NULL) ? $job['if'] : '';
-        $waits = preg_match('/\b(always|failure|cancelled)\(\)/', $condition) !== 1 && array_intersect($needs, $approved) !== [];
+        $waits = preg_match('/\b(always|failure|cancelled|success)\(\)/', $condition) !== 1 && array_intersect($needs, $approved) !== [];
 
         if (self::environmentName($job) === 'release' || $waits) {
           $approved[] = $job_id;
@@ -295,6 +302,10 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'job on push events only' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push'", 'steps' => [$upload]]]], []];
     yield 'job on push or another event' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push' || github.event_name == 'pull_request'", 'steps' => [$upload]]]], [$runs_on_forks]];
     yield 'secret by index' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [['name' => 'Upload', 'env' => ['TOKEN' => "\${{ secrets['CODECOV_TOKEN'] }}"], 'run' => 'true']]]]], [$runs_on_forks]];
+    yield 'single pull request event' => [['on' => 'pull_request', 'jobs' => ['test' => ['steps' => [$upload]]]], [$runs_on_forks]];
+    yield 'pull request in an event list' => [['on' => ['push', 'pull_request'], 'jobs' => ['test' => ['steps' => [$upload]]]], [$runs_on_forks]];
+    yield 'secret in workflow env' => [['on' => $pull_request, 'env' => ['TOKEN' => '${{ secrets.CODECOV_TOKEN }}'], 'jobs' => ['test' => ['steps' => [['name' => 'Build', 'run' => 'true']]]]], ['test.yml: job "test" reads a secret on a pull request from a fork.']];
+    yield 'fork guard defeated by another condition' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [[...$upload, 'if' => "!github.event.pull_request.head.repo.fork || github.event_name == 'pull_request'"]]]]], [$runs_on_forks]];
   }
 
   /**
@@ -310,7 +321,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
    *   1 message per violation.
    */
   protected static function forkViolations(string $name, array $workflow): array {
-    $triggers = is_array($workflow['on'] ?? NULL) ? $workflow['on'] : [];
+    $triggers = self::triggers($workflow);
 
     if (!array_key_exists('pull_request', $triggers) && !array_key_exists('pull_request_target', $triggers)) {
       return [];
@@ -326,7 +337,8 @@ final class WorkflowPolicyTest extends UnitTestCase {
 
       $location = sprintf('%s: job "%s"', $name, $job_id);
 
-      if (self::readsSecret(['env' => $job['env'] ?? [], 'secrets' => $job['secrets'] ?? []])) {
+      // A workflow-level env value reaches every job.
+      if (self::readsSecret(['workflow_env' => $workflow['env'] ?? [], 'env' => $job['env'] ?? [], 'secrets' => $job['secrets'] ?? []])) {
         $violations[] = $location . ' reads a secret on a pull request from a fork.';
         continue;
       }
@@ -352,8 +364,13 @@ final class WorkflowPolicyTest extends UnitTestCase {
   protected static function skipsForks(array $item): bool {
     $condition = is_string($item['if'] ?? NULL) ? $item['if'] : '';
 
+    // An "||" can make the condition true on a fork whatever the guard says.
+    if (str_contains($condition, '!github.event.pull_request.head.repo.fork') && !str_contains($condition, '||')) {
+      return TRUE;
+    }
+
     // A job limited to push events never runs for a pull request.
-    return str_contains($condition, '!github.event.pull_request.head.repo.fork') || preg_match("/^(\\$\\{\\{\\s*)?github\\.event_name == 'push'(\\s*\\}\\})?$/", trim($condition)) === 1;
+    return preg_match("/^(\\$\\{\\{\\s*)?github\\.event_name == 'push'(\\s*\\}\\})?$/", trim($condition)) === 1;
   }
 
   /**
@@ -372,6 +389,61 @@ final class WorkflowPolicyTest extends UnitTestCase {
     }
 
     return FALSE;
+  }
+
+  /**
+   * Reads the events of a workflow as a map of event name to its filters.
+   *
+   * The "on" key takes a single event, a list of events or a map.
+   *
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return array<string, mixed>
+   *   The filters of each event, or NULL for an event without filters.
+   */
+  protected static function triggers(array $workflow): array {
+    $on = $workflow['on'] ?? NULL;
+
+    if (is_string($on)) {
+      return [$on => NULL];
+    }
+
+    if (!is_array($on)) {
+      return [];
+    }
+
+    if (array_is_list($on)) {
+      return array_fill_keys(array_filter($on, is_string(...)), NULL);
+    }
+
+    return array_filter($on, is_string(...), ARRAY_FILTER_USE_KEY);
+  }
+
+  /**
+   * Checks whether a push of a tag starts the workflow.
+   *
+   * A push without filters, or with only tag filters, runs on a tag too.
+   *
+   * @param array<string, mixed> $triggers
+   *   The events from triggers().
+   */
+  protected static function runsOnTagPush(array $triggers): bool {
+    if (!array_key_exists('push', $triggers)) {
+      return FALSE;
+    }
+
+    $push = $triggers['push'];
+
+    if (!is_array($push)) {
+      return TRUE;
+    }
+
+    if (isset($push['tags']) || isset($push['tags-ignore'])) {
+      return TRUE;
+    }
+
+    return !isset($push['branches']) && !isset($push['branches-ignore']);
   }
 
   /**
@@ -410,7 +482,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
 
       $with = is_array($step['with'] ?? NULL) ? $step['with'] : [];
 
-      if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'docker/build-push-action@') && in_array($with['push'] ?? NULL, [TRUE, 'true'], TRUE)) {
+      if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'docker/build-push-action@') && !in_array($with['push'] ?? FALSE, [FALSE, 'false'], TRUE)) {
         return TRUE;
       }
     }

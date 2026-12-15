@@ -1568,6 +1568,29 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   * @param string $expected
+   *   The expected code owner line.
+   */
+  #[DataProvider('dataProviderInstallCodeOwners')]
+  public function testInstallCodeOwners(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', ...$arguments]);
+    $this->assertProcessSuccessful();
+
+    $content = (string) file_get_contents(self::$sut . '/.github/CODEOWNERS');
+    $this->assertStringContainsString($expected . "\n", $content);
+    $this->assertStringNotContainsString('AlexSkrypnyk', $content);
+  }
+
+  public static function dataProviderInstallCodeOwners(): \Iterator {
+    yield 'namespace' => [[], '/.github/ @acmeapp'];
+    yield 'GitHub owner' => [['--github-owner=jane-doe'], '/.github/ @jane-doe'];
+  }
+
+  /**
    * The entrypoint BATS test ships only with both Docker and shell support.
    *
    * The Docker fixture scenarios decline every language, so they never hold

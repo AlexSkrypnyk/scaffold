@@ -1395,7 +1395,7 @@ ${release_env_with_reviewer}"
 
   run github_apply_release_environment
   assert_success
-  assert_output "  Release environment: created release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise)"
+  assert_output "  Release environment: created release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
 
   run cat "${GH_WRITES}"
   assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
@@ -1407,11 +1407,27 @@ ${release_env_policy_post}"
 
   run github_apply_release_environment
   assert_success
-  assert_output "  Release environment: unchanged (reviewers skipped: a private repository needs GitHub Enterprise)"
+  assert_output "  Release environment: unchanged (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
   assert_no_writes
 
   run cat "${GH_READS}"
   assert_output_not_contains "gh api user"
+}
+
+@test "github_apply_release_environment adds the requested reviewers on a private repository" {
+  github_setup
+  github_repo_state="private=true"
+  github_release_reviewers="jane"
+  GH_RELEASE_ENV=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: created release for *.*.* tags, reviewed by jane"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_with_reviewer}
+${release_env_policy_post}"
 }
 
 @test "github_apply_release_environment reports a reviewer that does not exist and still limits the environment" {
@@ -1721,7 +1737,7 @@ ${canary_env_policy_post}"
   assert_success
   assert_output_contains "  Secret scanning: skipped (needs a public repository)"
   assert_output_contains "  Private vulnerability reporting: skipped (needs a public repository)"
-  assert_output_contains "  Release environment: would create release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise)"
+  assert_output_contains "  Release environment: would create release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
 }
 
 #-------------------------------------------------------------------------------

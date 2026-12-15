@@ -1306,7 +1306,9 @@ process_internal() {
   # Replace the real repository name with the placeholder token used in the
   # replacements below.
   replace_string_content "AlexSkrypnyk/scaffold" "yournamespace/yourproject"
-  replace_string_content "@AlexSkrypnyk" "@yournamespace"
+  # A code owner is a GitHub account, so a known owner wins over the
+  # namespace, which drops the hyphens of a login.
+  replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
@@ -2092,7 +2094,8 @@ github_release_reviewer_ids() {
 # reviewers on, the reviewers of github_release_reviewer_ids() that are missing
 # are added, but the default reviewer only to an environment with none.
 # GitHub offers required reviewers on a private repository only on GitHub
-# Enterprise, so a private repository gets none. A failed reviewer lookup
+# Enterprise, so a private repository gets them only from an explicit
+# github_release_reviewers. A failed reviewer lookup
 # still applies the deployment policy, so the section fails only after the
 # environment is limited.
 #
@@ -2145,8 +2148,8 @@ github_apply_environment() {
 
   [ -n "${body}" ] || body="${base}"
 
-  if [ "${add_reviewers}" = "1" ] && github_is_private; then
-    note=" (reviewers skipped: a private repository needs GitHub Enterprise)"
+  if [ "${add_reviewers}" = "1" ] && [ -z "${github_release_reviewers}" ] && github_is_private; then
+    note=" (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
   elif [ "${add_reviewers}" = "1" ] && { [ -z "${reviewers}" ] || [ -n "${github_release_reviewers}" ]; }; then
     # A failed lookup still lets the deployment policy apply below.
     if ! output="$(github_release_reviewer_ids 2>&1)"; then
@@ -3237,7 +3240,8 @@ GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
                                  Required reviewers of the release
                                  environment, as comma-separated GitHub logins
                                  (default: the token's user when the
-                                 environment has no reviewers).
+                                 environment has no reviewers, and none on a
+                                 private repository).
   --github-immutable-releases, --no-github-immutable-releases
                                  Make published releases immutable
                                  (default: on). Skipped when release-php.yml
