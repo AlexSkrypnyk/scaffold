@@ -1,6 +1,6 @@
-@@ -12,103 +12,33 @@
+@@ -30,90 +30,35 @@
  
- In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
+ GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, the command adds reviewers only from `--github-release-reviewers`, so pass it on GitHub Enterprise. Without a required reviewer, a pushed version tag publishes without approval.
  
 -### Release signing
 +### Docker image
@@ -27,64 +27,52 @@
 -    V->>K: Fetch the key confirmed for the address
 -    V->>V: Check the signature, then the checksum
 -```
-+`Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with 2 secrets of the `docker` environment. To store them:
++Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
  
 -keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. A verifier who fetches the key by the address gets the key the maintainers confirmed. Someone who changes the repository's secrets can't replace that key without access to the mailbox.
-+1. Create the `docker` environment, and let only `main` and version tags deploy to it:
++To store the credentials:
  
 -The release workflows stop until signing is set up. keys.openpgp.org links each address to 1 key, so give each project its own signing address. Create a dedicated mailbox, or use plus addressing where your mail provider supports it, such as `you+force-crystal@example.com`.
--
++1. Create both environments. In the project's root directory, run the following command:
+ 
 -To set up signing:
 -
 -1. Create a signing key for the address. `gpg` asks for a passphrase and prints the key's fingerprint:
 -
     ```bash
 -   gpg --quick-generate-key "force-crystal releases <SIGNING_ADDRESS>" ed25519 sign 2y
-+   gh api -X PUT repos/yodashut/force-crystal/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-+   gh api -X POST repos/yodashut/force-crystal/environments/docker/deployment-branch-policies -f name=main -f type=branch
-+   gh api -X POST repos/yodashut/force-crystal/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
++   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
     ```
  
 -2. Upload the public key to keys.openpgp.org:
-+   A job reads the credentials only when it runs from `main` or a version tag. Without this policy, a collaborator with write access can push a branch whose workflow reads them and pushes any image under the project's name.
++   It creates the `release` environment as [Release approval](#release-approval) describes. Confirm that the output also has a `Canary environment: created`, `updated` or `unchanged` line. Then check under **Settings > Environments > canary** for a `main` branch rule, and add it when it's missing. Then delete every other rule, because it lets another branch read the credentials.
  
 -   ```bash
 -   gpg --export KEY_FINGERPRINT | curl -T - https://keys.openpgp.org
 -   ```
-+2. Store your Docker Hub username and a Docker Hub access token. Each command prompts for its value:
++2. Store your Docker Hub username and a Docker Hub access token in both environments. Each command prompts for its value:
  
 -3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
--4. Create the `release` environment, and let only version tags deploy to it. In the project's root directory, run the following command:
--
-    ```bash
--   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
-+   gh secret set DOCKER_USER --env docker --repo yodashut/force-crystal
-+   gh secret set DOCKER_PASS --env docker --repo yodashut/force-crystal
-    ```
- 
--   The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. It applies every section of [GitHub repository setup](https://getscaffold.dev/github), including the `tags` ruleset, which lets only the Maintain and Admin roles create, move or delete tags.
-+3. If the repository also has `DOCKER_USER` or `DOCKER_PASS` repository secrets, delete them. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone.
- 
--   Confirm that the output has a `Release environment: created`, `updated` or `unchanged` line before you store the secrets. An environment with deployment rules from before keeps them, so check under **Settings > Environments > release** that 1 of its rules matches your version tags, such as `*.*.*`.
-+To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
- 
--   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key.
--
+-4. Create the `release` environment, as [Release approval](#release-approval) describes.
 -5. Store the private key, the signing address and the passphrase. The last 2 commands prompt for their values:
 -
--   ```bash
+    ```bash
 -   gpg --armor --export-secret-keys KEY_FINGERPRINT | gh secret set GPG_PRIVATE_KEY --env release --repo yodashut/force-crystal
 -   gh secret set RELEASE_GPG_KEY_EMAIL --env release --repo yodashut/force-crystal
 -   gh secret set GPG_PASSPHRASE --env release --repo yodashut/force-crystal
--   ```
--
++   gh secret set DOCKER_USER --env release --repo yodashut/force-crystal
++   gh secret set DOCKER_PASS --env release --repo yodashut/force-crystal
++   gh secret set DOCKER_USER --env canary --repo yodashut/force-crystal
++   gh secret set DOCKER_PASS --env canary --repo yodashut/force-crystal
+    ```
+ 
 -6. In [`SECURITY.md`](SECURITY.md), replace `SIGNING_ADDRESS` with the signing address, so verifiers fetch the key by an address that the secrets can't change.
--
++3. Delete every other copy of `DOCKER_USER` and `DOCKER_PASS`, as repository secrets or in another environment. A job that uses an environment also reads repository secrets, so the policies protect the credentials only after the other copies are gone.
+ 
 -Replace `SIGNING_ADDRESS` with the project's signing address and `KEY_FINGERPRINT` with the fingerprint from step 1. Export only that key into `GPG_PRIVATE_KEY`, because the workflows stop on a secret that holds more than 1 key.
--
++To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
+ 
 -The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
--
--To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
 -
 -### PHP release asset
 -
@@ -115,7 +103,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -120,31 +50,15 @@
+@@ -125,32 +70,19 @@
  
  ## Release a version
  
@@ -127,10 +115,16 @@
 +To release a version:
  
 -Before the first release, set up [release signing](#release-signing). To release a version:
--
++1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
++2. Set the tag to the new version, such as `__VERSION__`.
++3. Optional: Edit the release notes.
++4. Click **Publish release**. GitHub creates the tag.
++5. On the **Actions** tab, open each release workflow's run for the tag.
+ 
 -1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
 -2. On an up-to-date `main` with no uncommitted changes, set the version:
--
++   Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+ 
 -   ```bash
 -   npm version __VERSION__
 -   ```
@@ -143,14 +137,11 @@
 -   git push origin main --follow-tags
 -   ```
 -
--4. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the same tab.
+-4. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+-5. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
 -
 -To release a pre-release, set a version with a suffix, such as `npm version __VERSION__`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
-+1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
-+2. Set the tag to the new version, such as `__VERSION__`.
-+3. Optional: Edit the release notes.
-+4. Click **Publish release**. GitHub creates the tag.
-+5. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published.
++   Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published.
  
  ## Change the release process
  

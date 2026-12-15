@@ -54,7 +54,7 @@ The `Build Shell release` job has read-only access to the repository contents. I
 
 On a private repository, the job skips the attestation and the bundle, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud.
 
-The `Publish Shell release` job has write access to the repository contents and runs in the `release` environment. It runs these steps:
+The `Publish Shell release` job has write access to the repository contents and runs in the `release` environment, so it waits for the [release approval](../ci/release.mdx#release-approval). It runs these steps:
 
 1. Signs `REPO-shell-TAG.sha256` as `REPO-shell-TAG.sha256.asc`, as [Release signing](../ci/release.mdx#release-signing) describes.
 2. Waits for any running `Draft release notes` run, because that run sets the draft's tag back to its own guess.

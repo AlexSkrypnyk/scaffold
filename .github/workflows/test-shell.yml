@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
-        if: ${{ env.CODECOV_TOKEN != '' && matrix.os == 'ubuntu-latest' }}
+        if: ${{ env.CODECOV_TOKEN != '' && matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork }}
         with:
           directory: .logs/.coverage-html
           fail_ci_if_error: true

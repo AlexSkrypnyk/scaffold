@@ -127,7 +127,7 @@ jobs:
 
       - name: Upload coverage report to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
-        if: ${{ env.CODECOV_TOKEN != '' }}
+        if: ${{ env.CODECOV_TOKEN != '' && !github.event.pull_request.head.repo.fork }}
         with:
           directory: .scaffold-coverage-html
           fail_ci_if_error: true
@@ -166,6 +166,7 @@ jobs:
 
       - name: Deploy to Netlify
         uses: nwtgck/actions-netlify@d22a32a27c918fe470bbc562e984f80ec48c2668 # v4.0
+        if: ${{ !github.event.pull_request.head.repo.fork }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           publish-dir: '.scaffold/docs/build'

@@ -80,6 +80,23 @@ gh() {
       echo "${GH_RELEASE_ENV}"
       ;;
     "api repos/acme/app/environments/release/deployment-branch-policies "*) printf '%s' "${GH_RELEASE_POLICIES}" ;;
+    "api repos/acme/app/environments/canary --jq "*)
+      if [ -z "${GH_CANARY_ENV}" ]; then
+        echo "gh: Not Found (HTTP 404)" >&2
+        return 1
+      fi
+      echo "${GH_CANARY_ENV}"
+      ;;
+    "api repos/acme/app/environments/canary/deployment-branch-policies "*) printf '%s' "${GH_CANARY_POLICIES}" ;;
+    "api user --jq "*"(.id)"*) echo "${GH_USER_ID} ${GH_LOGIN}" ;;
+    "api users/"*" --jq .id")
+      local user="${2#users/}"
+      if ! grep -q "^${user} " <<<"${GH_USER_IDS}"; then
+        echo "gh: Not Found (HTTP 404)" >&2
+        return 1
+      fi
+      grep "^${user} " <<<"${GH_USER_IDS}" | cut -d ' ' -f 2
+      ;;
     "api repos/acme/app/rulesets --paginate "*'"tags"'*)
       if [ -f "${GH_TAG_RULESET_CREATED}" ]; then echo "9"; else echo "${GH_TAG_RULESET_ID}"; fi
       ;;
@@ -190,8 +207,13 @@ github_setup() {
   GH_DEPENDABOT=1
   GH_VULN_REPORTING="true"
   GH_WORKFLOW_PERMISSIONS="read"
-  GH_RELEASE_ENV="custom"
+  GH_RELEASE_ENV="${release_env_custom}"
   GH_RELEASE_POLICIES="*.*.*"
+  GH_CANARY_ENV=""
+  GH_CANARY_POLICIES=""
+  GH_USER_ID=11
+  GH_USER_IDS=$'jane 11\njohn 22'
+  GITHUB_CANARY_WORKFLOW="${BATS_TEST_TMPDIR}/test-docker.yml"
   GH_TAG_RULESET_ID=""
   GH_TAG_RULESET_CREATED="${BATS_TEST_TMPDIR}/gh.tag-ruleset-created"
   GH_RULESET_ID=""
@@ -1264,9 +1286,13 @@ $(tag_ruleset_body "${rules}" "${actors}")"
 }
 
 release_env_body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+release_env_reviewer='{"type":"User","id":11}'
+release_env_custom="custom"$'\n'"${release_env_body}"$'\n'"${release_env_reviewer}"
+release_env_with_reviewer='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"reviewers":[{"type":"User","id":11}]}'
 release_env_policy_post="gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=*.*.* -f type=tag"
+canary_env_policy_post="gh api --method POST repos/acme/app/environments/canary/deployment-branch-policies --silent -f name=main -f type=branch"
 
-@test "github_apply_release_environment leaves a tag-limited environment unchanged" {
+@test "github_apply_release_environment leaves a tag-limited environment with a reviewer unchanged" {
   github_setup
 
   run github_apply_release_environment
@@ -1275,8 +1301,9 @@ release_env_policy_post="gh api --method POST repos/acme/app/environments/releas
   assert_no_writes
 
   run cat "${GH_READS}"
-  assert_output_contains "gh api repos/acme/app/environments/release --jq if .deployment_branch_policy.custom_branch_policies == true then"
+  assert_output_contains "gh api repos/acme/app/environments/release --jq (if .deployment_branch_policy.custom_branch_policies == true then"
   assert_output_contains "gh api repos/acme/app/environments/release/deployment-branch-policies --paginate --jq .branch_policies[] | .name"
+  assert_output_not_contains "gh api user"
 }
 
 @test "github_apply_release_environment keeps the policies the owner added" {
@@ -1289,17 +1316,17 @@ release_env_policy_post="gh api --method POST repos/acme/app/environments/releas
   assert_no_writes
 }
 
-@test "github_apply_release_environment creates a missing environment with the tag policy" {
+@test "github_apply_release_environment creates a missing environment with the tag policy and the token's user as reviewer" {
   github_setup
   GH_RELEASE_ENV=""
 
   run github_apply_release_environment
   assert_success
-  assert_output "  Release environment: created release for *.*.* tags"
+  assert_output "  Release environment: created release for *.*.* tags, reviewed by jane"
 
   run cat "${GH_WRITES}"
   assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
-${release_env_body}
+${release_env_with_reviewer}
 ${release_env_policy_post}"
 
   run grep -c "deployment-branch-policies --paginate" "${GH_READS}"
@@ -1318,10 +1345,117 @@ ${release_env_policy_post}"
   assert_output "${release_env_policy_post}"
 }
 
+@test "github_apply_release_environment adds the token's user to an environment without reviewers" {
+  github_setup
+  GH_RELEASE_ENV="custom"$'\n'"${release_env_body}"
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: updated release, reviewed by jane"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_with_reviewer}"
+}
+
+@test "github_apply_release_environment adds the requested reviewers that are missing and keeps the others" {
+  github_setup
+  github_release_reviewers="jane,john"
+  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":false}'
+  GH_RELEASE_ENV="custom"$'\n'"${body}"$'\n''{"type":"User","id":11},{"type":"Team","id":5}'
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: updated release, reviewed by john"
+
+  run cat "${GH_WRITES}"
+  assert_output 'gh api --method PUT repos/acme/app/environments/release --silent --input -
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":false,"reviewers":[{"type":"User","id":11},{"type":"Team","id":5},{"type":"User","id":22}]}'
+
+  run cat "${GH_READS}"
+  assert_output_contains "gh api users/jane --jq .id"
+  assert_output_contains "gh api users/john --jq .id"
+  assert_output_not_contains "gh api user --jq"
+}
+
+@test "github_apply_release_environment leaves an environment unchanged when every requested reviewer is on it" {
+  github_setup
+  github_release_reviewers="jane"
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_release_environment adds no reviewer on a private repository" {
+  github_setup
+  github_repo_state="private=true"
+  GH_RELEASE_ENV=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: created release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
+
+  GH_RELEASE_ENV="custom"$'\n'"${release_env_body}"
+  : >"${GH_WRITES}"
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: unchanged (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
+  assert_no_writes
+
+  run cat "${GH_READS}"
+  assert_output_not_contains "gh api user"
+}
+
+@test "github_apply_release_environment adds the requested reviewers on a private repository" {
+  github_setup
+  github_repo_state="private=true"
+  github_release_reviewers="jane"
+  GH_RELEASE_ENV=""
+
+  run github_apply_release_environment
+  assert_success
+  assert_output "  Release environment: created release for *.*.* tags, reviewed by jane"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_with_reviewer}
+${release_env_policy_post}"
+}
+
+@test "github_apply_release_environment reports a reviewer that does not exist and still limits the environment" {
+  github_setup
+  github_release_reviewers="ghost"
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: unchanged (reviewers failed: gh: Not Found (HTTP 404))"
+  assert_no_writes
+
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
+  GH_RELEASE_POLICIES=""
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: updated release for *.*.* tags (reviewers failed: gh: Not Found (HTTP 404))"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
+}
+
 @test "github_apply_release_environment limits an environment without custom policies and keeps its protections" {
   github_setup
-  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true,"reviewers":[{"type":"User","id":11}]}'
-  GH_RELEASE_ENV="open"$'\n'"${body}"
+  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true}'
+  GH_RELEASE_ENV="open"$'\n'"${body}"$'\n'"${release_env_reviewer}"
   GH_RELEASE_POLICIES=""
 
   run github_apply_release_environment
@@ -1330,13 +1464,13 @@ ${release_env_policy_post}"
 
   run cat "${GH_WRITES}"
   assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
-${body}
+${body%\}},\"reviewers\":[${release_env_reviewer}]}
 ${release_env_policy_post}"
 }
 
 @test "github_apply_release_environment does not add the tag policy to a switched environment that keeps policies" {
   github_setup
-  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"$'\n'"${release_env_reviewer}"
   GH_RELEASE_POLICIES="v*"
 
   run github_apply_release_environment
@@ -1345,10 +1479,10 @@ ${release_env_policy_post}"
 
   run cat "${GH_WRITES}"
   assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
-${release_env_body}"
+${release_env_with_reviewer}"
 }
 
-@test "github_apply_release_environment reads each deployment policy as its state and update body" {
+@test "github_apply_release_environment reads each deployment policy as its state, update body and reviewers" {
   command -v jq >/dev/null || skip "jq is not installed"
   github_setup
 
@@ -1360,7 +1494,8 @@ ${release_env_body}"
   filter="${filter#*--jq }"
 
   run jq -r "${filter}" <<<'{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}, "protection_rules": []}'
-  assert_output "custom"
+  assert_output "custom
+${release_env_body}"
 
   run jq -r "${filter}" <<<'{"deployment_branch_policy": null, "protection_rules": []}'
   assert_output "open
@@ -1372,7 +1507,8 @@ ${release_env_body}"
 
   run jq -r "${filter}" <<<'{"deployment_branch_policy": null, "protection_rules": [{"type": "wait_timer", "wait_timer": 30}, {"type": "required_reviewers", "prevent_self_review": true, "reviewers": [{"type": "User", "reviewer": {"id": 11, "login": "jane"}}, {"type": "Team", "reviewer": {"id": 22, "slug": "core"}}]}]}'
   assert_output 'open
-{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true,"reviewers":[{"type":"User","id":11},{"type":"Team","id":22}]}'
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"wait_timer":30,"prevent_self_review":true}
+{"type":"User","id":11},{"type":"Team","id":22}'
 }
 
 @test "github_apply_release_environment skips on a 403 and names the permission" {
@@ -1395,7 +1531,7 @@ ${release_env_body}"
   run grep -c "deployment-branch-policies" "${GH_WRITES}"
   assert_output "0"
 
-  GH_RELEASE_ENV="custom"
+  GH_RELEASE_ENV="${release_env_custom}"
   GH_RELEASE_POLICIES=""
   GH_FAIL_MATCH="api --method POST *"
 
@@ -1419,6 +1555,18 @@ ${release_env_body}"
   assert_status 1
   assert_output "  Release environment: failed (gh: Server Error (HTTP 500))"
   assert_no_writes
+
+  GH_RELEASE_ENV=""
+  GH_FAIL_MATCH="api user --jq *"
+
+  run github_apply_release_environment
+  assert_status 1
+  assert_output "  Release environment: created release for *.*.* tags (reviewers failed: gh: Server Error (HTTP 500))"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/release --silent --input -
+${release_env_body}
+${release_env_policy_post}"
 }
 
 @test "github_apply_release_environment prints the calls under --dry-run" {
@@ -1429,12 +1577,12 @@ ${release_env_body}"
   run github_apply_release_environment
   assert_success
   assert_output "  [dry-run] gh api --method PUT repos/acme/app/environments/release --silent --input -
-    ${release_env_body}
+    ${release_env_with_reviewer}
   [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
-  Release environment: would create release for *.*.* tags"
+  Release environment: would create release for *.*.* tags, reviewed by jane"
   assert_no_writes
 
-  GH_RELEASE_ENV="custom"
+  GH_RELEASE_ENV="${release_env_custom}"
   GH_RELEASE_POLICIES=""
 
   run github_apply_release_environment
@@ -1446,7 +1594,7 @@ ${release_env_body}"
 
 @test "github_apply_release_environment previews switching an environment without listing its policies" {
   github_setup
-  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"
+  GH_RELEASE_ENV="open"$'\n'"${release_env_body}"$'\n'"${release_env_reviewer}"
   GH_FAIL_MATCH="api repos/acme/app/environments/release/deployment-branch-policies *"
   GH_FAIL_OUTPUT="gh: Not Found (HTTP 404)"
   dry_run=1
@@ -1454,13 +1602,76 @@ ${release_env_body}"
   run github_apply_release_environment
   assert_success
   assert_output "  [dry-run] gh api --method PUT repos/acme/app/environments/release --silent --input -
-    ${release_env_body}
+    ${release_env_with_reviewer}
   [dry-run] gh api --method POST repos/acme/app/environments/release/deployment-branch-policies --silent -f name=\\*.\\*.\\* -f type=tag
   Release environment: would update release for *.*.* tags"
   assert_no_writes
 
   run grep -c "deployment-branch-policies" "${GH_READS}"
   assert_output "0"
+}
+
+@test "github_apply_canary_environment skips a project whose canary push reads no environment" {
+  github_setup
+
+  run github_apply_canary_environment
+  assert_success
+  assert_output ""
+  assert_no_writes
+
+  run cat "${GH_READS}"
+  assert_output ""
+
+  echo "    environment: release" >"${GITHUB_CANARY_WORKFLOW}"
+
+  run github_apply_canary_environment
+  assert_success
+  assert_output ""
+  assert_no_writes
+}
+
+@test "github_apply_canary_environment creates a missing environment with the main branch policy and no reviewer" {
+  github_setup
+  echo "    environment: canary" >"${GITHUB_CANARY_WORKFLOW}"
+
+  run github_apply_canary_environment
+  assert_success
+  assert_output "  Canary environment: created canary for the main branch"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/canary --silent --input -
+${release_env_body}
+${canary_env_policy_post}"
+
+  run cat "${GH_READS}"
+  assert_output_not_contains "gh api user"
+}
+
+@test "github_apply_canary_environment leaves a branch-limited environment unchanged" {
+  github_setup
+  echo "    environment: canary" >"${GITHUB_CANARY_WORKFLOW}"
+  GH_CANARY_ENV="custom"$'\n'"${release_env_body}"
+  GH_CANARY_POLICIES="main"
+
+  run github_apply_canary_environment
+  assert_success
+  assert_output "  Canary environment: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_canary_environment limits an environment without custom policies" {
+  github_setup
+  echo "    environment: canary" >"${GITHUB_CANARY_WORKFLOW}"
+  GH_CANARY_ENV="open"$'\n'"${release_env_body}"
+
+  run github_apply_canary_environment
+  assert_success
+  assert_output "  Canary environment: updated canary for the main branch"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/environments/canary --silent --input -
+${release_env_body}
+${canary_env_policy_post}"
 }
 
 @test "github_apply_security applies every setting" {
@@ -1478,7 +1689,7 @@ ${release_env_body}"
   Private vulnerability reporting: enabled
   Workflow token: set to read-only
   Tag ruleset: created tags
-  Release environment: created release for *.*.* tags"
+  Release environment: created release for *.*.* tags, reviewed by jane"
 }
 
 @test "github_apply_security keeps going after a skipped or failed setting" {
@@ -1513,11 +1724,12 @@ ${release_env_body}"
   assert_output_contains "  Private vulnerability reporting: would enable"
   assert_output_contains "  Workflow token: would set to read-only"
   assert_output_contains "  Tag ruleset: would create tags"
-  assert_output_contains "  Release environment: would create release for *.*.* tags"
+  assert_output_contains "  Release environment: would create release for *.*.* tags, reviewed by jane"
   assert_no_writes
 
+  # Only the reviewer lookup reads, and it reads the token's account.
   run cat "${GH_READS}"
-  assert_output ""
+  assert_output 'gh api user --jq "\(.id) \(.login)"'
 
   github_visibility="private"
 
@@ -1525,6 +1737,7 @@ ${release_env_body}"
   assert_success
   assert_output_contains "  Secret scanning: skipped (needs a public repository)"
   assert_output_contains "  Private vulnerability reporting: skipped (needs a public repository)"
+  assert_output_contains "  Release environment: would create release for *.*.* tags (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
 }
 
 #-------------------------------------------------------------------------------
@@ -2098,6 +2311,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_contains "SCAFFOLD_GITHUB_TOKEN"
   assert_output_contains "--dry-run"
   assert_output_contains "--github-security, --no-github-security"
+  assert_output_contains "--github-release-reviewers=VALUE"
   assert_output_contains "The token needs"
   assert_output_contains "Administration: write."
 }
@@ -2827,6 +3041,23 @@ git push https://github.com/acme/app.git HEAD:refs/heads/main [token=test-token 
   assert_equal "${github_push}" "y"
   assert_equal "${github_wait_checks}" "y"
   assert_equal "${github_required_checks}" "y"
+}
+
+@test "parse_args sets the release reviewers" {
+  parse_args --github-release-reviewers="jane, john-doe"
+
+  assert_equal "${github_release_reviewers}" "jane,john-doe"
+}
+
+@test "parse_args rejects invalid release reviewers" {
+  local value
+
+  for value in "" "," "jane," "jane;john" "org/team"; do
+    run parse_args --github-release-reviewers="${value}"
+    assert_failure
+    assert_output_contains "Error: Invalid value for --github-release-reviewers: "
+    assert_output_contains "Run with --help for usage."
+  done
 }
 
 @test "parse_args rejects an invalid visibility or wait timeout" {

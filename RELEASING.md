@@ -11,7 +11,8 @@ Make sure you have the following:
 - Write access to `AlexSkrypnyk/scaffold`
 - A `main` with every change of the release merged and every required check passing
 - The signing key stored in `release`, the GitHub Actions environment that holds the signing secrets, as [Store the signing key](#store-the-signing-key) describes
-- The `DOCKER_USER` and `DOCKER_PASS` secrets of the `docker` environment, which `Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with, as [Store the Docker Hub credentials](#store-the-docker-hub-credentials) describes
+- A place among the **Required reviewers** of the `release` environment, so you can approve the release runs
+- The `DOCKER_USER` and `DOCKER_PASS` secrets in the `release` and `canary` environments, which `Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with, as [Store the Docker Hub credentials](#store-the-docker-hub-credentials) describes
 
 ## Release a version
 
@@ -32,8 +33,9 @@ To release a version:
    git push origin 1.2.3
    ```
 
-3. On the **Actions** tab, open the `Release PHP`, `Release Scaffold installer`, `Release Scaffold docs` and `Release Docker` runs for the tag. Confirm that all 4 pass.
-4. Open the release. Confirm that it's published with these assets, where `TAG` is the version tag:
+3. On the **Actions** tab, open the `Release PHP`, `Release Scaffold installer`, `Release Scaffold docs` and `Release Docker` runs for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+4. Confirm that all 4 runs pass.
+5. Open the release. Confirm that it's published with these assets, where `TAG` is the version tag:
    - `php-command.phar` and `php-script`, with `scaffold-php-TAG.sha256`, `scaffold-php-TAG.sha256.asc` and `scaffold-php-TAG.intoto.jsonl`
    - `install.sh`, `SHA256SUMS`, `SHA256SUMS.asc` and `scaffold-installer-TAG.intoto.jsonl`
 
@@ -80,14 +82,16 @@ To publish the key and store its secrets in the `release` environment:
    ```
 
 2. Open the link that the upload prints, and request verification of `alex+scaffold@drevops.com`. Confirm the address from the email that keys.openpgp.org sends.
-3. Create the `release` environment, and let only version tags deploy to it:
+3. Create the `release` environment with you as its required reviewer, and let only version tags deploy to it:
 
    ```bash
-   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/release -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true' -F 'reviewers[][type]=User' -F "reviewers[][id]=$(gh api user --jq .id)"
    gh api -X POST repos/AlexSkrypnyk/scaffold/environments/release/deployment-branch-policies -f name='*.*.*' -f type=tag
    ```
 
-   A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset lets only the Maintain and Admin roles create, move or delete tags.
+   Every job that uses the environment waits until a reviewer approves it. A job reads the environment's secrets only when it runs from a version tag. Without this policy, a collaborator with write access can push a branch whose workflow uses the environment and read the signing key. The `tags` ruleset lets only the Maintain and Admin roles create, move or delete tags.
+
+   Check under **Settings > Environments > release** that `*.*.*` is the only rule, because a rule such as `*` lets every tag deploy.
 
 4. Store the private key as `GPG_PRIVATE_KEY`:
 
@@ -139,24 +143,28 @@ To replace the key with a new one:
 
 ## Store the Docker Hub credentials
 
-`Release Docker` and the canary push of `Test Docker` read `DOCKER_USER` and `DOCKER_PASS` from the `docker` environment. A job reads them only when it runs from `main` or a version tag, so a workflow on another branch can't push an image under the project's name. To set it up:
+`Release Docker` reads `DOCKER_USER` and `DOCKER_PASS` from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
 
-1. Create the `docker` environment, and let only `main` and version tags deploy to it:
+To set up the credentials:
 
-   ```bash
-   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/docker -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/docker/deployment-branch-policies -f name=main -f type=branch
-   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/docker/deployment-branch-policies -f name='*.*.*' -f type=tag
-   ```
-
-2. Store the Docker Hub username and access token. Each command prompts for its value:
+1. Create the `release` environment, as step 3 of [Store the signing key](#store-the-signing-key) describes.
+2. Create the `canary` environment, and let only `main` deploy to it:
 
    ```bash
-   gh secret set DOCKER_USER --env docker --repo AlexSkrypnyk/scaffold
-   gh secret set DOCKER_PASS --env docker --repo AlexSkrypnyk/scaffold
+   gh api -X PUT repos/AlexSkrypnyk/scaffold/environments/canary -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST repos/AlexSkrypnyk/scaffold/environments/canary/deployment-branch-policies -f name=main -f type=branch
    ```
 
-3. Delete the repository secrets of the same names. A job that uses an environment also reads repository secrets, so the policy protects the credentials only after the repository copies are gone:
+3. Store the Docker Hub username and access token in both environments. Each command prompts for its value:
+
+   ```bash
+   gh secret set DOCKER_USER --env release --repo AlexSkrypnyk/scaffold
+   gh secret set DOCKER_PASS --env release --repo AlexSkrypnyk/scaffold
+   gh secret set DOCKER_USER --env canary --repo AlexSkrypnyk/scaffold
+   gh secret set DOCKER_PASS --env canary --repo AlexSkrypnyk/scaffold
+   ```
+
+4. Delete every other copy of the credentials, as repository secrets or in another environment. A job that uses an environment also reads repository secrets, so the policies protect the credentials only after the other copies are gone. For the repository secrets, run:
 
    ```bash
    gh secret delete DOCKER_USER --repo AlexSkrypnyk/scaffold

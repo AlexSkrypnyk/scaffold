@@ -1480,7 +1480,7 @@ final class InstallTest extends UnitTestCase {
     ];
     $ghcr = [
       '.github/workflows/test-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write'],
-      '.github/workflows/release-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write', 'subject-name: ${{ env.IMAGE_SUBJECT }}'],
+      '.github/workflows/release-docker.yml' => ['registry: ghcr.io', 'password: ${{ secrets.GITHUB_TOKEN }}', 'packages: write', 'subject-name: ${{ env.IMAGE_SUBJECT }}', 'environment: release'],
       'AGENTS.md' => ['push to GitHub Container Registry'],
       'RELEASING.md' => ['to GitHub Container Registry', '**Package settings**'],
     ];
@@ -1491,17 +1491,17 @@ final class InstallTest extends UnitTestCase {
       'RELEASING.md' => ['GitHub Container Registry'],
     ];
     $docker_hub = [
-      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
-      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: docker'],
-      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`', '`docker` environment'],
-      'RELEASING.md' => ['gh secret set DOCKER_USER --env docker', 'gh secret set DOCKER_PASS --env docker', 'environments/docker/deployment-branch-policies'],
+      '.github/workflows/test-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: canary'],
+      '.github/workflows/release-docker.yml' => ['secrets.DOCKER_USER', 'secrets.DOCKER_PASS', 'environment: release'],
+      'AGENTS.md' => ['`DOCKER_USER`', '`DOCKER_PASS`', 'uses `canary`, which only `main` can deploy to'],
+      'RELEASING.md' => ['gh secret set DOCKER_USER --env release', 'gh secret set DOCKER_PASS --env release', 'gh secret set DOCKER_USER --env canary', 'gh secret set DOCKER_PASS --env canary', 'Canary environment:'],
       'SECURITY.md' => ['A name without a registry resolves to Docker Hub.'],
     ];
     $not_docker_hub = [
-      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
-      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment: docker'],
+      '.github/workflows/test-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'environment:'],
+      '.github/workflows/release-docker.yml' => ['DOCKER_USER', 'DOCKER_PASS', 'Log in to Docker Hub', 'Docker Hub credentials'],
       'AGENTS.md' => ['DOCKER_USER', 'DOCKER_PASS'],
-      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS', 'environments/docker'],
+      'RELEASING.md' => ['DOCKER_USER', 'DOCKER_PASS', 'Canary environment'],
       'SECURITY.md' => ['resolves to Docker Hub'],
     ];
 
@@ -1565,6 +1565,29 @@ final class InstallTest extends UnitTestCase {
         'AGENTS.md' => ['docker build'],
       ],
     ];
+  }
+
+  /**
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   * @param string $expected
+   *   The expected code owner line.
+   */
+  #[DataProvider('dataProviderInstallCodeOwners')]
+  public function testInstallCodeOwners(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', ...$arguments]);
+    $this->assertProcessSuccessful();
+
+    $content = (string) file_get_contents(self::$sut . '/.github/CODEOWNERS');
+    $this->assertStringContainsString($expected . "\n", $content);
+    $this->assertStringNotContainsString('AlexSkrypnyk', $content);
+  }
+
+  public static function dataProviderInstallCodeOwners(): \Iterator {
+    yield 'namespace' => [[], '/.github/ @acmeapp'];
+    yield 'GitHub owner' => [['--github-owner=jane-doe'], '/.github/ @jane-doe'];
   }
 
   /**

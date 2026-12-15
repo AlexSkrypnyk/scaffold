@@ -1,6 +1,6 @@
-@@ -83,10 +83,6 @@
+@@ -88,10 +88,6 @@
  
- To have a reviewer approve each release before a workflow reads the key, add **Required reviewers** to the `release` environment under **Settings > Environments**.
+ The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
  
 -### PHP release asset
 -

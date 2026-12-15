@@ -315,6 +315,13 @@ what each release workflow publishes and the setup it needs. When asked to
 release a version, follow it. Update it in the same change as any release
 workflow.
 
+[//]: # (#;< RELEASE_APPROVAL)
+Every job that publishes a release uses the `release` environment, which only
+version tags can deploy to and a reviewer must approve. Keep it that way in any
+new or changed release workflow.
+
+[//]: # (#;> RELEASE_APPROVAL)
+
 [//]: # (#;< AUDIT)
 
 ## Security audit
@@ -355,7 +362,7 @@ Both workflows push to GitHub Container Registry and sign in with the workflow's
 
 [//]: # (#;> REGISTRY_GHCR)
 [//]: # (#;< REGISTRY_DOCKERHUB)
-Both workflows push to Docker Hub. Docker Hub credentials are secrets of the `docker` environment, which allows only `main` and version tags to deploy:
+Both workflows push to Docker Hub, and only jobs of 2 environments may read the Docker Hub credentials. `release-docker.yml` uses `release`, which only version tags can deploy to. The canary push of `test-docker.yml` uses `canary`, which only `main` can deploy to. Store both secrets in both environments, and keep no repository copy:
 - `DOCKER_USER` - Docker Hub username
 - `DOCKER_PASS` - Docker Hub access token
 

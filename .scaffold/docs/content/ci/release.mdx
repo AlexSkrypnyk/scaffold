@@ -36,6 +36,10 @@ A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or
 
 A tag that fails either check stops the workflow, so nothing gets published from it.
 
+## Release approval
+
+Release PHP, Release Node.js, Release Shell and Release Docker publish from a job that uses the `release` environment. That job waits until a required reviewer of the environment approves it, so a pushed tag publishes nothing until a maintainer approves each run under **Review deployments**. Only version tags can deploy to the environment, and only its jobs read its secrets. [`install.sh github`](../github.mdx#security-settings) creates the environment with the tag rule and a reviewer. GitHub offers required reviewers on a private repository only on GitHub Enterprise, so on any other private repository the job runs without approval. On GitHub Enterprise, pass the reviewers to `--github-release-reviewers`.
+
 ## Release signing
 
 Release PHP, Release Node.js and Release Shell sign every asset they attach. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file and signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
@@ -92,7 +96,7 @@ To create the key and store it:
    ```
 
 3. Open the link that the upload prints, and request verification of the address. Confirm it from the email that keys.openpgp.org sends.
-4. Under **Settings > Environments**, create a `release` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Tag** ref type and the `*.*.*` name pattern. A job then reads the environment's secrets only when it runs from a version tag. Store these secrets in it:
+4. Under **Settings > Environments**, create a `release` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Tag** ref type and the `*.*.*` name pattern. A job then reads the environment's secrets only when it runs from a version tag. Under **Required reviewers**, add the maintainers who approve releases. Store these secrets in the environment:
 
    | Secret | Value |
    |---|---|
@@ -102,7 +106,7 @@ To create the key and store it:
 
 5. In the project's `SECURITY.md`, replace `SIGNING_ADDRESS` with the signing address.
 
-Replace `SIGNING_ADDRESS` with the signing address and `KEY_FINGERPRINT` with the fingerprint from step 1. The generated `RELEASING.md` holds the same steps with the `gh` commands for the project. To have a reviewer approve each release before the job reads the key, add **Required reviewers** to the `release` environment.
+Replace `SIGNING_ADDRESS` with the signing address and `KEY_FINGERPRINT` with the fingerprint from step 1. The generated `RELEASING.md` holds the same steps with the `gh` commands for the project.
 
 [//]: # (#;< RELEASEDRAFTER)
 

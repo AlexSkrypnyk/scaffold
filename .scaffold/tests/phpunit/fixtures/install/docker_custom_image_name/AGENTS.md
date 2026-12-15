@@ -1,4 +1,4 @@
-@@ -10,233 +10,48 @@
+@@ -10,238 +10,53 @@
  for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
  testing, code quality tools, and CI/CD workflows.
  
@@ -10,32 +10,35 @@
 +release a version, follow it. Update it in the same change as any release
 +workflow.
  
++Every job that publishes a release uses the `release` environment, which only
++version tags can deploy to and a reviewer must approve. Keep it that way in any
++new or changed release workflow.
  
 -### Symfony Console Application
-+## Security audit
  
 -Multi-command CLI application structure:
-+`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and, on PHP
-+projects, Semgrep. The results appear under **Security > Code scanning** in the
-+GitHub repository.
  
 -- **Location:** `src/Command/` directory
 -- **Entry point:** `bin/force-crystal`
 -- **Use for:** Complex applications with multiple commands, shared logic, OOP
 -  architecture
++## Security audit
  
 -### Adding New Commands
-+## Docker
++`.github/workflows/audit.yml` runs OpenSSF Scorecard, CodeQL and, on PHP
++projects, Semgrep. The results appear under **Security > Code scanning** in the
++GitHub repository.
  
 -To add a Symfony Console command:
-+### Building
  
 -1. Create class in `src/Command/YourCommand.php` extending
 -   `Symfony\Component\Console\Command\Command`
 -2. Register in `bin/force-crystal`: `$application->add(new YourCommand());`
 -3. Add functional test in `tests/phpunit/Functional/YourCommandTest.php`
--
--
++## Docker
+ 
++### Building
+ 
 -### Namespace Structure
 -
 -- Source code: `YodasHut\App\`
@@ -244,6 +247,11 @@
 -what each release workflow publishes and the setup it needs. When asked to
 -release a version, follow it. Update it in the same change as any release
 -workflow.
+-
+-Every job that publishes a release uses the `release` environment, which only
+-version tags can deploy to and a reviewer must approve. Keep it that way in any
+-new or changed release workflow.
+-
 -
 -
 -## Security audit

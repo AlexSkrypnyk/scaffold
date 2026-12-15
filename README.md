@@ -69,6 +69,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - [Renovate bot configuration](renovate.json)
   - [Pull request template](.github/PULL_REQUEST_TEMPLATE.md)
   - [Funding](.github/FUNDING.yml)
+  - [Code owners](.github/CODEOWNERS), which ask the owner to review every change to `.github`
   - [`install.sh`](install.sh), which applies the features you choose
 - **AI agents**
   - [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) guidance for AI coding agents

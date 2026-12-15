@@ -91,7 +91,7 @@ To check the files, run `npm run build`, then open `build/llms.txt` and `build/l
 
 ## Preview pull requests on Netlify
 
-The Test Docs workflow builds and tests the site on every push to `main`. It also runs on every pull request into `main` or into a branch that matches `feature/**`. When the repository has the `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` secrets, the workflow deploys each build except scheduled runs to Netlify and comments the preview link on the pull request. GitHub doesn't pass these secrets to pull requests from forks, so those get no preview.
+The Test Docs workflow builds and tests the site on every push to `main`. It also runs on every pull request into `main` or into a branch that matches `feature/**`. When the repository has the `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` secrets, the workflow deploys each build except scheduled runs to Netlify and comments the preview link on the pull request. The workflow skips the deploy on a pull request from a fork, because GitHub passes it no secrets.
 
 To set up Netlify previews:
 

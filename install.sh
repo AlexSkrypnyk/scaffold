@@ -107,6 +107,7 @@ github_visibility=""
 github_push=""
 github_wait_checks=""
 github_wait_timeout=""
+github_release_reviewers=""
 dry_run=0
 
 # Seconds between CI polls, and seconds the first CI run may take to appear.
@@ -172,6 +173,16 @@ GITHUB_RELEASE_ENVIRONMENT="release"
 
 # Tag pattern of the only refs that can deploy to the release environment.
 GITHUB_RELEASE_TAG_POLICY="*.*.*"
+
+# Deployment environment that holds the Docker Hub credentials of the canary
+# push.
+GITHUB_CANARY_ENVIRONMENT="canary"
+
+# Branch of the only ref that can deploy to the canary environment.
+GITHUB_CANARY_BRANCH_POLICY="main"
+
+# Workflow whose canary push reads the canary environment.
+GITHUB_CANARY_WORKFLOW=".github/workflows/test-docker.yml"
 
 # Ref (tag, branch, or commit) to bootstrap the template from when the script is
 # run without the template present. Empty means "use SCAFFOLD_COMMIT or the
@@ -666,6 +677,20 @@ remove_unused_release_signing() {
   done
 
   remove_tokens_with_content "RELEASE_SIGNING"
+}
+
+##
+# Remove the release approval notes from a project with no release workflow
+# that waits for the approval of the release environment.
+#
+remove_unused_release_approval() {
+  local workflow
+
+  for workflow in release-php.yml release-nodejs.yml release-shell.yml release-docker.yml; do
+    [ ! -f ".github/workflows/${workflow}" ] || return 0
+  done
+
+  remove_tokens_with_content "RELEASE_APPROVAL"
 }
 
 remove_php_script() {
@@ -1281,6 +1306,9 @@ process_internal() {
   # Replace the real repository name with the placeholder token used in the
   # replacements below.
   replace_string_content "AlexSkrypnyk/scaffold" "yournamespace/yourproject"
+  # A code owner is a GitHub account, so a known owner wins over the
+  # namespace, which drops the hyphens of a login.
+  replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
@@ -2030,44 +2058,119 @@ github_apply_tag_ruleset() {
 }
 
 ##
-# Limit the release environment to version tags, creating it when missing.
+# Print the wanted required reviewers of the release environment as
+# "ID LOGIN" lines.
 #
-# Its secrets sign the release assets, so only a tag matching
-# GITHUB_RELEASE_TAG_POLICY can deploy to it. An environment with custom
-# policies keeps them.
+# The logins come from github_release_reviewers, or default to the token's
+# user.
+#
+github_release_reviewer_ids() {
+  local login
+  local id
+
+  if [ -z "${github_release_reviewers}" ]; then
+    gh_run api user --jq '"\(.id) \(.login)"'
+    return
+  fi
+
+  for login in ${github_release_reviewers//,/ }; do
+    id="$(gh_run api "users/${login}" --jq .id)" || return 1
+    echo "${id} ${login}"
+  done
+}
+
+##
+# Limit a deployment environment to 1 ref pattern, creating it when missing.
+#
+# A job reads the secrets of an environment only when its ref can deploy to
+# it. An environment with custom policies keeps them.
 #
 # Any other environment switches to custom policies. With no limit every ref
 # deploys, and with protected branches only every branch deploys when the
 # repository has no branch protection rules, while no tag ever does.
 #
 # The update request replaces the wait timer and the required reviewers, so the
-# existing ones are read and sent back.
+# existing ones are read and sent back. Existing reviewers are kept. With
+# reviewers on, the reviewers of github_release_reviewer_ids() that are missing
+# are added, but the default reviewer only to an environment with none.
+# GitHub offers required reviewers on a private repository only on GitHub
+# Enterprise, so a private repository gets them only from an explicit
+# github_release_reviewers. A failed reviewer lookup
+# still applies the deployment policy, so the section fails only after the
+# environment is limited.
 #
-github_apply_release_environment() {
-  local label="Release environment"
-  local path="repos/${github_owner}/${github_repo}/environments/${GITHUB_RELEASE_ENVIRONMENT}"
-  local details="${GITHUB_RELEASE_ENVIRONMENT} for ${GITHUB_RELEASE_TAG_POLICY} tags"
-  local body='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+# @param $1 string Section label, e.g. "Release environment"
+# @param $2 string Environment name
+# @param $3 string Policy name pattern, e.g. "*.*.*"
+# @param $4 string Policy ref type: "tag" or "branch"
+# @param $5 string Refs the policy names, for the report, e.g. "*.*.* tags"
+# @param $6 string "1" to add required reviewers (optional)
+# @return int 1 when the reviewer lookup or a call failed, 2 when skipped on a
+#             403.
+#
+github_apply_environment() {
+  local label="${1}"
+  local name="${2}"
+  local policy="${3}"
+  local policy_type="${4}"
+  local refs="${5}"
+  local add_reviewers="${6:-0}"
+  local path="repos/${github_owner}/${github_repo}/environments/${name}"
+  local base='{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+  local body=""
   local state="missing"
+  local reviewers=""
+  local added=""
+  local details="${name}"
+  local note=""
+  local status=0
   local output=""
   local list=1
+  local modified=0
+  local id
+  local login
 
-  # Prints "custom", or "open" and the update body.
-  local jq_state='if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open", ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[]? | {type, id: .reviewer.id}]}] | add // {}) | tojson) end'
+  # Prints the state ("custom" or "open"), the update body without reviewers
+  # and the reviewers as comma-separated JSON objects, 1 per line. The
+  # reviewers are built as strings, because gojq sorts the keys of an object
+  # and the lookup below matches the "type" then "id" order.
+  local jq_state='(if .deployment_branch_policy.custom_branch_policies == true then "custom" else "open" end), ({deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}} + ([.protection_rules[]? | select(.type == "wait_timer") | {wait_timer}] | add // {}) + ([.protection_rules[]? | select(.type == "required_reviewers") | {prevent_self_review}] | add // {}) | tojson), ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]? | "{\"type\":\"\(.type)\",\"id\":\(.reviewer.id)}"] | join(","))'
 
   # A dry run that would create the repository has no environment to read.
   if [ "${github_repo_exists}" != "n" ]; then
     if output="$(gh_run api "${path}" --jq "${jq_state}" 2>&1)"; then
-      state="${output%%$'\n'*}"
-      [[ ${output} != *$'\n'* ]] || body="${output#*$'\n'}"
+      { IFS= read -r state && IFS= read -r body && IFS= read -r reviewers; } <<<"${output}" || true
     elif [[ ${output} != *"HTTP 404"* ]]; then
       github_section_error "${label}" "Actions: read" "${output}"
       return $?
     fi
   fi
 
-  if [ "${state}" != "custom" ]; then
+  [ -n "${body}" ] || body="${base}"
+
+  if [ "${add_reviewers}" = "1" ] && [ -z "${github_release_reviewers}" ] && github_is_private; then
+    note=" (reviewers skipped: a private repository needs GitHub Enterprise and --github-release-reviewers)"
+  elif [ "${add_reviewers}" = "1" ] && { [ -z "${reviewers}" ] || [ -n "${github_release_reviewers}" ]; }; then
+    # A failed lookup still lets the deployment policy apply below.
+    if ! output="$(github_release_reviewer_ids 2>&1)"; then
+      note=" (reviewers failed: ${output//$'\n'/ })"
+      status=1
+      output=""
+    fi
+
+    while read -r id login; do
+      [ -n "${id}" ] || continue
+      [[ ",${reviewers}," != *",{\"type\":\"User\",\"id\":${id}},"* ]] || continue
+
+      reviewers="${reviewers:+${reviewers},}{\"type\":\"User\",\"id\":${id}}"
+      added="${added:+${added}, }${login}"
+    done <<<"${output}"
+  fi
+
+  if [ "${state}" != "custom" ] || [ -n "${added}" ]; then
+    [ -z "${reviewers}" ] || body="${body%\}},\"reviewers\":[${reviewers}]}"
     github_call "${label}" "Administration: write" api --method PUT "${path}" --silent --input - <<<"${body}" || return $?
+    modified=1
   fi
 
   # A missing environment has no policies to list. GitHub lists policies only
@@ -2081,24 +2184,46 @@ github_apply_release_environment() {
     return $?
   fi
 
-  if [ -n "${output}" ] && [ "${state}" = "custom" ]; then
-    echo "  ${label}: unchanged"
-    return 0
+  if [ -z "${output}" ]; then
+    github_call "${label}" "Administration: write" api --method POST "${path}/deployment-branch-policies" --silent -f "name=${policy}" -f "type=${policy_type}" || return $?
+    details="${details} for ${refs}"
+    modified=1
   fi
 
-  if [ -n "${output}" ]; then
-    github_report "${label}" "would update" "updated" "${GITHUB_RELEASE_ENVIRONMENT}"
-    return 0
+  [ -z "${added}" ] || details="${details}, reviewed by ${added}"
+
+  if [ "${modified}" = "0" ]; then
+    echo "  ${label}: unchanged${note}"
+  elif [ "${state}" = "missing" ]; then
+    github_report "${label}" "would create" "created" "${details}${note}"
+  else
+    github_report "${label}" "would update" "updated" "${details}${note}"
   fi
 
-  github_call "${label}" "Administration: write" api --method POST "${path}/deployment-branch-policies" --silent -f "name=${GITHUB_RELEASE_TAG_POLICY}" -f type=tag || return $?
+  return "${status}"
+}
 
-  if [ "${state}" = "missing" ]; then
-    github_report "${label}" "would create" "created" "${details}"
-    return 0
-  fi
+##
+# Limit the release environment to version tags and require a reviewer,
+# creating it when missing.
+#
+# Its secrets sign the release assets and push the release image, and every
+# release job waits for a reviewer to approve it.
+#
+github_apply_release_environment() {
+  github_apply_environment "Release environment" "${GITHUB_RELEASE_ENVIRONMENT}" "${GITHUB_RELEASE_TAG_POLICY}" tag "${GITHUB_RELEASE_TAG_POLICY} tags" 1
+}
 
-  github_report "${label}" "would update" "updated" "${details}"
+##
+# Limit the canary environment to the main branch, creating it when missing.
+#
+# Only a GITHUB_CANARY_WORKFLOW that reads the Docker Hub credentials from the
+# environment needs it, so any other project is skipped without a report.
+#
+github_apply_canary_environment() {
+  grep -qs "environment: ${GITHUB_CANARY_ENVIRONMENT}" "${GITHUB_CANARY_WORKFLOW}" || return 0
+
+  github_apply_environment "Canary environment" "${GITHUB_CANARY_ENVIRONMENT}" "${GITHUB_CANARY_BRANCH_POLICY}" branch "the ${GITHUB_CANARY_BRANCH_POLICY} branch"
 }
 
 ##
@@ -2112,7 +2237,7 @@ github_apply_security() {
   local failed=0
   local setting
 
-  for setting in github_apply_secret_scanning github_apply_dependabot_alerts github_apply_vulnerability_reporting github_apply_workflow_token github_apply_tag_ruleset github_apply_release_environment; do
+  for setting in github_apply_secret_scanning github_apply_dependabot_alerts github_apply_vulnerability_reporting github_apply_workflow_token github_apply_tag_ruleset github_apply_release_environment github_apply_canary_environment; do
     github_run_section "${setting}" || failed=1
   done
 
@@ -3104,10 +3229,19 @@ GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
                                  protection, Dependabot alerts, private
                                  vulnerability reporting, a read-only workflow
                                  token, a tag ruleset that limits tags to the
-                                 maintain and admin roles and a release
+                                 maintain and admin roles, a release
                                  environment that only version tags can
-                                 deploy to (default: on).
+                                 deploy to and a reviewer approves, and a
+                                 canary environment that only main can
+                                 deploy to when test-docker.yml uses it
+                                 (default: on).
                                  The token needs Administration: write.
+  --github-release-reviewers=VALUE
+                                 Required reviewers of the release
+                                 environment, as comma-separated GitHub logins
+                                 (default: the token's user when the
+                                 environment has no reviewers, and none on a
+                                 private repository).
   --github-immutable-releases, --no-github-immutable-releases
                                  Make published releases immutable
                                  (default: on). Skipped when release-php.yml
@@ -3273,6 +3407,15 @@ parse_args() {
       --no-github-labels-prune) github_labels_prune="n" ;;
       --github-security) github_security="y" ;;
       --no-github-security) github_security="n" ;;
+      --github-release-reviewers=*)
+        github_release_reviewers="${1#*=}"
+        github_release_reviewers="${github_release_reviewers//[[:space:]]/}"
+        if [[ ! ${github_release_reviewers} =~ ^[A-Za-z0-9-]+(,[A-Za-z0-9-]+)*$ ]]; then
+          echo "Error: Invalid value for --github-release-reviewers: ${github_release_reviewers}. Pass comma-separated GitHub logins." >&2
+          echo "Run with --help for usage." >&2
+          exit 1
+        fi
+        ;;
       --github-immutable-releases) github_immutable_releases="y" ;;
       --no-github-immutable-releases) github_immutable_releases="n" ;;
       --github-ruleset) github_ruleset="y" ;;
@@ -3960,6 +4103,8 @@ process_project() {
   else
     remove_docker
   fi
+
+  remove_unused_release_approval
 
   [ "${use_release_drafter}" != "y" ] && remove_release_drafter
   [ "${use_pr_autoassign}" != "y" ] && remove_pr_autoassign

@@ -12,6 +12,8 @@ jobs:
   push-release-to-registry:
     runs-on: ubuntu-latest
 
+    # The job waits for a reviewer of this environment to approve the release.
+    environment: release
 
     permissions:
       contents: read

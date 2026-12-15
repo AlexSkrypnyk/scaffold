@@ -12,11 +12,12 @@ jobs:
   push-release-to-registry:
     runs-on: ubuntu-latest
 
+    # The job waits for a reviewer of this environment to approve the release.
     # yamllint disable-line #;< REGISTRY_DOCKERHUB
     # The Docker Hub credentials are secrets of this environment, so its
     # deployment policy applies before the job can read them.
-    environment: docker
     # yamllint disable-line #;> REGISTRY_DOCKERHUB
+    environment: release
 
     permissions:
       contents: read

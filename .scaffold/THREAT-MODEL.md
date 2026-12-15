@@ -24,10 +24,12 @@ site run in this repository. Every file that ships is a default that many projec
   options, prompts answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`. Trusted for: their own machine and repo.
 - P6 AI agent in a generated project: follows `AGENTS.md`, `.claude/settings.json` and the update skill. Controls:
   commands it runs. Trusted for: what the user approves; it reads untrusted text from P1 and P3.
-- P7 Maintainer or Admin: creates tags, approves the `release` environment. Trusted for: releasing.
+- P7 Maintainer or Admin: creates tags, approves the release jobs as a required reviewer of the `release`
+  environment. Trusted for: releasing.
 
 ## Assets
-- A1 Release signing secrets of the `release` environment: `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE`.
+- A1 Release secrets of the `release` environment: `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and, on Docker Hub,
+  `DOCKER_USER` and `DOCKER_PASS`, which the `canary` environment also holds.
 - A2 Release integrity: `install.sh`, PHAR, PHP and Shell scripts, npm package, Docker image, checksums, signatures and attestations.
 - A3 Published sites: getscaffold.dev and each generated project's GitHub Pages site.
 - A4 Workflow tokens and secrets: `GITHUB_TOKEN` write scopes, `CODECOV_TOKEN`, registry credentials.
@@ -88,6 +90,11 @@ site run in this repository. Every file that ships is a default that many projec
     `scaffold-release-installer.yml` `Publish the release`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
+  - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for
+    a required reviewer, and only version tags deploy to that environment. Enforced: `WorkflowPolicyTest.php`,
+    `install.sh` `github_apply_release_environment`.
+  - I19 Only jobs of the `release` (version tags) and `canary` (`main`) environments read the Docker Hub credentials.
+    Enforced: `WorkflowPolicyTest.php`, `install.sh` `github_apply_canary_environment`.
 - sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy
 
 ### S3 CI workflows
@@ -97,6 +104,9 @@ site run in this repository. Every file that ships is a default that many projec
 - invariants:
   - I9 Every workflow sets `permissions: {}`, every job its own permissions, every action a commit SHA and every
     checkout `persist-credentials: false`. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
+  - I20 A pull request from a fork runs no step that reads a secret, such as the Codecov upload or the Netlify
+    deploy. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
+  - I21 A change under `.github/` requests the code owner's review. Enforced: `.github/CODEOWNERS`.
 - sinks: `run:` scripts, `GITHUB_ENV`, PR comments, Codecov upload
 
 ### S4 Docs sites
