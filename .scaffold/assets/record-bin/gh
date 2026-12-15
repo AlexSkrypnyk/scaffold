@@ -16,6 +16,9 @@ case "$*" in
   "api user --jq .login")
     echo "${SCAFFOLD_RECORD_LOGIN}"
     ;;
+  "api user --jq "*"(.id)"*)
+    echo "1 ${SCAFFOLD_RECORD_LOGIN}"
+    ;;
   "api repos/${slug} --jq "*security_and_analysis*)
     echo "disabled disabled"
     ;;
@@ -70,7 +73,7 @@ case "$*" in
       echo "gh: Not Found (HTTP 404)" >&2
       exit 1
     fi
-    echo "custom"
+    printf '%s\n' "custom" '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' '{"type":"User","id":1}'
     ;;
   "api --method PUT repos/${slug}/environments/release "*)
     cat >/dev/null

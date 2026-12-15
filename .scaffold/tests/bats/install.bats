@@ -2491,6 +2491,52 @@ create_release_signing_dist() {
   assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
 }
 
+create_release_approval_dist() {
+  cat >"${1}/RELEASING.dist.md" <<'EOF'
+Intro
+[//]: # (#;< RELEASE_APPROVAL)
+Approve the release
+[//]: # (#;> RELEASE_APPROVAL)
+Outro
+EOF
+}
+
+@test "remove_unused_release_approval keeps the approval notes while a release workflow waits for approval" {
+  local tmpdir="${BATS_TEST_TMPDIR}/release_approval_used"
+  mkdir -p "${tmpdir}/.github/workflows"
+
+  local workflow
+  for workflow in release-php.yml release-nodejs.yml release-shell.yml release-docker.yml; do
+    rm -f "${tmpdir}/.github/workflows/"release-*.yml
+    touch "${tmpdir}/.github/workflows/${workflow}"
+    create_release_approval_dist "${tmpdir}"
+
+    pushd "${tmpdir}" >/dev/null || return 1
+    run remove_unused_release_approval
+    popd >/dev/null || return 1
+
+    assert_success
+    assert_file_contains "${tmpdir}/RELEASING.dist.md" "Approve the release"
+    assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
+  done
+}
+
+@test "remove_unused_release_approval removes the approval notes when no release workflow waits for approval" {
+  local tmpdir="${BATS_TEST_TMPDIR}/release_approval_unused"
+  mkdir -p "${tmpdir}/.github/workflows"
+  touch "${tmpdir}/.github/workflows/release-docs.yml"
+  create_release_approval_dist "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  run remove_unused_release_approval
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_file_not_contains "${tmpdir}/RELEASING.dist.md" "Approve the release"
+  assert_file_contains "${tmpdir}/RELEASING.dist.md" "Intro"
+  assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
+}
+
 @test "collect_interactive declines both entry points without asking for a script name" {
   run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\ny\nn\nn\n')"
 
