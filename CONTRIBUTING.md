@@ -67,12 +67,14 @@ Every change reaches `main` through a pull request. The pull request merges afte
 
 1. Fork the repository, or create a branch if you have write access.
 2. Make your change. Add or update tests for every new feature and every bug fix, in the suite that covers the code you changed.
-3. Run the lint and test commands from [Local development](#local-development) for every suite your change touches. Confirm that each command exits with code `0`.
+3. Run the lint and test commands of both suites in [Local development](#local-development), and of any other suite your change touches. Confirm that each command exits with code `0`.
 4. Open a pull request against `main`, and fill in the pull request template.
 5. Confirm that the required checks pass.
 
 <details>
 <summary>Checks that the <code>main</code> ruleset requires</summary>
+
+In each check name, `VERSION` and `OS` stand for every version and runner listed in its row.
 
 | Area | Checks |
 |---|---|

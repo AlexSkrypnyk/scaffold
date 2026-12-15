@@ -95,12 +95,12 @@ Answer the prompts, and confirm that the script ends with `Initialization comple
 
 `install.sh` runs on your machine with your permissions. It reads its options, your answers to the prompts and 2 environment variables, `SCAFFOLD_ARCHIVE_URL` and `SCAFFOLD_GITHUB_TOKEN`:
 
-- In an empty directory, it downloads the Scaffold archive over HTTPS from github.com and extracts it there. `SCAFFOLD_ARCHIVE_URL` replaces that download URL. It stops when the directory holds any file or directory, hidden ones included.
+- Outside a template checkout, the script needs an empty directory and stops when the directory holds any file or directory, hidden ones included. In that empty directory, it downloads the Scaffold archive over HTTPS from github.com and extracts it there. `SCAFFOLD_ARCHIVE_URL` replaces that download URL.
 - After extracting, it runs the `install.sh` from the archive.
 - In the project directory, it rewrites the template files and removes the features you leave out.
 - The GitHub step calls the GitHub API with the token in `SCAFFOLD_GITHUB_TOKEN` only, so it ignores the account `gh` is logged in to.
 
-getscaffold.dev/install.sh serves the `install.sh` attached to the latest published release. Each release signs the checksum of that file with GPG and records a GitHub build attestation for it. Both checks cover the install script you download, which then runs the archive's copy unchecked.
+getscaffold.dev/install.sh serves the `install.sh` attached to the latest published release. Each release signs the checksum of that file with GPG and records a GitHub build attestation for it. Both checks cover only the install script you download. That script then runs the `install.sh` from the archive, which no check covers.
 
 To verify the install script and run it:
 
@@ -135,7 +135,7 @@ To verify the install script and run it:
 
    `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails. Confirm that it reports a good signature from `alex+scaffold@drevops.com`, made with the key `86F077A2E80667D7CF4A3320EDEAF2FCD434756C`.
 
-3. Create an empty project directory and run the verified install script from it:
+3. In the directory that holds `install.sh`, create an empty project directory and run the verified install script from it:
 
    ```bash
    mkdir my-project
