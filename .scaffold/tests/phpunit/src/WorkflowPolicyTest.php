@@ -16,7 +16,8 @@ use Symfony\Component\Yaml\Yaml;
  * credentials, every dependency install skips the dependencies' scripts, and
  * a project that commits 'package-lock.json' installs with "npm ci". Every
  * release job waits for the approval of the 'release' environment, and every
- * release secret is read only in the environments that hold it.
+ * release secret is read only in the environments that hold it. A pull request
+ * from a fork runs no step that reads a secret.
  */
 final class WorkflowPolicyTest extends UnitTestCase {
 
@@ -157,7 +158,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
       }
     }
 
-    return array_merge($violations, self::environmentViolations($name, $workflow));
+    return array_merge($violations, self::environmentViolations($name, $workflow), self::forkViolations($name, $workflow));
   }
 
   /**
@@ -265,6 +266,112 @@ final class WorkflowPolicyTest extends UnitTestCase {
     }
 
     return $violations;
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   * @param list<string> $expected
+   *   The expected violation messages.
+   */
+  #[DataProvider('dataProviderForkViolations')]
+  public function testForkViolations(array $workflow, array $expected): void {
+    $this->assertSame($expected, self::forkViolations('test.yml', $workflow));
+  }
+
+  public static function dataProviderForkViolations(): \Iterator {
+    $pull_request = ['pull_request' => ['branches' => ['main']], 'push' => ['branches' => ['main']]];
+    $upload = ['name' => 'Upload', 'env' => ['CODECOV_TOKEN' => '${{ secrets.CODECOV_TOKEN }}'], 'run' => 'true'];
+    $runs_on_forks = 'test.yml: job "test" step "Upload" reads a secret on a pull request from a fork.';
+
+    yield 'step skips forks' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [[...$upload, 'if' => "matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork"]]]]], []];
+    yield 'job skips forks' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => '${{ !github.event.pull_request.head.repo.fork }}', 'steps' => [$upload]]]], []];
+    yield 'step runs on forks' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [$upload]]]], [$runs_on_forks]];
+    yield 'step with another condition runs on forks' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [[...$upload, 'if' => "env.CODECOV_TOKEN != ''"]]]]], [$runs_on_forks]];
+    yield 'pull_request_target' => [['on' => ['pull_request_target' => NULL], 'jobs' => ['test' => ['steps' => [$upload]]]], [$runs_on_forks]];
+    yield 'no pull request trigger' => [['on' => ['push' => ['branches' => ['main']]], 'jobs' => ['test' => ['steps' => [$upload]]]], []];
+    yield 'GITHUB_TOKEN only' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [['name' => 'Upload', 'uses' => 'a/b@0000000000000000000000000000000000000000', 'with' => ['token' => '${{ secrets.GITHUB_TOKEN }}']]]]]], []];
+    yield 'secret in job env' => [['on' => $pull_request, 'jobs' => ['test' => ['env' => ['TOKEN' => '${{ secrets.CODECOV_TOKEN }}'], 'steps' => [['name' => 'Build', 'run' => 'true']]]]], ['test.yml: job "test" reads a secret on a pull request from a fork.']];
+    yield 'job on push events only' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push'", 'steps' => [$upload]]]], []];
+    yield 'job on push or another event' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push' || github.event_name == 'pull_request'", 'steps' => [$upload]]]], [$runs_on_forks]];
+    yield 'secret by index' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [['name' => 'Upload', 'env' => ['TOKEN' => "\${{ secrets['CODECOV_TOKEN'] }}"], 'run' => 'true']]]]], [$runs_on_forks]];
+  }
+
+  /**
+   * Checks that a pull request from a fork runs no step that reads a secret.
+   *
+   * GitHub passes no secrets to a pull request from a fork, so such a step
+   * fails or runs without its secret.
+   *
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return list<string>
+   *   1 message per violation.
+   */
+  protected static function forkViolations(string $name, array $workflow): array {
+    $triggers = is_array($workflow['on'] ?? NULL) ? $workflow['on'] : [];
+
+    if (!array_key_exists('pull_request', $triggers) && !array_key_exists('pull_request_target', $triggers)) {
+      return [];
+    }
+
+    $jobs = is_array($workflow['jobs'] ?? NULL) ? $workflow['jobs'] : [];
+    $violations = [];
+
+    foreach ($jobs as $job_id => $job) {
+      if (!is_array($job) || self::skipsForks($job)) {
+        continue;
+      }
+
+      $location = sprintf('%s: job "%s"', $name, $job_id);
+
+      if (self::readsSecret(['env' => $job['env'] ?? [], 'secrets' => $job['secrets'] ?? []])) {
+        $violations[] = $location . ' reads a secret on a pull request from a fork.';
+        continue;
+      }
+
+      $steps = is_array($job['steps'] ?? NULL) ? $job['steps'] : [];
+
+      foreach ($steps as $index => $step) {
+        if (!is_array($step) || self::skipsForks($step) || !self::readsSecret($step)) {
+          continue;
+        }
+
+        $violations[] = sprintf('%s step "%s" reads a secret on a pull request from a fork.', $location, is_string($step['name'] ?? NULL) ? $step['name'] : $index);
+      }
+    }
+
+    return $violations;
+  }
+
+  /**
+   * @param array<mixed> $item
+   *   A parsed job or step.
+   */
+  protected static function skipsForks(array $item): bool {
+    $condition = is_string($item['if'] ?? NULL) ? $item['if'] : '';
+
+    // A job limited to push events never runs for a pull request.
+    return str_contains($condition, '!github.event.pull_request.head.repo.fork') || preg_match("/^(\\$\\{\\{\\s*)?github\\.event_name == 'push'(\\s*\\}\\})?$/", trim($condition)) === 1;
+  }
+
+  /**
+   * Checks whether a job or step reads a secret other than 'GITHUB_TOKEN'.
+   *
+   * @param array<mixed> $item
+   *   A parsed job or step.
+   */
+  protected static function readsSecret(array $item): bool {
+    preg_match_all('/secrets(?:\.(\w+)|\[\W*(\w+)\W*\])/', (string) json_encode($item), $matches, PREG_SET_ORDER);
+
+    foreach ($matches as $match) {
+      if (($match[1] ?? '') . ($match[2] ?? '') !== 'GITHUB_TOKEN') {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
   /**
