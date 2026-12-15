@@ -24,7 +24,7 @@
 
 <div align="center">
 
-📘 [Documentation](https://getscaffold.dev) for the latest release | 🚧 [Development documentation](https://scaffold-docs.netlify.app) for the `main` branch
+📘 [Documentation](https://getscaffold.dev) | 🚧 [Unreleased documentation](https://scaffold-docs.netlify.app)
 
 </div>
 
@@ -175,13 +175,13 @@ To create a project from a GitHub repository:
 <details>
 <summary>Try unreleased changes</summary>
 
-The [development documentation](https://scaffold-docs.netlify.app) serves the `install.sh` of the `main` branch, and that install script downloads `main`. To create a project from unreleased changes, run the following command in a new empty directory:
+The [unreleased documentation](https://scaffold-docs.netlify.app) serves the `install.sh` of the `main` branch, and that install script downloads `main`. To create a project from unreleased changes, run the following command in a new empty directory:
 
 ```bash
 curl -fsSL https://scaffold-docs.netlify.app/install.sh | bash
 ```
 
-The development install script has no attestation and no signature.
+The unreleased install script has no attestation and no signature.
 
 </details>
 
