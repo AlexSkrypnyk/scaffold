@@ -18,7 +18,7 @@
     },
     "require": {
         "php": ">=8.3",
-        "alexskrypnyk/file": "^1.4.1",
+        "alexskrypnyk/file": "^1.6.0",
         "alexskrypnyk/phpunit-helpers": "^1.2.1",
         "alexskrypnyk/snapshot": "^1.6.0",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
