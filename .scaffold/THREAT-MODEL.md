@@ -82,7 +82,8 @@ site run in this repository. Every file that ships is a default that many projec
 ### S2 Release workflows
 - paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`
 - reached by: P2, P7, P3
-- input: the tag, dispatch inputs, PR titles in release notes, the workflow file of the pushed ref
+- input: the tag, dispatch inputs, PR titles, commit headlines and Git author and co-author names in release notes,
+  the workflow file of the pushed ref
 - invariants:
   - I5 The tag is a version on the default branch. Enforced: `Check release tag` step of each release workflow.
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
