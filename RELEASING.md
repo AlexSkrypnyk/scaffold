@@ -16,7 +16,7 @@ Make sure you have the following:
 
 ## Release a version
 
-You release a version by pushing its tag. Pushing the tag starts the release workflows, which attach the assets to the draft release and then publish it. The `Draft release notes` workflow runs Release Drafter to update that draft, with notes for the pull requests merged into `main`.
+You release a version by pushing its tag. Pushing the tag starts the release workflows, which attach the assets to the draft release and then publish it. The `Draft release notes` workflow runs Release Drafter to update that draft, with notes for the pull requests merged into `main` and the commits pushed to it without one.
 
 A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc.1`, with no `v`. Follow 2 rules for every release:
 

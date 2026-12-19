@@ -30,7 +30,7 @@ To set up npm publishing:
 
 ## Release a version
 
-A release starts with a version tag that `npm version` creates on your machine. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft carries the version Release Drafter expects next, and your tag replaces that version.
+A release starts with a version tag that `npm version` creates on your machine. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main` and every commit pushed to it without one. The draft carries the version Release Drafter expects next, and your tag replaces that version.
 
 In a project that also has a PHP PHAR or script, a Shell script or both, the same steps release them all. The tag starts `Release PHP` and `Release Shell` too, and each attaches its assets to the draft. `Release Node.js` publishes the release only after those runs pass.
 

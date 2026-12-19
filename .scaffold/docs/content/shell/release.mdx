@@ -14,7 +14,7 @@ Set up [release signing](../ci/release.mdx#set-up-signing) before your first rel
 
 ## Release a version
 
-A release starts with a version tag you push. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main`. The draft carries the version Release Drafter expects next, and your tag replaces that version. In a project without Node.js, `Release Shell` attaches the script to the draft, then publishes the release.
+A release starts with a version tag you push. With [Release Drafter](../ci/release-drafter.mdx), a draft release holds the notes for every pull request merged into `main` and every commit pushed to it without one. The draft carries the version Release Drafter expects next, and your tag replaces that version. In a project without Node.js, `Release Shell` attaches the script to the draft, then publishes the release.
 
 In a project with other stacks, the tag starts their release workflows too:
 
