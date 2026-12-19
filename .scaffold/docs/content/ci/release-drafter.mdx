@@ -63,7 +63,7 @@ The following table describes each setting:
 | `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
-A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. To also stop issue links, add `#` to the `change-title-escapes` string.
+A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. To also stop issue links, add `#` to the `change-title-escapes` string. Author names get no escapes, so check any name with no linked GitHub account, such as a `Co-authored-by` name, before you publish.
 
 <details>
 <summary>How each escape works</summary>
