@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AlexSkrypnyk\Scaffold\Tests;
 
 use AlexSkrypnyk\File\File;
+use AlexSkrypnyk\File\Replacer\Replacement;
 use Laravel\SerializableClosure\SerializableClosure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
@@ -45,7 +46,7 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessOutputContainsOrNot($expected);
 
     $baseline = File::dir(self::$fixtures . '/../' . self::BASELINE_DIR);
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    self::replaceVersions();
 
     if (!is_string(self::$fixtures)) {
       throw new \RuntimeException('Fixtures directory is not set.');
@@ -290,7 +291,7 @@ final class InstallTest extends UnitTestCase {
       'Proceed with project init',
     ]);
 
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    self::replaceVersions();
 
     $fixtures_install = self::$root . DIRECTORY_SEPARATOR . 'fixtures' . DIRECTORY_SEPARATOR . 'install';
     $baseline = File::dir($fixtures_install . DIRECTORY_SEPARATOR . self::BASELINE_DIR);
@@ -1625,6 +1626,17 @@ final class InstallTest extends UnitTestCase {
     yield 'docker and shell' => [['--docker', '--shell'], TRUE];
     yield 'docker without shell' => [['--docker', '--no-shell'], FALSE];
     yield 'shell without docker' => [['--no-docker', '--shell'], FALSE];
+  }
+
+  /**
+   * Replace versions, hashes and digests in the SUT with tokens.
+   */
+  protected static function replaceVersions(): void {
+    // The library's 'docker_digest' matches only 'namespace/name' images, so
+    // official images such as 'alpine:3@sha256:...' would keep their digest.
+    $docker_digest_official = Replacement::create('docker_digest_official', '/(?<![\w.\/-])([\w.-]+:)(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?@sha256:[a-f0-9]{64}/', '${1}' . Replacement::VERSION);
+
+    File::getReplacer()->addVersionReplacements()->addReplacement($docker_digest_official)->replaceInDir(self::$sut);
   }
 
   protected static function defaultAnswers(): array {
