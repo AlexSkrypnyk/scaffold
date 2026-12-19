@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   push-release-to-registry:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     # The job waits for a reviewer of this environment to approve the release.
     environment: release

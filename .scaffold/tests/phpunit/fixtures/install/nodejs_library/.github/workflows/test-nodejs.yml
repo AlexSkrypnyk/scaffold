@@ -12,4 +12,4 @@
 +        run: npm install --ignore-scripts
  
        - name: Check coding standards
-         if: matrix.node == 24 && matrix.os == 'ubuntu-latest'
+         if: matrix.node == 24 && matrix.os == 'ubuntu-__VERSION__'

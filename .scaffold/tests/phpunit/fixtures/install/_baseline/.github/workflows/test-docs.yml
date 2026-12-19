@@ -16,7 +16,7 @@ permissions: {}
 jobs:
   test-docs:
     name: Test documentation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: read

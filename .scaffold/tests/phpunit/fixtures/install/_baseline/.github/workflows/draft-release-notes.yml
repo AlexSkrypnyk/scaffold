@@ -17,7 +17,7 @@ concurrency:
 jobs:
   release-drafter:
     name: Draft release notes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: write # Create and update the draft release.

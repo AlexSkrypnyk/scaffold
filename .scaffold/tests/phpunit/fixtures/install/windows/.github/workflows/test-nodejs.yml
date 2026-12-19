@@ -1,9 +1,9 @@
 @@ -29,8 +29,15 @@
          os:
-           - ubuntu-latest
+           - ubuntu-__VERSION__
          node: [22, 24, 26]
 +        include:
-+          - os: windows-latest
++          - os: windows-__VERSION__
 +            node: 24
  
      steps:

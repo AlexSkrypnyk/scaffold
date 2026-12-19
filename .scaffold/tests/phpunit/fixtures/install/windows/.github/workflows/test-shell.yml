@@ -1,8 +1,8 @@
 @@ -27,6 +27,7 @@
-           - ubuntu-latest
-           - ubuntu-24.04
-           - macos-latest
-+          - windows-latest
+           - ubuntu-__VERSION__
+           - ubuntu-__VERSION__
+           - macos-__VERSION__
++          - windows-__VERSION__
      runs-on: ${{ matrix.os }}
  
      permissions:
