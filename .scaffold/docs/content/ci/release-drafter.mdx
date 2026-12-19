@@ -5,7 +5,7 @@ sidebar_position: 5
 
 # Release Drafter
 
-[Release Drafter](https://github.com/release-drafter/release-drafter) is a GitHub Action that keeps a draft GitHub release up to date. The draft lists the pull requests merged since the last release, with their authors. This page is for maintainers of a project created from Scaffold. It covers when the draft updates, how it gets its version and what each setting in its configuration does.
+[Release Drafter](https://github.com/release-drafter/release-drafter) is a GitHub Action that keeps a draft GitHub release up to date. The draft lists the pull requests merged and the commits pushed without one since the last release, with their authors. This page is for maintainers of a project created from Scaffold. It covers when the draft updates, how it gets its version and what each setting in its configuration does.
 
 ## Workflow
 
@@ -57,17 +57,18 @@ The following table describes each setting:
 |---|---|---|
 | `name-template` | Sets the release name. | A next version of `2.5.0` names the draft `2.5.0`. |
 | `tag-template` | Sets the Git tag that publishing the release creates. | A next version of `2.5.0` creates the tag `2.5.0`. |
-| `change-template` | Formats each merged pull request from its title (`$TITLE`), its author's username (`$AUTHOR`) and its number (`$NUMBER`). | Pull request 42, titled `Fix bug` and opened by `Alice`, appears as `- Fix bug @Alice (#42)`. |
-| `change-title-escapes` | Escapes `\`, `<`, `*`, `_`, `&`, `[`, `@` and the backtick in `$TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
+| `include-commits` | Adds each commit that belongs to no pull request, such as a commit pushed straight to `main`. A commit of a pull request appears only as that pull request. | A commit titled `Fix typo` and pushed by `Alice` appears with its short SHA in place of a pull request number. |
+| `change-template` | Formats each change from its title (`$CHANGE_TITLE`), its authors (`$CHANGE_AUTHORS`) and its reference (`$CHANGE_REFERENCE`). The reference is the pull request number, or the commit's short SHA linked to the commit. An author with no linked GitHub account appears by Git author name. | Pull request 42, titled `Fix bug` and opened by `Alice`, appears as `- Fix bug @Alice (#42)`. |
+| `change-title-escapes` | Escapes `\`, `<`, `*`, `_`, `&`, `[`, `@` and the backtick in `$CHANGE_TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
 | `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
-A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. To also stop issue links, add `#` to the `change-title-escapes` string.
+A pull request's author can edit its title after it merges. The escapes stop that title from adding a link, an image or a mention to the release notes. To also stop issue links, add `#` to the `change-title-escapes` string. Author names get no escapes, so check any name with no linked GitHub account, such as a `Co-authored-by` name, before you publish.
 
 <details>
 <summary>How each escape works</summary>
 
-Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter escapes nothing between backticks, so a code span could carry an unescaped `[`. Escaping the backtick stops that, and a code span in a title renders as plain text. The author mention comes from `@$AUTHOR` in `change-template`, outside `$TITLE`, so the `@` escape leaves it in place.
+Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter escapes nothing between backticks, so a code span could carry an unescaped `[`. Escaping the backtick stops that, and a code span in a title renders as plain text. The author mentions come from `$CHANGE_AUTHORS` in `change-template`, outside `$CHANGE_TITLE`, so the `@` escape leaves them in place.
 
 </details>
 
@@ -76,13 +77,14 @@ The following table lists the lines of `template`:
 | Line | Renders as |
 |---|---|
 | `## What's new since $PREVIOUS_TAG` | A heading naming the last release's tag, such as `## What's new since 2.4.3` |
-| `$CHANGES` | Every merged pull request, formatted by `change-template` |
+| `$CHANGES` | Every merged pull request and every commit pushed without one, formatted by `change-template` |
 | `**Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_VERSION` | A link that compares the last tag with the new version, such as `https://github.com/owner/repo/compare/2.4.3...2.5.0` |
 | `$CONTRIBUTORS` | The usernames of the people who authored or committed changes in the release, such as `@Alice and @Bob` |
 
-For 2 merged pull requests, `$CHANGES` renders as:
+Pull requests 42 and 43 merge in that order, then `Alice` pushes a commit straight to `main`. `$CHANGES` lists the newest change first:
 
 ```text
-- Fix bug @Alice (#42)
+- Fix typo @Alice ([`0a1b2c3`](https://github.com/owner/repo/commit/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567))
 - Add feature @Bob (#43)
+- Fix bug @Alice (#42)
 ```
