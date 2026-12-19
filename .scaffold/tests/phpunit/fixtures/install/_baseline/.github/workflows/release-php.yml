@@ -11,7 +11,7 @@ permissions: {}
 jobs:
   build:
     name: Build PHP release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: read
@@ -112,7 +112,7 @@ jobs:
   publish:
     name: Publish PHP release
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     # The signing key is a secret of this environment, so its protection rules
     # apply before the job can read the key.

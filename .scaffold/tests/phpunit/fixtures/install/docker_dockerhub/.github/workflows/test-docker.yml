@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   test-docker:
     name: Docker
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     permissions:
       contents: read
@@ -54,7 +54,7 @@ jobs:
     name: Docker canary
     needs: test-docker
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     # The Docker Hub credentials are secrets of this environment, so its
     # deployment policy applies before the job can read them.

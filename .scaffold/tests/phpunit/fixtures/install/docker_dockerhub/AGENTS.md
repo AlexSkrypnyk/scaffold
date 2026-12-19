@@ -84,7 +84,7 @@
 -# Run specific test method
 -./vendor/bin/phpunit --filter testMethodName
 +# Lint Dockerfile with hadolint
-+docker run --rm -i hadolint/hadolint:__VERSION__ < Dockerfile
++docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__ < Dockerfile
  ```
  
 +### CI/CD

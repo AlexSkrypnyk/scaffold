@@ -24,7 +24,7 @@
 +      "Bash(npm run spellcheck)",
 +      "Bash(docker build -t ghcr.io/yodashut/force-crystal .)",
 +      "Bash(docker run --rm ghcr.io/yodashut/force-crystal)",
-+      "Bash(docker run --rm -i hadolint/hadolint:__VERSION__:*)"
++      "Bash(docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__:*)"
      ]
    }
  }

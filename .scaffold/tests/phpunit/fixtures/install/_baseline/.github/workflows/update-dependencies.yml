@@ -27,7 +27,7 @@ concurrency:
 jobs:
   update-dependencies:
     name: Update dependencies
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
 
     # The token is a secret of this environment, so its deployment policy
     # applies before the job can read it.

@@ -12,7 +12,7 @@
 -composer install
 -composer lint
 -composer test
-+docker run --rm -i hadolint/hadolint:__VERSION__ < Dockerfile
++docker run --rm -i hadolint/hadolint:__VERSION__@__HASH__ < Dockerfile
 +docker build -t ghcr.io/acme/api-image .
 +docker run --rm ghcr.io/acme/api-image
  ```
