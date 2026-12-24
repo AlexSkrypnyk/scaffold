@@ -376,11 +376,11 @@ a token with Administration write and Checks read access in
 `SCAFFOLD_GITHUB_TOKEN`; preview with `--dry-run` first:
 
 ```bash
-curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-settings --no-github-labels --dry-run
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-settings --no-github-labels --no-github-security --no-github-immutable-releases --dry-run
 ```
 
 ```bash
-curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-settings --no-github-labels
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-settings --no-github-labels --no-github-security --no-github-immutable-releases
 ```
 
 Run them from the project root, so the repository is read from the `origin`
