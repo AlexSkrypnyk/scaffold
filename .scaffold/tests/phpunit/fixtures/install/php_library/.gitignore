@@ -6,7 +6,7 @@
  /.phpunit.cache
 +/composer.lock
  /vendor
--/vendor-bin
+-/vendor-bin/*/vendor
  /node_modules
  /yarn.lock
  

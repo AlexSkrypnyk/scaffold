@@ -1,4 +1,4 @@
-@@ -21,12 +21,7 @@
+@@ -24,12 +24,7 @@
              "enabled": false
          },
          {
@@ -12,7 +12,7 @@
              "matchUpdateTypes": ["major"],
              "enabled": false
          },
-@@ -44,14 +39,6 @@
+@@ -52,14 +47,6 @@
              "matchManagers": ["composer"],
              "matchFileNames": ["composer.json"],
              "matchDepTypes": ["require"],

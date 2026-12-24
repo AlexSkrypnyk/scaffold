@@ -1,15 +1,13 @@
-@@ -10,8 +10,8 @@
+@@ -8,7 +8,7 @@
  
- Report a vulnerability privately, so it stays hidden until a fix is out. Use either channel:
+ ## Report a vulnerability
  
--- Open a [private security advisory](https://github.com/yodashut/force-crystal/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
--- Email force-crystal@yodashut.com.
-+- Open a [private security advisory](https://github.com/jeditemple/star-forge/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
-+- Email star-forge@jeditemple.com.
+-Report a vulnerability privately, so it stays hidden until a fix is out. Open a [private security advisory](https://github.com/yodashut/force-crystal/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
++Report a vulnerability privately, so it stays hidden until a fix is out. Open a [private security advisory](https://github.com/jeditemple/star-forge/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
  
  Keep the details out of public issues, pull requests and discussions.
  
-@@ -52,20 +52,20 @@
+@@ -49,20 +49,20 @@
  
  Each release carries a SHA-256 checksum file, its signature and a build provenance attestation for the PHP asset. The attestation shows that this repository's release workflow built the asset. To verify a downloaded asset:
  
@@ -35,7 +33,7 @@
     ```
  
     `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
-@@ -73,7 +73,7 @@
+@@ -70,7 +70,7 @@
  4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
  
     ```bash
@@ -44,7 +42,7 @@
     ```
  
  Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it.
-@@ -82,20 +82,20 @@
+@@ -79,20 +79,20 @@
  
  Each release carries a SHA-256 checksum file, its signature and a build provenance attestation for `nodejs-script`. To verify a downloaded script:
  
@@ -70,7 +68,7 @@
     ```
  
     `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
-@@ -103,7 +103,7 @@
+@@ -100,7 +100,7 @@
  4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
  
     ```bash
@@ -79,7 +77,7 @@
     ```
  
  Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.
-@@ -110,22 +110,22 @@
+@@ -107,22 +107,22 @@
  
  ## Verify a Shell release
  
@@ -108,7 +106,7 @@
     ```
  
     `gpgv` trusts only the key in `release-key.gpg`, so a signature by any other key fails.
-@@ -133,7 +133,7 @@
+@@ -130,7 +130,7 @@
  4. Check the attestation with [GitHub CLI](https://cli.github.com/). It passes only for a file that the release workflow built from the release's tag:
  
     ```bash

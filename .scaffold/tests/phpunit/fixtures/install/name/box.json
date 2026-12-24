@@ -5,7 +5,7 @@
      "compression": "GZ",
      "finder": [
          {
-@@ -25,6 +25,6 @@
+@@ -26,6 +26,6 @@
          "renovate.json"
      ],
      "replacements": {

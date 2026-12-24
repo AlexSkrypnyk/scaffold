@@ -1,4 +1,4 @@
-@@ -48,36 +48,6 @@
+@@ -45,36 +45,6 @@
  
  keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
  

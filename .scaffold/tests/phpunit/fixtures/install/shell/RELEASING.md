@@ -1,4 +1,4 @@
-@@ -88,32 +88,12 @@
+@@ -92,32 +92,12 @@
  
  The key expires after 2 years. Before then, extend it with `gpg --quick-set-expire KEY_FINGERPRINT 2y`, upload it again as in step 2 and store it again as in step 5.
  
@@ -26,13 +26,13 @@
 -   npm publish --access public
 -   ```
 -
--3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, and `release-nodejs.yml` as the workflow filename.
+-3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, `release-nodejs.yml` as the workflow filename and `release` as the environment name. Without the environment name, npm also accepts a workflow that skips the [release approval](#release-approval).
 -4. Under **Allowed actions**, allow direct publishing with `npm publish`. The workflow runs `npm publish`, and a new trusted publisher allows only `npm stage publish` by default.
 -
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -125,32 +105,25 @@
+@@ -130,32 +110,25 @@
  
  ## Release a version
  

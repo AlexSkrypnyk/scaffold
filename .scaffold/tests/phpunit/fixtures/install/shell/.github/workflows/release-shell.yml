@@ -1,4 +1,4 @@
-@@ -167,18 +167,6 @@
+@@ -178,19 +178,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  
@@ -13,11 +13,12 @@
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the Shell assets are not attached."
 -            exit 1
 -          fi
+-          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
 -
            # Tags can move while the job waits, and the assets must match the
            # commit the tag points to.
-           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
-@@ -218,3 +206,38 @@
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/tags/${TAG}" --jq .sha)"
+@@ -230,3 +217,50 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber
@@ -49,9 +50,21 @@
 +          fi
 +
 +          # The tag can move after the assets are attached.
-+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
++          tag_sha="$(gh api "repos/${GH_REPO}/commits/tags/${TAG}" --jq .sha)"
 +          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
 +            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
++            exit 1
++          fi
++
++          # Write access is enough to change the assets of a draft, so only the
++          # files that the release runs built are published.
++          mkdir -p "${RUNNER_TEMP}/assets"
++          cp .release/* "${RUNNER_TEMP}/assets/"
++          expected="$(cd "${RUNNER_TEMP}/assets" && sha256sum -- * | sed 's/^/sha256:/' | sort)"
++          attached="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort)"
++          if [ "${attached}" != "${expected}" ]; then
++            diff <(echo "${expected}") <(echo "${attached}") || true
++            echo "::error::The assets of draft release '${TAG}' differ from the files the release runs built. Delete the assets marked '>' from the draft, then re-run the failed jobs."
 +            exit 1
 +          fi
 +

@@ -57,6 +57,9 @@ jobs:
         run: |
           image="${DOCKER_IMAGE#index.docker.io/}"
           image="${image#docker.io/}"
+          image="$(tr '[:upper:]' '[:lower:]' <<< "${image}")"
+          # The name reaches GITHUB_ENV and the list of tags to push.
+          [[ "${image}" =~ ^[a-z0-9][a-z0-9._:/-]*$ ]] || { echo '::error::The DOCKER_IMAGE variable is not an image name.'; exit 1; }
           host="${image%%/*}"
           subject="index.docker.io/${image}"
           if [[ "${image}" == */* && ("${host}" == *.* || "${host}" == *:* || "${host}" == localhost) ]]; then
@@ -65,11 +68,23 @@ jobs:
           echo "IMAGE_NAME=${image}" >> "${GITHUB_ENV}"
           echo "IMAGE_SUBJECT=${subject}" >> "${GITHUB_ENV}"
 
+      # A release for an older version, or a re-run of one, must not take
+      # "latest" from a newer version.
+      - name: Check for the latest version
+        run: |
+          latest='false'
+          highest="$(git tag | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "${highest}" = "${GITHUB_REF_NAME}" ]; then
+            latest='true'
+          fi
+          echo "IMAGE_LATEST=${latest}" >> "${GITHUB_ENV}"
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@__HASH__ # __VERSION__
         with:
           images: ${{ env.IMAGE_NAME }}
+          flavor: latest=${{ env.IMAGE_LATEST }}
 
       - name: Build and push Docker image
         id: build

@@ -1,4 +1,4 @@
-@@ -22,7 +22,6 @@
+@@ -20,7 +20,6 @@
      },
      "require-dev": {
          "alexskrypnyk/phpunit-helpers": "__VERSION__",
@@ -6,7 +6,7 @@
          "composer": "__VERSION__",
          "dealerdirect/phpcodesniffer-composer-installer": "__VERSION__",
          "drevops/phpcs-standard": "__VERSION__",
-@@ -49,19 +48,12 @@
+@@ -47,19 +46,12 @@
              "tests/phpunit"
          ]
      },
@@ -26,7 +26,7 @@
          "policy": {
              "advisories": {
                  "block": false,
-@@ -69,19 +61,11 @@
+@@ -67,19 +59,11 @@
              },
              "abandoned": {
                  "audit": "report"
@@ -39,18 +39,18 @@
      },
      "scripts": {
 -        "build": [
--            "@composer bin box require --dev humbug/box",
+-            "@composer bin box install",
 -            "box validate",
 -            "box compile"
 -        ],
          "lint": [
              "phpcs",
              "phpstan",
-@@ -91,7 +75,7 @@
+@@ -89,7 +73,7 @@
              "rector",
              "phpcbf"
          ],
--        "reset": "rm -Rf vendor vendor-bin composer.lock",
+-        "reset": "rm -Rf vendor vendor-bin/box/vendor composer.lock",
 +        "reset": "rm -Rf vendor composer.lock",
          "test": "phpunit --no-coverage",
          "test-coverage": "phpunit"

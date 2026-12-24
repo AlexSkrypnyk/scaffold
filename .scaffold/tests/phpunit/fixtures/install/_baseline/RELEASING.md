@@ -12,6 +12,8 @@ The `Draft release notes` workflow keeps a draft release, with notes for every p
 
 In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
 
+Before the first release, check the install commands in [`README.md`](README.md). Claim each npm scope, Packagist vendor and image registry account that they name, or remove the command. Anyone can register an unclaimed name and publish their own code under it.
+
 ### Release approval
 
 Each release workflow publishes from a job that uses the `release` environment. When the environment has a required reviewer, that job waits until the reviewer approves it, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.

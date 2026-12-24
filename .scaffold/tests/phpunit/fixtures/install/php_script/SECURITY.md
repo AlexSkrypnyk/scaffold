@@ -1,4 +1,4 @@
-@@ -78,63 +78,3 @@
+@@ -75,63 +75,3 @@
  
  Replace `TAG` with the release's tag and `ASSET` with the downloaded filename. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it.
  

@@ -1,4 +1,4 @@
-@@ -30,90 +30,15 @@
+@@ -34,90 +34,17 @@
  
  GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, the command adds reviewers only from `--github-release-reviewers`, so pass it on GitHub Enterprise. Without a required reviewer, a pushed version tag publishes without approval.
  
@@ -6,7 +6,7 @@
 +### Docker image
  
 -The release workflows sign every release asset, so anyone can confirm that a download comes from this project's maintainers. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file, then signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
-+`Release Docker` pushes the `ghcr.io/acme/api-image` image to GitHub Container Registry, tagged with the version and `latest`. It signs in with the workflow's `GITHUB_TOKEN`, so it needs no secrets.
++`Release Docker` pushes the `ghcr.io/acme/api-image` image to GitHub Container Registry, tagged with the version. The highest version also gets `latest`. The workflow signs in with its `GITHUB_TOKEN`, so it needs no secrets.
  
 -```mermaid
 -sequenceDiagram
@@ -27,14 +27,15 @@
 -    V->>K: Fetch the key confirmed for the address
 -    V->>V: Check the signature, then the checksum
 -```
-+GitHub creates the package as private on its first push. To let anyone pull the image, open the package from the **Packages** list on the repository page. Then change its visibility to public under **Package settings**.
++The release approval covers only `Release Docker`. Anyone with write access to the repository can push a workflow that overwrites an image tag with its own `GITHUB_TOKEN`. To confirm that `Release Docker` built an image, check its attestation as [`SECURITY.md`](SECURITY.md) shows.
  
 -keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. A verifier who fetches the key by the address gets the key the maintainers confirmed. Someone who changes the repository's secrets can't replace that key without access to the mailbox.
++GitHub creates the package as private on its first push. To let anyone pull the image, open the package from the **Packages** list on the repository page. Then change its visibility to public under **Package settings**.
+ 
+-The release workflows stop until signing is set up. keys.openpgp.org links each address to 1 key, so give each project its own signing address. Create a dedicated mailbox, or use plus addressing where your mail provider supports it, such as `you+force-crystal@example.com`.
 +To publish to another image name, set the `DOCKER_IMAGE` repository variable on the **Variables** tab of **Settings > Secrets and variables > Actions**.
 +Start the value with `ghcr.io/` and the repository owner, such as `ghcr.io/yodashut/other-image`, because `GITHUB_TOKEN` pushes only to the owner's packages.
  
--The release workflows stop until signing is set up. keys.openpgp.org links each address to 1 key, so give each project its own signing address. Create a dedicated mailbox, or use plus addressing where your mail provider supports it, such as `you+force-crystal@example.com`.
--
 -To set up signing:
 -
 -1. Create a signing key for the address. `gpg` asks for a passphrase and prints the key's fingerprint:
@@ -88,13 +89,13 @@
 -   npm publish --access public
 -   ```
 -
--3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, and `release-nodejs.yml` as the workflow filename.
+-3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, `release-nodejs.yml` as the workflow filename and `release` as the environment name. Without the environment name, npm also accepts a workflow that skips the [release approval](#release-approval).
 -4. Under **Allowed actions**, allow direct publishing with `npm publish`. The workflow runs `npm publish`, and a new trusted publisher allows only `npm stage publish` by default.
 -
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -125,32 +50,19 @@
+@@ -130,32 +57,20 @@
  
  ## Release a version
  
@@ -109,8 +110,9 @@
 +1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
 +2. Set the tag to the new version, such as `__VERSION__`.
 +3. Optional: Edit the release notes.
-+4. Click **Publish release**. GitHub creates the tag.
-+5. On the **Actions** tab, open each release workflow's run for the tag.
++4. Delete any file attached to the draft. This project attaches none, and anyone with write access can add one.
++5. Click **Publish release**. GitHub creates the tag.
++6. On the **Actions** tab, open each release workflow's run for the tag.
  
 -1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
 -2. On an up-to-date `main` with no uncommitted changes, set the version:

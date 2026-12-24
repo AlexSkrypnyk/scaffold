@@ -1,4 +1,4 @@
-@@ -30,90 +30,35 @@
+@@ -34,90 +34,35 @@
  
  GitHub offers required reviewers on a private repository only on GitHub Enterprise. On a private repository, the command adds reviewers only from `--github-release-reviewers`, so pass it on GitHub Enterprise. Without a required reviewer, a pushed version tag publishes without approval.
  
@@ -6,7 +6,7 @@
 +### Docker image
  
 -The release workflows sign every release asset, so anyone can confirm that a download comes from this project's maintainers. Each workflow writes the asset's SHA-256 checksum to a `.sha256` file, then signs that file with the project's GPG key as a `.sha256.asc` file. The public half of the key lives on [keys.openpgp.org](https://keys.openpgp.org) under the project's signing address, and verifiers fetch it from there:
-+`Release Docker` pushes the `yodashut/force-crystal` image to Docker Hub, tagged with the version and `latest`.
++`Release Docker` pushes the `yodashut/force-crystal` image to Docker Hub, tagged with the version. The highest version also gets `latest`.
  
 -```mermaid
 -sequenceDiagram
@@ -27,7 +27,7 @@
 -    V->>K: Fetch the key confirmed for the address
 -    V->>V: Check the signature, then the checksum
 -```
-+Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
++Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them. A workflow on `main` can, so require an approving review for pull requests into `main` when collaborators you don't trust with the credentials have write access.
  
 -keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. A verifier who fetches the key by the address gets the key the maintainers confirmed. Someone who changes the repository's secrets can't replace that key without access to the mailbox.
 +To store the credentials:
@@ -97,13 +97,13 @@
 -   npm publish --access public
 -   ```
 -
--3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, and `release-nodejs.yml` as the workflow filename.
+-3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, `release-nodejs.yml` as the workflow filename and `release` as the environment name. Without the environment name, npm also accepts a workflow that skips the [release approval](#release-approval).
 -4. Under **Allowed actions**, allow direct publishing with `npm publish`. The workflow runs `npm publish`, and a new trusted publisher allows only `npm stage publish` by default.
 -
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -125,32 +70,19 @@
+@@ -130,32 +75,20 @@
  
  ## Release a version
  
@@ -118,8 +118,9 @@
 +1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
 +2. Set the tag to the new version, such as `__VERSION__`.
 +3. Optional: Edit the release notes.
-+4. Click **Publish release**. GitHub creates the tag.
-+5. On the **Actions** tab, open each release workflow's run for the tag.
++4. Delete any file attached to the draft. This project attaches none, and anyone with write access can add one.
++5. Click **Publish release**. GitHub creates the tag.
++6. On the **Actions** tab, open each release workflow's run for the tag.
  
 -1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
 -2. On an up-to-date `main` with no uncommitted changes, set the version:
