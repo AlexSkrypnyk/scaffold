@@ -256,6 +256,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     $tags = ['push' => ['tags' => ['[0-9]+.[0-9]+.[0-9]+']]];
 
     yield 'tag push with bundle' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle]], 'publish' => ['steps' => [$upload]]]], []];
+    $artifact = ['uses' => 'actions/upload-artifact@0000000000000000000000000000000000000000', 'with' => ['path' => '.release']];
+    yield 'hidden artifact skipped' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $artifact, $upload]]]], ['release.yml uploads the hidden ".release" directory without "include-hidden-files".']];
     yield 'release event' => [['on' => ['release' => ['types' => ['published']]], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on "release", not only on a pushed tag.', 'release.yml runs on a push without "tags".']];
     yield 'manual run' => [['on' => [...$tags, 'workflow_dispatch' => NULL], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on "workflow_dispatch", not only on a pushed tag.']];
     yield 'branch push' => [['on' => ['push' => ['branches' => ['main']]], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on a push without "tags".']];
@@ -329,6 +331,15 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     foreach (self::steps($workflow) as $step) {
       if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'actions/attest-build-provenance@') && is_string($step['id'] ?? NULL)) {
         $attest_ids[] = $step['id'];
+      }
+    }
+
+    // The action skips hidden paths by default and then fails on '.release'.
+    foreach (self::steps($workflow) as $step) {
+      $with = is_array($step['with'] ?? NULL) ? $step['with'] : [];
+
+      if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'actions/upload-artifact@') && is_string($with['path'] ?? NULL) && str_contains($with['path'], '.release') && ($with['include-hidden-files'] ?? FALSE) !== TRUE) {
+        $violations[] = sprintf('%s uploads the hidden ".release" directory without "include-hidden-files".', $name);
       }
     }
 
