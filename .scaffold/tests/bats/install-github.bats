@@ -2681,7 +2681,7 @@ written_ruleset() {
   github_setup
   local rule
   rule="$(github_checks_rule_json $'Lint\nTest PHP')"
-  GH_RULESETS="[$(ruleset_json 42 "main" '{"bypass_actors": [{"actor_id": 1, "actor_type": "Integration", "bypass_mode": "always"}]}' "{\"type\":\"pull_request\"},$(strict_checks_rule "{\"context\":\"Old job\",\"integration_id\":15368},${other_app_checks}")")]"
+  GH_RULESETS="[$(ruleset_json 42 "main" '{"bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}]}' "{\"type\":\"pull_request\"},$(strict_checks_rule "{\"context\":\"Old job\",\"integration_id\":15368},${other_app_checks}")")]"
 
   run github_apply_ruleset "${rule}"
   assert_success
@@ -2774,6 +2774,26 @@ written_ruleset() {
   assert_status 2
   assert_output "  Ruleset: skipped (several rulesets target only the default branch: main; protect. Rename 1 of them to default-branch)"
   assert_no_writes
+}
+
+@test "github_apply_ruleset skips a ruleset of another name that others than admins can bypass" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  local actors=(
+    '{"actor_id": 4, "actor_type": "RepositoryRole", "bypass_mode": "always"}'
+    '{"actor_id": 5, "actor_type": "Team", "bypass_mode": "always"}'
+    '{"actor_id": 1, "actor_type": "Integration", "bypass_mode": "pull_request"}'
+  )
+  local actor
+
+  for actor in "${actors[@]}"; do
+    github_setup
+    GH_RULESETS="[$(ruleset_json 42 "main" "{\"bypass_actors\": [{\"actor_id\": 5, \"actor_type\": \"RepositoryRole\", \"bypass_mode\": \"always\"}, ${actor}]}")]"
+
+    run github_apply_ruleset
+    assert_status 2
+    assert_output "  Ruleset: skipped (main targets only the default branch, and others than admins can bypass it. Review its bypass list, then rename it to default-branch)"
+    assert_no_writes
+  done
 }
 
 @test "github_apply_ruleset reports a failure to look for a ruleset of another name" {

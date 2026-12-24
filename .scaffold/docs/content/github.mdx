@@ -253,7 +253,7 @@ The `default-branch` ruleset protects the repository's default branch:
 
 `install.sh` updates the `default-branch` ruleset and keeps its other rules and bypass actors. When no ruleset has that name, the result depends on the repository's active rulesets that target only the default branch:
 
-- With 1 such ruleset, `install.sh` updates it and renames it to `default-branch`. An admin bypass limited to pull requests becomes a full one.
+- With 1 such ruleset, `install.sh` updates it and renames it to `default-branch`. An admin bypass limited to pull requests becomes a full one. When anyone but administrators can bypass the ruleset, `install.sh` skips the section, because they could then bypass the added rules too. Review the bypass list, then rename the ruleset yourself.
 - With several, it skips the section and names them. Rename 1 of them to `default-branch`, then run the command again.
 - With none, it creates `default-branch`.
 

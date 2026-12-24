@@ -388,8 +388,9 @@ remote. The command replaces the required GitHub Actions checks of the
 `default-branch` ruleset with those of the latest CI run, and keeps the
 required checks of other apps and the ruleset's other rules and other bypass
 actors. Without a `default-branch` ruleset, it updates and renames the active
-ruleset that targets only the default branch. The output names every required
-check it removes. It leaves the project files and the repository settings
+ruleset that targets only the default branch, or skips it when several match or
+when others than admins can bypass it. The output names every required check it
+removes. It leaves the project files and the repository settings
 untouched.
 
 It also resets the parts of the ruleset Scaffold owns: enforcement becomes

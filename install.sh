@@ -2355,10 +2355,14 @@ JSON
 #
 # The list of rulesets leaves out their conditions, so each one is read.
 #
+# A ruleset that anyone but the admin role bypasses is not reused, because they
+# would then bypass the rules added to it.
+#
 # Sets github_ruleset_match to "ID<TAB>NAME", left empty when none matches.
 #
 # @param $1 string Section label, e.g. "Ruleset"
-# @return int 0 on success, 2 when several match or on a 403, 1 otherwise.
+# @return int 0 on success, 2 when several match, when others bypass the match
+#             or on a 403, 1 otherwise.
 #
 github_find_default_branch_ruleset() {
   local label="${1}"
@@ -2367,6 +2371,7 @@ github_find_default_branch_ruleset() {
   local output
   local line
   local matches=""
+  local bypassed=""
   local count=0
   branch="$(github_state default_branch)"
   branch="${branch:-main}"
@@ -2377,17 +2382,20 @@ github_find_default_branch_ruleset() {
     return $?
   fi
 
-  local jq_matches=".conditions.ref_name | ((.exclude // []) == []) and ((.include // []) | length > 0 and all(.[]; . == \"~DEFAULT_BRANCH\" or . == \"refs/heads/${branch//\"/\\\"}\"))"
+  # Prints "match", "bypassed" when others than the admin role bypass the
+  # matching ruleset, or "other".
+  local jq_match="if (.conditions.ref_name | ((.exclude // []) == []) and ((.include // []) | length > 0 and all(.[]; . == \"~DEFAULT_BRANCH\" or . == \"refs/heads/${branch//\"/\\\"}\"))) then (if any(.bypass_actors[]?; .actor_type != \"RepositoryRole\" or .actor_id != 5) then \"bypassed\" else \"match\" end) else \"other\" end"
 
   while IFS= read -r line; do
     [ -n "${line}" ] || continue
 
-    if ! output="$(gh_run api "repos/${slug}/rulesets/${line%%$'\t'*}" --jq "${jq_matches}" 2>&1)"; then
+    if ! output="$(gh_run api "repos/${slug}/rulesets/${line%%$'\t'*}" --jq "${jq_match}" 2>&1)"; then
       github_section_error "${label}" "Administration: read" "${output}"
       return $?
     fi
 
-    [ "${output}" = "true" ] || continue
+    [ "${output}" != "other" ] || continue
+    [ "${output}" != "bypassed" ] || bypassed=1
 
     github_ruleset_match="${line}"
     matches="${matches:+${matches}; }${line#*$'\t'}"
@@ -2396,6 +2404,11 @@ github_find_default_branch_ruleset() {
 
   if [ "${count}" -gt 1 ]; then
     echo "  ${label}: skipped (several rulesets target only the default branch: ${matches}. Rename 1 of them to ${GITHUB_RULESET_NAME})"
+    return 2
+  fi
+
+  if [ -n "${bypassed}" ]; then
+    echo "  ${label}: skipped (${matches} targets only the default branch, and others than admins can bypass it. Review its bypass list, then rename it to ${GITHUB_RULESET_NAME})"
     return 2
   fi
 }
