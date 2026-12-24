@@ -1218,7 +1218,7 @@ ${cases[i + 2]}"
   assert_no_writes
 
   run cat "${GH_READS}"
-  assert_output "gh api repos/acme/app/actions/permissions/workflow --jq \"\\(.default_workflow_permissions) \\(.can_approve_pull_request_reviews)\""
+  assert_output 'gh api repos/acme/app/actions/permissions/workflow --jq "\(.default_workflow_permissions) \(.can_approve_pull_request_reviews)"'
 }
 
 @test "github_apply_workflow_token makes a write token read-only" {

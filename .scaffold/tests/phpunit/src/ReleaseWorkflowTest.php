@@ -143,17 +143,17 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     }
     file_put_contents($dir . '/assets', $assets);
 
-    file_put_contents($dir . '/bin/gh', <<<'SH'
-      #!/usr/bin/env bash
-      case "$*" in
-        "release view "*" --json assets "*) cat "${STUB_DIR}/assets" ;;
-        "release view "*" --json isDraft "*) echo 'draft' ;;
-        "run list --workflow release-php.yml "*) echo '1' ;;
-        "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
-        "api "*"/commits/tags/"*) echo "${GITHUB_SHA}" ;;
-        "release edit "*"--draft=false"*) touch "${STUB_DIR}/published" ;;
-      esac
-      SH);
+    file_put_contents($dir . '/bin/gh', <<<'SH_WRAP'
+    #!/usr/bin/env bash
+    case "$*" in
+      "release view "*" --json assets "*) cat "${STUB_DIR}/assets" ;;
+      "release view "*" --json isDraft "*) echo 'draft' ;;
+      "run list --workflow release-php.yml "*) echo '1' ;;
+      "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
+      "api "*"/commits/tags/"*) echo "${GITHUB_SHA}" ;;
+      "release edit "*"--draft=false"*) touch "${STUB_DIR}/published" ;;
+    esac
+    SH_WRAP);
     chmod($dir . '/bin/gh', 0755);
 
     $script = '';
