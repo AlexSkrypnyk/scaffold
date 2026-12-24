@@ -453,6 +453,10 @@ The `install.sh` script is tested in `.scaffold/tests/phpunit/` using a
   baseline for specific test scenarios
 - **`.expected/`** - Stores the baseline state for comparison
 
+The fixtures store `.gitattributes` as `gitattributes`, because git parses every
+tracked `.gitattributes` and warns about a patch in it.
+`UnitTestCase::snapshotUpdateBefore()` renames the file before each comparison.
+
 #### Test scenarios
 
 Each test scenario in `InstallTest.php` validates a specific configuration:

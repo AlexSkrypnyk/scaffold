@@ -45,7 +45,7 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessOutputContainsOrNot($expected);
 
     $baseline = File::dir(self::$fixtures . '/../' . self::BASELINE_DIR);
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    $this->snapshotUpdateBefore(self::$sut);
 
     if (!is_string(self::$fixtures)) {
       throw new \RuntimeException('Fixtures directory is not set.');
@@ -290,7 +290,7 @@ final class InstallTest extends UnitTestCase {
       'Proceed with project init',
     ]);
 
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    $this->snapshotUpdateBefore(self::$sut);
 
     $fixtures_install = self::$root . DIRECTORY_SEPARATOR . 'fixtures' . DIRECTORY_SEPARATOR . 'install';
     $baseline = File::dir($fixtures_install . DIRECTORY_SEPARATOR . self::BASELINE_DIR);

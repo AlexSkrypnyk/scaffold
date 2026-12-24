@@ -72,7 +72,7 @@ For every setting, see the [PHPStan config reference](https://phpstan.org/config
 The [`rector.php`](https://github.com/AlexSkrypnyk/scaffold/blob/main/rector.php) file is a starting configuration to customize. It lists the following sets:
 
 - The PHP 8.3 upgrade set
-- The `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `naming`, `instanceOf`, `earlyReturn` and `phpunitCodeQuality` prepared sets
+- The `deadCode`, `codeQuality`, `codingStyle`, `typeDeclarations`, `instanceOf`, `earlyReturn` and `phpunitCodeQuality` prepared sets
 - The PHPUnit sets for the PHPUnit version that Composer installs
 
 `rector.php` also skips 8 rules from those sets. Rector replaces fully qualified class names in code with `use` imports. It leaves global classes such as `\Exception` and the names in docblocks as written.

@@ -66,6 +66,20 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
   /**
    * {@inheritdoc}
    */
+  protected function snapshotUpdateBefore(string $actual): void {
+    File::getReplacer()->addVersionReplacements()->replaceInDir($actual);
+
+    // Git parses every tracked '.gitattributes', and a fixture diff of that
+    // file isn't valid attribute syntax, so the fixtures drop the leading dot.
+    if (File::exists($actual . '/.gitattributes')) {
+      File::copyIfExists($actual . '/.gitattributes', $actual . '/gitattributes');
+      File::remove($actual . '/.gitattributes');
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public static function locationsFixturesDir(): string {
     return 'fixtures';
   }
