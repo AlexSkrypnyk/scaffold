@@ -1,4 +1,4 @@
-@@ -1,19 +1,19 @@
+@@ -1,21 +1,21 @@
  {
 -    "name": "@yodashut/force-crystal",
 +    "name": "@jeditemple/star-forge",
@@ -7,8 +7,12 @@
 +    "description": "Provides star-forge functionality.",
      "license": "GPL-3.0-or-later",
      "author": {
--        "name": "Luke Skywalker"
-+        "name": "Obi-Wan Kenobi"
+-        "name": "Luke Skywalker",
+-        "email": "force-crystal@yodashut.com",
+-        "url": "https://yodashut.com"
++        "name": "Obi-Wan Kenobi",
++        "email": "star-forge@jeditemple.com",
++        "url": "https://jeditemple.com"
      },
      "contributors": [],
 -    "repository": "github:yodashut/force-crystal",

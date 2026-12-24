@@ -1386,6 +1386,32 @@ TOKENS
   done
 }
 
+@test "replace_github_references points repository links at the GitHub owner" {
+  local tmpdir="${BATS_TEST_TMPDIR}/github-references"
+  mkdir -p "${tmpdir}"
+  # GitHub owner, GitHub repository, expected repository.
+  local cases=(
+    "" "" "yournamespace/yourproject"
+    "jane-doe" "" "jane-doe/yourproject"
+    "jane-doe" "acme.app" "jane-doe/acme.app"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 3)); do
+    printf '%s\n' "https://github.com/yournamespace/yourproject" "gh release view --repo yournamespace/yourproject" "composer require yournamespace/yourproject" >"${tmpdir}/README.md"
+    github_owner="${cases[i]}"
+    github_repo="${cases[i + 1]}"
+
+    pushd "${tmpdir}" >/dev/null || return 1
+    replace_github_references
+    popd >/dev/null || return 1
+
+    assert_file_contains "${tmpdir}/README.md" "https://github.com/${cases[i + 2]}"
+    assert_file_contains "${tmpdir}/README.md" "--repo ${cases[i + 2]}"
+    assert_file_contains "${tmpdir}/README.md" "composer require yournamespace/yourproject"
+  done
+}
+
 @test "docker_image_ref adds the registry host for GHCR only" {
   # Registry, image name, expected reference.
   local cases=(

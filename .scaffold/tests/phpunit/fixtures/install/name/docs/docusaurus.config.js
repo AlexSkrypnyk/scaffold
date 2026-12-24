@@ -1,4 +1,4 @@
-@@ -8,8 +8,8 @@
+@@ -8,12 +8,12 @@
  
  /** @type {import('@docusaurus/types').Config} */
  const config = {
@@ -9,6 +9,11 @@
    favicon: 'img/logo.svg',
  
    // Set the production url of your site here
+-  url: 'https://force-crystal.dev/',
++  url: 'https://star-forge.dev/',
+   // Set the /<baseUrl>/ pathname under which your site is served
+   // For GitHub pages deployment, it is often '/<projectName>/'
+   baseUrl: '/',
 @@ -20,7 +20,7 @@
  
    // GitHub pages deployment config.

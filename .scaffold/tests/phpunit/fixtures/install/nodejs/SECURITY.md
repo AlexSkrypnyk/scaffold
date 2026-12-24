@@ -1,4 +1,4 @@
-@@ -45,36 +45,6 @@
+@@ -48,36 +48,6 @@
  
  keys.openpgp.org publishes an address on a key only after the address owner confirms it from that mailbox. When you fetch the key by the address, you get the key the maintainers confirmed. A signature that checks against that key shows that the maintainers' release workflow signed the checksums, and a matching checksum shows that the asset is the one it signed.
  
@@ -35,7 +35,7 @@
  ## Verify a Node.js release
  
  Each release carries a SHA-256 checksum file, its signature and a build provenance attestation for `nodejs-script`. To verify a downloaded script:
-@@ -104,34 +74,4 @@
+@@ -107,34 +77,4 @@
     ```
  
  Replace `TAG` with the release's tag. The attestation names the repository with its exact case, so `(?i:...)` matches the repository in any case. `\Q...\E` matches the tag literally. A release of a private repository carries no attestation, so skip step 4 for it. To check the npm package, run `npm audit signatures` in a project that installs it.

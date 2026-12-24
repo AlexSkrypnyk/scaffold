@@ -1,4 +1,4 @@
-@@ -25,113 +25,14 @@
+@@ -28,113 +28,14 @@
  
  We disclose the issue in a GitHub security advisory, published with the release that fixes it. The advisory credits you unless you ask to stay anonymous, and it carries a CVE identifier when the issue needs one.
  
