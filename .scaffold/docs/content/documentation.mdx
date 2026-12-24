@@ -107,7 +107,7 @@ To set up Netlify previews:
 3. Add 2 repository secrets:
 
    - `NETLIFY_SITE_ID`: the ID of your Netlify site
-   - `NETLIFY_AUTH_TOKEN`: a Netlify personal access token
+   - `NETLIFY_AUTH_TOKEN`: a Netlify personal access token, from a Netlify account that holds only this site. The token reaches every site of its account, and anyone with write access to the repository can read it in a workflow.
 
 4. Open a pull request. Confirm that the workflow comments a link to the deployed preview.
 
@@ -119,7 +119,8 @@ The workflow fails until 2 repository settings allow the deploy. To set them up 
 
 1. In your GitHub repository, click **Settings > Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 2. Click **Settings > Environments > github-pages**. Under **Deployment branches and tags**, add a rule with the **Tag** ref type and the `*` name pattern. The `github-pages` environment accepts only the default branch by default, so a tag run can't deploy without this rule.
-3. Push a tag. In the **Actions** tab, confirm that the Release docs run passes and its job links to the published site.
+3. Delete the rule for the default branch, so a change on that branch can't deploy the site without a tag. To start the workflow by hand, pick a tag under **Use workflow from**.
+4. Push a tag. In the **Actions** tab, confirm that the Release docs run passes and its job links to the published site.
 
 <details>
 <summary>How runs deploy</summary>

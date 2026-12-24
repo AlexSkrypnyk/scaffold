@@ -93,6 +93,8 @@ site run in this repository. Every file that ships is a default that many projec
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
     the release`, `release-nodejs.yml` `Check release tag`, `release-shell.yml` `Attach assets to the release`,
     `scaffold-release-installer.yml` `Publish the release`.
+  - I24 A draft is published only with the assets that the release runs built. Enforced: `Publish the release` step,
+    `ReleaseWorkflowTest.php`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
   - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for
@@ -156,6 +158,8 @@ site run in this repository. Every file that ships is a default that many projec
 - reached by: P3
 - input: new releases of dependencies
 - invariants:
+  - I25 Box and its dependencies install from a lock file. Enforced: `composer.json` `build`,
+    `vendor-bin/box/composer.lock`.
   - I16 New releases wait 3 days. Enforced: `composer.json` `config.policy.cooldown`, `.npmrc` `min-release-age`,
     `renovate.json` `minimumReleaseAge`. A Node.js library's `test-nodejs.yml` installs the npm at the `engines.npm`
     floor first, so `.npmrc` applies on every leg; that npm's own wait rests on Renovate raising the floor.

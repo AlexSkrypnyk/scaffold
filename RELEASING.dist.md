@@ -140,7 +140,7 @@ To set up trusted publishing before the first release:
    npm publish --access public
    ```
 
-3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, and `release-nodejs.yml` as the workflow filename.
+3. On [npmjs.com](https://www.npmjs.com/), open the package's **Settings** and add a trusted publisher for **GitHub Actions**. Enter the repository's owner and name, `release-nodejs.yml` as the workflow filename and `release` as the environment name. Without the environment name, npm also accepts a workflow that skips the [release approval](#release-approval).
 4. Under **Allowed actions**, allow direct publishing with `npm publish`. The workflow runs `npm publish`, and a new trusted publisher allows only `npm stage publish` by default.
 
 [//]: # (#;> NODEJS)
@@ -148,15 +148,17 @@ To set up trusted publishing before the first release:
 ### Docker image
 
 [//]: # (#;< REGISTRY_GHCR)
-`Release Docker` pushes the `yournamespace/yourdockerimage` image to GitHub Container Registry, tagged with the version and `latest`. It signs in with the workflow's `GITHUB_TOKEN`, so it needs no secrets.
+`Release Docker` pushes the `yournamespace/yourdockerimage` image to GitHub Container Registry, tagged with the version. The highest version also gets `latest`. The workflow signs in with its `GITHUB_TOKEN`, so it needs no secrets.
+
+The release approval covers only `Release Docker`. Anyone with write access to the repository can push a workflow that overwrites an image tag with its own `GITHUB_TOKEN`. To confirm that `Release Docker` built an image, check its attestation as [`SECURITY.md`](SECURITY.md) shows.
 
 GitHub creates the package as private on its first push. To let anyone pull the image, open the package from the **Packages** list on the repository page. Then change its visibility to public under **Package settings**.
 
 [//]: # (#;> REGISTRY_GHCR)
 [//]: # (#;< REGISTRY_DOCKERHUB)
-`Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version and `latest`.
+`Release Docker` pushes the `yournamespace/yourdockerimage` image to Docker Hub, tagged with the version. The highest version also gets `latest`.
 
-Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
+Both workflows sign in to Docker Hub with the `DOCKER_USER` and `DOCKER_PASS` secrets. `Release Docker` reads them from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them. A workflow on `main` can, so require an approving review for pull requests into `main` when collaborators you don't trust with the credentials have write access.
 
 To store the credentials:
 
@@ -195,6 +197,7 @@ To accept deploys from a tag:
 
 1. In **Settings > Pages**, set **Source** to **GitHub Actions**.
 2. In **Settings > Environments > github-pages**, add a deployment rule with the **Tag** ref type and the `*` name pattern.
+3. Delete the `main` branch rule, so a change on `main` can't deploy the site without a tag.
 
 [//]: # (#;> DOCS)
 ## Release a version
