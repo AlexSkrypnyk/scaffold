@@ -7,7 +7,7 @@ sidebar_position: 4
 
 [Renovate](https://renovatebot.com) is a bot that finds your project's dependencies, checks for newer versions and opens pull requests that update them. This page is for maintainers of a project created from Scaffold. It lists what Scaffold's `renovate.json` sets, which updates Renovate merges on its own and which ones you make by hand.
 
-After you install the [Renovate GitHub app](https://github.com/apps/renovate) on your repository, the app reads [`renovate.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/renovate.json) and runs on its own schedule. To start a run between the app's runs, see [Run Renovate on demand](renovate-on-demand.mdx).
+After you install the [Renovate GitHub app](https://github.com/apps/renovate) on your repository, the app reads [`renovate.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/renovate.json) and runs on its own schedule. To start a run between the app's runs, open the Dependency Dashboard issue and select **Check this box to trigger a request for Renovate to run again on this repository**. To get an update that waits for its schedule or its release age, select the checkbox next to that update.
 
 ## Settings
 
@@ -104,6 +104,6 @@ A Node.js library gets the same rule for the `dependencies` of the root `package
 | PHP class library | Adds the [class library rule](#class-library-rule) |
 | Node.js library | Adds the [class library rule](#class-library-rule) for the root `package.json` |
 
-To leave Renovate out of a new project, answer no to the `install.sh` prompt **Use Renovate** or pass `--no-renovate`. `install.sh` then deletes `renovate.json` and the `update-dependencies.yml` workflow.
+To leave Renovate out of a new project, answer no to the `install.sh` prompt **Use Renovate** or pass `--no-renovate`. `install.sh` then deletes `renovate.json`.
 
 For every Renovate option, see the [Renovate documentation](https://docs.renovatebot.com/).

@@ -976,11 +976,10 @@ WORKFLOW
   assert_file_not_exists "${tmpdir}/.github/workflows/audit.yml"
 }
 
-@test "remove_renovate removes the config and the update workflow" {
+@test "remove_renovate removes the config" {
   local tmpdir="${BATS_TEST_TMPDIR}/remove_renovate"
   mkdir -p "${tmpdir}/.github/workflows"
   create_renovate_json "${tmpdir}"
-  touch "${tmpdir}/.github/workflows/update-dependencies.yml"
   touch "${tmpdir}/.github/workflows/test-php.yml"
 
   pushd "${tmpdir}" >/dev/null || return 1
@@ -988,7 +987,6 @@ WORKFLOW
   popd >/dev/null || return 1
 
   assert_file_not_exists "${tmpdir}/renovate.json"
-  assert_file_not_exists "${tmpdir}/.github/workflows/update-dependencies.yml"
   assert_file_exists "${tmpdir}/.github/workflows/test-php.yml"
 }
 
