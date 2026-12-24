@@ -46,7 +46,7 @@ To require an approval on every pull request:
 2. Turn on **Require a pull request before merging** and set **Required approvals** to 1.
 3. Click **Save changes**.
 
-A later run of `install.sh github` keeps this rule, because it replaces only the deletion, force-push and required status checks rules. `install.sh` also lets the admin repository role bypass the ruleset, so an administrator can still merge without an approval.
+A later run of `install.sh github` keeps this rule, because it replaces only the deletion and force-push rules and the required GitHub Actions checks. `install.sh` also lets the admin repository role bypass the ruleset, so an administrator can still merge without an approval.
 
 ## Earn the OpenSSF Best Practices badge
 

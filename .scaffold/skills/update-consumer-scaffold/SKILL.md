@@ -384,10 +384,13 @@ curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-se
 ```
 
 Run them from the project root, so the repository is read from the `origin`
-remote. The command replaces the required status checks of the
+remote. The command replaces the required GitHub Actions checks of the
 `default-branch` ruleset with those of the latest CI run, and keeps the
-ruleset's other rules and other bypass actors. It leaves the project files and
-the repository settings untouched.
+required checks of other apps and the ruleset's other rules and other bypass
+actors. Without a `default-branch` ruleset, it updates and renames the active
+ruleset that targets only the default branch. The output names every required
+check it removes. It leaves the project files and the repository settings
+untouched.
 
 It also resets the parts of the ruleset Scaffold owns: enforcement becomes
 `active`, the target becomes the default branch only, the deletion and
