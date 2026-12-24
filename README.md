@@ -56,7 +56,6 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - [Release drafter](.github/workflows/draft-release-notes.yml)
   - Release workflows that attach the [Shell script](.github/workflows/release-shell.yml), the [PHAR or PHP script](.github/workflows/release-php.yml) and the [Node.js script](.github/workflows/release-nodejs.yml) to each GitHub release
   - [PR auto-assign](.github/workflows/assign-author.yml)
-  - [On-demand Renovate run](.github/workflows/update-dependencies.yml) that you start from the **Actions** tab
   - [GitHub Actions linting](.github/workflows/test-actions.yml) with yamllint, actionlint and zizmor, off by default
   - [Security audit](.github/workflows/audit.yml) with OpenSSF Scorecard, CodeQL and, for PHP, Semgrep
 - **Documentation**

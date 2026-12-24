@@ -99,7 +99,7 @@ site run in this repository. Every file that ships is a default that many projec
 - sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy
 
 ### S3 CI workflows
-- paths: `.github/workflows/test-*.yml`, `.github/workflows/scaffold-test.yml`, `.github/workflows/audit.yml`, `.github/workflows/assign-author.yml`, `.github/workflows/update-dependencies.yml`
+- paths: `.github/workflows/test-*.yml`, `.github/workflows/scaffold-test.yml`, `.github/workflows/audit.yml`, `.github/workflows/assign-author.yml`
 - reached by: P1, P2, P3
 - input: PR code, titles, file names, test and coverage output, third-party tools
 - invariants:
