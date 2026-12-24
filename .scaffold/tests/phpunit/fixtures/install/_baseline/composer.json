@@ -6,6 +6,8 @@
     "authors": [
         {
             "name": "Luke Skywalker",
+            "email": "force-crystal@yodashut.com",
+            "homepage": "https://yodashut.com",
             "role": "Maintainer"
         }
     ],

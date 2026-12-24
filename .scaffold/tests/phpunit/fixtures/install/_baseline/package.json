@@ -4,7 +4,9 @@
     "description": "Provides force-crystal functionality.",
     "license": "GPL-3.0-or-later",
     "author": {
-        "name": "Luke Skywalker"
+        "name": "Luke Skywalker",
+        "email": "force-crystal@yodashut.com",
+        "url": "https://yodashut.com"
     },
     "contributors": [],
     "repository": "github:yodashut/force-crystal",
