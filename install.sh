@@ -1291,22 +1291,33 @@ restore_skill_references() {
 }
 
 ##
-# Point the links to the GitHub repository at its known owner and name.
+# Replace the links to the GitHub repository with a token when its owner is
+# known.
 #
 # The namespace drops the hyphens of a login, so a link built from it can name
 # an account of someone else. Package names keep the namespace, so only the
 # forms that name a GitHub repository are replaced. Without a known owner they
-# get the namespace.
+# get the namespace. The token keeps the bulk replacements from changing a
+# repository name that contains a placeholder.
 #
-replace_github_references() {
+protect_github_references() {
   [ -n "${github_owner}" ] || return 0
 
   local prefix
 
   for prefix in "github.com/" "github:" "(?i:" "--repo " "codecov.io/gh/" "img.shields.io/github/issues/" "img.shields.io/github/issues-pr/" "img.shields.io/github/v/release/" "img.shields.io/github/license/"; do
     # The leading bracket keeps grep from reading '--repo' as an option.
-    replace_string_content "[${prefix:0:1}]${prefix:1}yournamespace/yourproject" "${prefix}${github_owner}/${github_repo:-yourproject}"
+    replace_string_content "[${prefix:0:1}]${prefix:1}yournamespace/yourproject" "${prefix}__SCAFFOLD_GITHUB_REPOSITORY__"
   done
+}
+
+##
+# Put the GitHub repository in the links that protect_github_references() hid.
+#
+restore_github_references() {
+  local project="${1}"
+
+  replace_string_content "__SCAFFOLD_GITHUB_REPOSITORY__" "${github_owner}/${github_repo:-${project}}"
 }
 
 process_internal() {
@@ -1331,7 +1342,7 @@ process_internal() {
   # namespace, which drops the hyphens of a login.
   replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
   replace_string_content "github: yournamespace" "github: ${github_owner:-yournamespace}"
-  replace_github_references
+  protect_github_references
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
@@ -1339,6 +1350,8 @@ process_internal() {
   replace_string_content "Yourproject" "${project_pascalcase}"
   replace_string_content "Your Name" "${author}"
   replace_string_content "Alex Skrypnyk" "${author}"
+
+  restore_github_references "${project}"
 
   remove_string_content "Generic project scaffold template"
 

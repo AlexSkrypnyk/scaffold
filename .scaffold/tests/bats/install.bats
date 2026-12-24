@@ -1386,13 +1386,13 @@ TOKENS
   done
 }
 
-@test "replace_github_references points repository links at the GitHub owner" {
+@test "protect_github_references and restore_github_references point links at the GitHub owner" {
   local tmpdir="${BATS_TEST_TMPDIR}/github-references"
   mkdir -p "${tmpdir}"
   # GitHub owner, GitHub repository, expected repository.
   local cases=(
     "" "" "yournamespace/yourproject"
-    "jane-doe" "" "jane-doe/yourproject"
+    "jane-doe" "" "jane-doe/acme-app"
     "jane-doe" "acme.app" "jane-doe/acme.app"
   )
   local i
@@ -1403,7 +1403,8 @@ TOKENS
     github_repo="${cases[i + 1]}"
 
     pushd "${tmpdir}" >/dev/null || return 1
-    replace_github_references
+    protect_github_references
+    restore_github_references "acme-app"
     popd >/dev/null || return 1
 
     assert_file_contains "${tmpdir}/README.md" "https://github.com/${cases[i + 2]}"

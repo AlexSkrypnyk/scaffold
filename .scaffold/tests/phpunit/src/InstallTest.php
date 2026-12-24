@@ -1630,6 +1630,7 @@ final class InstallTest extends UnitTestCase {
     yield 'namespace' => [[], 'janedoe/acme-app'];
     yield 'GitHub owner' => [['--github-owner=jane-doe'], 'jane-doe/acme-app'];
     yield 'GitHub owner and repository' => [['--github-owner=jane-doe', '--github-repo=acme.app'], 'jane-doe/acme.app'];
+    yield 'placeholder in the repository name' => [['--github-owner=jane-doe', '--github-repo=yourproject-tools'], 'jane-doe/yourproject-tools'];
   }
 
   /**

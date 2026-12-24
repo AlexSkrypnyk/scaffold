@@ -28,6 +28,6 @@
 -          fi
 -          gh run download "${shell_run}" --name release-shell-signed --dir "${RUNNER_TEMP}/assets"
 -
-           tag_sha="$(gh api "repos/${GH_REPO}/commits/tags/${TAG}" --jq .sha)"
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
            if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
              echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."

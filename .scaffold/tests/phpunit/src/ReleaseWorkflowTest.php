@@ -150,7 +150,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       "release view "*" --json isDraft "*) echo 'draft' ;;
       "run list --workflow release-php.yml "*) echo '1' ;;
       "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
-      "api "*"/commits/tags/"*) echo "${GITHUB_SHA}" ;;
+      "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
       "release edit "*"--draft=false"*) touch "${STUB_DIR}/published" ;;
     esac
     SH_WRAP);
