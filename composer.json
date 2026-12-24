@@ -82,7 +82,7 @@
     },
     "scripts": {
         "build": [
-            "@composer bin box require --dev humbug/box",
+            "@composer bin box install",
             "box validate",
             "box compile"
         ],
@@ -95,7 +95,7 @@
             "rector",
             "phpcbf"
         ],
-        "reset": "rm -Rf vendor vendor-bin composer.lock",
+        "reset": "rm -Rf vendor vendor-bin/box/vendor composer.lock",
         "test": "phpunit --no-coverage",
         "test-coverage": "phpunit"
     }

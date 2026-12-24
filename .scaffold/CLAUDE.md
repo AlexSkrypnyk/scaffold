@@ -69,8 +69,8 @@ Content blocks can be conditionally included/excluded using special tokens:
   `src` directory), `!PHP_LIBRARY` what the 2 entry points share
 - `PHP_PHAR` - PHAR packaging. `composer.json` can't carry markers, so
   `remove_php_command_build()` also deletes the Box `build` script, the
-  `bamarni/composer-bin-plugin` requirement and its `allow-plugins` entry, and
-  `vendor-bin` from the `reset` script
+  `bamarni/composer-bin-plugin` requirement and its `allow-plugins` entry, the
+  `vendor-bin` directory that locks Box, and its entry in the `reset` script
 - `PHP_RELEASE` - Documentation of `release-php.yml`, which exists only to attach
   an asset to a tag. `remove_php_release()` deletes the workflow, its `zizmor.yml`
   suppression entries and these blocks for the 2 modes that release no asset: a

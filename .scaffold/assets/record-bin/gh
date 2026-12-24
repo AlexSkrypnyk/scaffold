@@ -46,7 +46,7 @@ case "$*" in
     echo "false"
     ;;
   "api repos/${slug}/actions/permissions/workflow --jq "*)
-    echo "write"
+    echo "write false"
     ;;
   "api --method PUT repos/${slug}/vulnerability-alerts "* | "api --method PUT repos/${slug}/private-vulnerability-reporting "* | "api --method PUT repos/${slug}/actions/permissions/workflow "*) ;;
   "api repos/${slug}/immutable-releases --jq "*)

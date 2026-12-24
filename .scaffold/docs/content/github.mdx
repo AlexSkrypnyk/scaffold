@@ -196,7 +196,7 @@ Names match without regard to case, as they do on GitHub. `install.sh` deletes e
 | Secret scanning and push protection | GitHub scans the repository for credentials and blocks a push that holds one. |
 | Dependabot alerts | GitHub alerts you to dependencies with known vulnerabilities. |
 | Private vulnerability reporting | The **Security** tab shows **Report a vulnerability**, the channel that `SECURITY.md` names. |
-| Workflow token | Workflows get a read-only `GITHUB_TOKEN` unless a workflow's `permissions` asks for more. |
+| Workflow token | Workflows get a read-only `GITHUB_TOKEN` unless a workflow's `permissions` asks for more, and can't create or approve pull requests. |
 | `tags` ruleset | Only the maintain and admin repository roles can create, move or delete tags. |
 | `release` environment | Only tags that match `*.*.*` can deploy to the environment that holds the release secrets, and a required reviewer approves each release job. |
 | `canary` environment | Only `main` can deploy to the environment that holds the Docker Hub credentials of the canary push. `install.sh` creates it only when `test-docker.yml` uses it. |

@@ -27,7 +27,7 @@ In the generated project, Git ignores the following paths:
 
 - `/.logs`, which holds code coverage reports and test logs
 - `/.artifacts/`, which holds temporary output from AI agents and developers
-- On a PHP project, `/vendor` and `/.phpunit.cache`, plus `/dist` and `/vendor-bin` when the project builds a PHAR
+- On a PHP project, `/vendor` and `/.phpunit.cache`, plus `/dist` and `/vendor-bin/*/vendor` when the project builds a PHAR
 - On a PHP class library, `/composer.lock`
 - On a Node.js project, `/node_modules` and `/yarn.lock`
 - On a Node.js library, `/package-lock.json`

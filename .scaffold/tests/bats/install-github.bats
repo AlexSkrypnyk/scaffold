@@ -219,7 +219,7 @@ github_setup() {
   GH_SECRET_SCANNING="enabled enabled"
   GH_DEPENDABOT=1
   GH_VULN_REPORTING="true"
-  GH_WORKFLOW_PERMISSIONS="read"
+  GH_WORKFLOW_PERMISSIONS="read false"
   GH_RELEASE_ENV="${release_env_custom}"
   GH_RELEASE_POLICIES="*.*.*"
   GH_CANARY_ENV=""
@@ -1218,24 +1218,36 @@ ${cases[i + 2]}"
   assert_no_writes
 
   run cat "${GH_READS}"
-  assert_output "gh api repos/acme/app/actions/permissions/workflow --jq .default_workflow_permissions"
+  assert_output "gh api repos/acme/app/actions/permissions/workflow --jq \"\\(.default_workflow_permissions) \\(.can_approve_pull_request_reviews)\""
 }
 
 @test "github_apply_workflow_token makes a write token read-only" {
   github_setup
-  GH_WORKFLOW_PERMISSIONS="write"
+  GH_WORKFLOW_PERMISSIONS="write false"
 
   run github_apply_workflow_token
   assert_success
-  assert_output "  Workflow token: set to read-only"
+  assert_output "  Workflow token: set to read-only, no pull request approvals"
 
   run cat "${GH_WRITES}"
-  assert_output "gh api --method PUT repos/acme/app/actions/permissions/workflow --silent -f default_workflow_permissions=read"
+  assert_output "gh api --method PUT repos/acme/app/actions/permissions/workflow --silent -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false"
+}
+
+@test "github_apply_workflow_token stops workflows from approving pull requests" {
+  github_setup
+  GH_WORKFLOW_PERMISSIONS="read true"
+
+  run github_apply_workflow_token
+  assert_success
+  assert_output "  Workflow token: set to read-only, no pull request approvals"
+
+  run cat "${GH_WRITES}"
+  assert_output "gh api --method PUT repos/acme/app/actions/permissions/workflow --silent -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false"
 }
 
 @test "github_apply_workflow_token skips on a 403 and reports any other failure" {
   github_setup
-  GH_WORKFLOW_PERMISSIONS="write"
+  GH_WORKFLOW_PERMISSIONS="write false"
   GH_FAIL_MATCH="api --method PUT *"
   GH_FAIL_OUTPUT="gh: Resource not accessible by personal access token (HTTP 403)"
 
@@ -1693,7 +1705,7 @@ ${canary_env_policy_post}"
   GH_SECRET_SCANNING="disabled disabled"
   GH_DEPENDABOT=0
   GH_VULN_REPORTING="false"
-  GH_WORKFLOW_PERMISSIONS="write"
+  GH_WORKFLOW_PERMISSIONS="write false"
   GH_RELEASE_ENV=""
 
   run github_apply_security
@@ -1701,7 +1713,7 @@ ${canary_env_policy_post}"
   assert_output "  Secret scanning: enabled secret_scanning secret_scanning_push_protection
   Dependabot alerts: enabled
   Private vulnerability reporting: enabled
-  Workflow token: set to read-only
+  Workflow token: set to read-only, no pull request approvals
   Tag ruleset: created tags
   Release environment: created release for *.*.* tags, reviewed by jane"
 }
@@ -1736,7 +1748,7 @@ ${canary_env_policy_post}"
   assert_output_contains "  Secret scanning: would enable secret_scanning secret_scanning_push_protection"
   assert_output_contains "  Dependabot alerts: would enable"
   assert_output_contains "  Private vulnerability reporting: would enable"
-  assert_output_contains "  Workflow token: would set to read-only"
+  assert_output_contains "  Workflow token: would set to read-only, no pull request approvals"
   assert_output_contains "  Tag ruleset: would create tags"
   assert_output_contains "  Release environment: would create release for *.*.* tags, reviewed by jane"
   assert_no_writes
@@ -1881,7 +1893,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   GH_STATE="$(state_new)"
   GH_LABELS=""
   GH_IMMUTABLE="false false"
-  GH_WORKFLOW_PERMISSIONS="write"
+  GH_WORKFLOW_PERMISSIONS="write false"
   GH_RELEASE_ENV=""
 
   run configure_github
@@ -1889,7 +1901,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_output_contains "Configuring GitHub repository acme/app"
   assert_output_contains "  General settings: updated"
   assert_output_contains "  Labels: 12 created, 0 updated, 0 unchanged"
-  assert_output_contains "  Workflow token: set to read-only"
+  assert_output_contains "  Workflow token: set to read-only, no pull request approvals"
   assert_output_contains "  Tag ruleset: created tags"
   assert_output_contains "  Release environment: created release for *.*.* tags"
   assert_output_contains "  Immutable releases: enabled"

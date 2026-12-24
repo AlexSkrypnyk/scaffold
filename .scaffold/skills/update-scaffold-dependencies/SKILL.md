@@ -41,7 +41,7 @@ The docs sites are private and never installed by users, so their `engines.node`
 | Docs prose | version mentions in `*.md` and `*.mdx` | Step 9 |
 | Fixtures | `.scaffold/tests/phpunit/fixtures/install/` | regenerated in Step 11, never edited by hand |
 
-`humbug/box` has no pin: `composer build` installs its latest version into `vendor-bin/` on every build.
+`humbug/box` is locked in `vendor-bin/box/composer.lock`, which `composer build` installs. Update it with `composer --working-dir=vendor-bin/box update --no-install --no-scripts`.
 
 Run the steps in order, because every source change must be committed before Step 11: `update-snapshots` commits the fixtures it writes. The root lock files ship to generated applications, so commit each one with its manifest.
 

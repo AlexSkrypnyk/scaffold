@@ -634,6 +634,7 @@ remove_php_command() {
 
 remove_php_command_build() {
   rm -f box.json || true
+  rm -Rf vendor-bin || true
   remove_tokens_with_content "PHP_PHAR"
 
   [ -f composer.json ] || return 0
@@ -647,7 +648,7 @@ remove_php_command_build() {
   sed "${sed_opts[@]}" \
     -e '/^ *"bamarni\/composer-bin-plugin": /d' \
     -e '/^ *"build": \[$/,/^ *\],\{0,1\}$/d' \
-    -e 's/^\( *"reset": "rm -Rf vendor\) vendor-bin /\1 /' \
+    -e 's/^\( *"reset": "rm -Rf vendor\) vendor-bin\/box\/vendor /\1 /' \
     composer.json
 }
 
@@ -1290,6 +1291,25 @@ restore_skill_references() {
   replace_string_content "__SCAFFOLD_SKILL_TRIGGER__" "update scaffold"
 }
 
+##
+# Point the links to the GitHub repository at its known owner and name.
+#
+# The namespace drops the hyphens of a login, so a link built from it can name
+# an account of someone else. Package names keep the namespace, so only the
+# forms that name a GitHub repository are replaced. Without a known owner they
+# get the namespace.
+#
+replace_github_references() {
+  [ -n "${github_owner}" ] || return 0
+
+  local prefix
+
+  for prefix in "github.com/" "github:" "(?i:" "--repo " "codecov.io/gh/" "img.shields.io/github/issues/" "img.shields.io/github/issues-pr/" "img.shields.io/github/v/release/" "img.shields.io/github/license/"; do
+    # The leading bracket keeps grep from reading '--repo' as an option.
+    replace_string_content "[${prefix:0:1}]${prefix:1}yournamespace/yourproject" "${prefix}${github_owner}/${github_repo:-yourproject}"
+  done
+}
+
 process_internal() {
   local namespace="${1}"
   local project="${2}"
@@ -1311,6 +1331,7 @@ process_internal() {
   # A code owner is a GitHub account, so a known owner wins over the
   # namespace, which drops the hyphens of a login.
   replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
+  replace_github_references
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
@@ -1999,7 +2020,8 @@ github_apply_vulnerability_reporting() {
 }
 
 ##
-# Make the default GITHUB_TOKEN of workflows read-only.
+# Make the default GITHUB_TOKEN of workflows read-only and stop workflows from
+# creating or approving pull requests.
 #
 github_apply_workflow_token() {
   local label="Workflow token"
@@ -2008,19 +2030,19 @@ github_apply_workflow_token() {
 
   # A dry run that would create the repository has no setting to read.
   if [ "${github_repo_exists}" != "n" ]; then
-    if ! output="$(gh_run api "repos/${slug}/actions/permissions/workflow" --jq .default_workflow_permissions 2>&1)"; then
+    if ! output="$(gh_run api "repos/${slug}/actions/permissions/workflow" --jq '"\(.default_workflow_permissions) \(.can_approve_pull_request_reviews)"' 2>&1)"; then
       github_section_error "${label}" "Administration: read" "${output}"
       return $?
     fi
 
-    if [ "${output}" = "read" ]; then
+    if [ "${output}" = "read false" ]; then
       echo "  ${label}: unchanged"
       return 0
     fi
   fi
 
-  github_call "${label}" "Administration: write" api --method PUT "repos/${slug}/actions/permissions/workflow" --silent -f default_workflow_permissions=read || return $?
-  github_report "${label}" "would set to read-only" "set to read-only"
+  github_call "${label}" "Administration: write" api --method PUT "repos/${slug}/actions/permissions/workflow" --silent -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false || return $?
+  github_report "${label}" "would set to read-only, no pull request approvals" "set to read-only, no pull request approvals"
 }
 
 ##
