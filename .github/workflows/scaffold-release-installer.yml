@@ -249,10 +249,11 @@ jobs:
             echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
             exit 1
           fi
+          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
 
           # Tags can move while the job waits, and the assets must match the
           # commit the tag points to. No wait follows this check.
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/tags/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
             exit 1
@@ -315,6 +316,18 @@ jobs:
             notes="${notes//...${draft}/...${TAG}}"
           fi
           printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
+
+          # Write access is enough to change the assets of a draft, so only the
+          # files that the release runs built are published.
+          mkdir -p "${RUNNER_TEMP}/assets"
+          cp .release/* "${RUNNER_TEMP}/assets/"
+          expected="$(cd "${RUNNER_TEMP}/assets" && sha256sum -- * | sed 's/^/sha256:/' | sort)"
+          attached="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort)"
+          if [ "${attached}" != "${expected}" ]; then
+            diff <(echo "${expected}") <(echo "${attached}") || true
+            echo "::error::The assets of draft release '${TAG}' differ from the files the release runs built. Delete the assets marked '>' from the draft, then re-run the failed jobs."
+            exit 1
+          fi
 
           gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag
 
