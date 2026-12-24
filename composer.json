@@ -6,6 +6,8 @@
     "authors": [
         {
             "name": "Your Name",
+            "email": "yourproject@yournamespace.com",
+            "homepage": "https://yournamespace.com",
             "role": "Maintainer"
         }
     ],
