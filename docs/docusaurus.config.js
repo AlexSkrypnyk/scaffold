@@ -22,7 +22,6 @@ const config = {
   projectName: 'yourproject',
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
 
   i18n: {
     defaultLocale: 'en',
@@ -57,6 +56,9 @@ const config = {
 
   markdown: {
     mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
   },
 
   plugins: [
@@ -79,6 +81,7 @@ const config = {
       ({
         // @see https://github.com/easyops-cn/docusaurus-search-local#theme-options
         searchBarPosition: 'left',
+        docsDir: 'content',
         docsRouteBasePath: '/',
         indexBlog: false,
         hashed: true,
@@ -92,7 +95,6 @@ const config = {
   themeConfig:
   /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      image: 'img/social-card.jpg',
       navbar: {
         logo: {
           alt: 'yourproject Logo',
