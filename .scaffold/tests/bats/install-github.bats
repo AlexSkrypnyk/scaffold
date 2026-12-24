@@ -39,6 +39,12 @@ gh() {
     return 1
   fi
 
+  # With GH_RULESETS set, the real filter runs against that JSON.
+  if [ -n "${GH_RULESETS-}" ] && [[ $* == "api repos/acme/app/rulesets --paginate "* ]]; then
+    jq -r "$5" <<<"${GH_RULESETS}"
+    return
+  fi
+
   local count
 
   case "$*" in
@@ -97,6 +103,7 @@ gh() {
       fi
       grep "^${user} " <<<"${GH_USER_IDS}" | cut -d ' ' -f 2
       ;;
+    "api repos/acme/app/rulesets --paginate "*.enforcement*) ;;
     "api repos/acme/app/rulesets --paginate "*'"tags"'*)
       if [ -f "${GH_TAG_RULESET_CREATED}" ]; then echo "9"; else echo "${GH_TAG_RULESET_ID}"; fi
       ;;
@@ -106,7 +113,13 @@ gh() {
     "api --method POST repos/acme/app/rulesets "*)
       if [[ ${body} == *'"target": "tag"'* ]]; then touch "${GH_TAG_RULESET_CREATED}"; else touch "${GH_RULESET_CREATED}"; fi
       ;;
-    "api repos/acme/app/rulesets/"*" --jq "*) echo "${GH_RULESET_KEPT}" ;;
+    "api repos/acme/app/rulesets/"*" --jq "*)
+      if [ -n "${GH_RULESETS}" ]; then
+        jq --argjson id "${2##*/}" '.[] | select(.id == $id)' <<<"${GH_RULESETS}" | jq -r "$4"
+      else
+        echo "${GH_RULESET_KEPT}"
+      fi
+      ;;
     "api repos/acme/app/commits/"*"/check-runs "*) printf '%s' "${GH_CHECK_RUNS}" ;;
     "api repos/acme/app/actions/runs?check_suite_id="*)
       grep "^${2#*check_suite_id=} " <<<"${GH_SUITE_PATHS}" | cut -d ' ' -f 2
@@ -218,6 +231,7 @@ github_setup() {
   GH_TAG_RULESET_CREATED="${BATS_TEST_TMPDIR}/gh.tag-ruleset-created"
   GH_RULESET_ID=""
   GH_RULESET_KEPT=""
+  GH_RULESETS=""
   GH_FAIL_MATCH=""
   GH_FAIL_OUTPUT=""
   GH_MISSING=0
@@ -1770,7 +1784,8 @@ JSON
 $(ruleset_body)"
 
   run cat "${GH_READS}"
-  assert_output 'gh api repos/acme/app/rulesets --paginate --jq .[] | select(.name == "default-branch" and .target == "branch" and .source_type == "Repository") | .id'
+  assert_output 'gh api repos/acme/app/rulesets --paginate --jq .[] | select(.name == "default-branch" and .target == "branch" and .source_type == "Repository") | .id
+gh api repos/acme/app/rulesets --paginate --jq .[] | select(.enforcement == "active" and .target == "branch" and .source_type == "Repository") | "\(.id)\t\(.name)"'
 }
 
 @test "github_apply_ruleset updates the ruleset and keeps the rules and actors it does not manage" {
@@ -2604,21 +2619,175 @@ checks_setup() {
 $(ruleset_body "${rule}")"
 }
 
-@test "github_apply_ruleset replaces the existing required checks with a given rule" {
+# A ruleset as the API returns it, with an ID ($1), a name ($2), extra fields
+# as a JSON object ($3) and rules as comma-separated JSON objects ($4).
+ruleset_json() {
+  jq -n --argjson id "${1}" --arg name "${2}" --argjson extra "${3}" --argjson rules "[${4:-}]" '{id: $id, name: $name, target: "branch", source_type: "Repository", enforcement: "active", conditions: {ref_name: {exclude: [], include: ["~DEFAULT_BRANCH"]}}, rules: $rules, bypass_actors: [{actor_id: 5, actor_type: "RepositoryRole", bypass_mode: "always"}]} + $extra'
+}
+
+# Required status checks rule with a strict policy and the given checks.
+strict_checks_rule() {
+  echo "{\"type\":\"required_status_checks\",\"parameters\":{\"strict_required_status_checks_policy\":true,\"do_not_enforce_on_create\":true,\"required_status_checks\":[${1}]}}"
+}
+
+other_app_checks='{"context":"codecov/patch","integration_id":254},{"context":"CodeQL","integration_id":57789},{"context":"Any source"}'
+
+# Request body of the only ruleset write, filtered with jq ($1).
+written_ruleset() {
+  tail -n +2 "${GH_WRITES}" | jq -c "${1:-.}"
+}
+
+@test "github_apply_ruleset replaces the GitHub Actions checks and keeps those of other apps" {
+  command -v jq >/dev/null || skip "jq is not installed"
   github_setup
-  GH_RULESET_ID="42"
-  GH_RULESET_KEPT='{"type":"pull_request"}'
+  GH_RULESETS="[$(ruleset_json 42 "default-branch" '{}' "{\"type\":\"pull_request\"},$(strict_checks_rule "{\"context\":\"Old job\",\"integration_id\":15368},{\"context\":\"Older job\",\"integration_id\":15368},{\"context\":\"Lint\",\"integration_id\":15368},{\"context\":\"Test PHP\"},${other_app_checks}")")]"
+
+  run github_apply_ruleset "$(github_checks_rule_json $'Lint\nTest PHP')"
+  assert_success
+  assert_output "  Required checks: kept codecov/patch; CodeQL; Any source
+  Required checks: removed Old job; Older job
+  Ruleset: updated default-branch with required checks"
+
+  run grep -c "^gh api --method PUT repos/acme/app/rulesets/42 " "${GH_WRITES}"
+  assert_output "1"
+
+  run written_ruleset '[.rules[].type]'
+  assert_output '["deletion","non_fast_forward","pull_request","required_status_checks"]'
+
+  run written_ruleset '.rules[-1].parameters.required_status_checks'
+  assert_output "[{\"context\":\"Lint\",\"integration_id\":15368},{\"context\":\"Test PHP\",\"integration_id\":15368},${other_app_checks}]"
+
+  # The other parameters of the rule stay as they are.
+  run written_ruleset '.rules[-1].parameters | [.strict_required_status_checks_policy, .do_not_enforce_on_create]'
+  assert_output '[true,true]'
+}
+
+@test "github_apply_ruleset names the kept and removed checks under --dry-run" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  github_setup
+  dry_run=1
+  GH_RULESETS="[$(ruleset_json 42 "default-branch" '{}' "$(strict_checks_rule "{\"context\":\"Old job\",\"integration_id\":15368},${other_app_checks}")")]"
+
+  run github_apply_ruleset "$(github_checks_rule_json "Lint")"
+  assert_success
+  assert_output_contains "  Required checks: kept codecov/patch; CodeQL; Any source"
+  assert_output_contains "  Required checks: would remove Old job"
+  assert_output_contains "  Ruleset: would update default-branch with required checks"
+  assert_no_writes
+}
+
+@test "github_apply_ruleset changes nothing on a second run" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  github_setup
   local rule
-  rule="$(github_checks_rule_json "Test PHP")"
+  rule="$(github_checks_rule_json $'Lint\nTest PHP')"
+  GH_RULESETS="[$(ruleset_json 42 "main" '{"bypass_actors": [{"actor_id": 1, "actor_type": "Integration", "bypass_mode": "always"}]}' "{\"type\":\"pull_request\"},$(strict_checks_rule "{\"context\":\"Old job\",\"integration_id\":15368},${other_app_checks}")")]"
 
   run github_apply_ruleset "${rule}"
   assert_success
-  assert_output "  Ruleset: updated default-branch with required checks"
-  assert_file_contains "${GH_READS}" '.type != "required_status_checks"'
+  assert_output_contains "  Ruleset: updated default-branch with required checks (renamed from main)"
 
-  run cat "${GH_WRITES}"
-  assert_output "gh api --method PUT repos/acme/app/rulesets/42 --silent --input -
-$(ruleset_body "{\"type\":\"pull_request\"}, ${rule}")"
+  # The API may list the rules and the checks in another order.
+  GH_RULESETS="[$(written_ruleset '. + {id: 42, source_type: "Repository"} | (.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks) |= reverse | .rules |= reverse')]"
+  : >"${GH_WRITES}"
+
+  run github_apply_ruleset "${rule}"
+  assert_success
+  assert_output "  Required checks: kept Any source; CodeQL; codecov/patch
+  Ruleset: unchanged"
+  assert_no_writes
+
+  # Without a rule, the existing checks count as unchanged too.
+  run github_apply_ruleset
+  assert_success
+  assert_output "  Ruleset: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_ruleset updates and renames a ruleset that targets only the default branch" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  local conditions=(
+    '{}'
+    '{"conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}}}'
+    '{"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/main"], "exclude": []}}}'
+  )
+  local condition
+
+  for condition in "${conditions[@]}"; do
+    github_setup
+    GH_RULESETS="[$(ruleset_json 41 "releases" '{"conditions": {"ref_name": {"include": ["refs/heads/release"], "exclude": []}}}'), $(ruleset_json 42 "main" "${condition}" "$(strict_checks_rule "${other_app_checks}")")]"
+
+    run github_apply_ruleset
+    assert_success
+    assert_output "  Ruleset: updated default-branch (renamed from main)"
+    assert_file_contains "${GH_WRITES}" "gh api --method PUT repos/acme/app/rulesets/42 --silent --input -"
+    assert_file_not_contains "${GH_WRITES}" "--method POST"
+
+    run written_ruleset '[.name, .conditions.ref_name.include, .rules[-1].parameters.required_status_checks]'
+    assert_output "[\"default-branch\",[\"~DEFAULT_BRANCH\"],[${other_app_checks}]]"
+  done
+}
+
+@test "github_apply_ruleset creates a ruleset when no other one targets only the default branch" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  local rulesets=(
+    '{"enforcement": "disabled"}'
+    '{"enforcement": "evaluate"}'
+    '{"target": "tag"}'
+    '{"source_type": "Organization"}'
+    '{"conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}}}'
+    '{"conditions": {"ref_name": {"include": [], "exclude": []}}}'
+    '{"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/release"], "exclude": []}}}'
+    '{"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": ["refs/heads/main"]}}}'
+  )
+  local extra
+
+  for extra in "${rulesets[@]}"; do
+    github_setup
+    GH_RULESETS="[$(ruleset_json 42 "main" "${extra}")]"
+
+    run github_apply_ruleset
+    assert_success
+    assert_output "  Ruleset: created default-branch"
+    assert_file_not_contains "${GH_WRITES}" "--method PUT"
+  done
+}
+
+@test "github_apply_ruleset leaves other rulesets alone when default-branch exists" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  github_setup
+  GH_RULESETS="[$(ruleset_json 41 "main" '{}'), $(ruleset_json 42 "default-branch" '{}')]"
+
+  run github_apply_ruleset
+  assert_success
+  assert_output "  Ruleset: updated default-branch"
+  assert_file_contains "${GH_WRITES}" "rulesets/42 "
+  assert_file_not_contains "${GH_WRITES}" "rulesets/41 "
+}
+
+@test "github_apply_ruleset skips when several rulesets target only the default branch" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  github_setup
+  GH_RULESETS="[$(ruleset_json 41 "main" '{}'), $(ruleset_json 42 "protect" '{}')]"
+
+  run github_apply_ruleset
+  assert_status 2
+  assert_output "  Ruleset: skipped (several rulesets target only the default branch: main; protect. Rename 1 of them to default-branch)"
+  assert_no_writes
+}
+
+@test "github_apply_ruleset reports a failure to look for a ruleset of another name" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  github_setup
+  GH_RULESETS="[$(ruleset_json 42 "main" '{}')]"
+  GH_FAIL_OUTPUT="gh: Server Error (HTTP 500)"
+
+  for GH_FAIL_MATCH in "api repos/acme/app/rulesets --paginate *.enforcement*" "api repos/acme/app/rulesets/42 *"; do
+    run github_apply_ruleset
+    assert_status 1
+    assert_output "  Ruleset: failed (gh: Server Error (HTTP 500))"
+    assert_no_writes
+  done
 }
 
 @test "github_apply_ruleset keeps the existing required checks without a rule" {
