@@ -160,6 +160,17 @@ jobs:
           # key in the runner's keyring fails.
           gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" "${CHECKSUMS}.asc" "${CHECKSUMS}"
 
+      # The workflow that publishes the release compares the draft's assets with
+      # this copy.
+      - name: Upload signed assets as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-shell-signed
+          path: .release
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+
       - name: Attach assets to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,11 +194,12 @@ jobs:
             echo "::error::The 'Release PHP' run for '${TAG}' failed, so the Shell assets are not attached."
             exit 1
           fi
+          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
           #;> PHP_RELEASE
 
           # Tags can move while the job waits, and the assets must match the
           # commit the tag points to.
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
             exit 1
@@ -253,9 +265,21 @@ jobs:
           fi
 
           # The tag can move after the assets are attached.
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
+            exit 1
+          fi
+
+          # Write access is enough to change the assets of a draft, so only the
+          # files that the release runs built are published.
+          mkdir -p "${RUNNER_TEMP}/assets"
+          cp .release/* "${RUNNER_TEMP}/assets/"
+          expected="$(cd "${RUNNER_TEMP}/assets" && sha256sum -- * | sed 's/^/sha256:/' | sort)"
+          attached="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort)"
+          if [ "${attached}" != "${expected}" ]; then
+            diff <(echo "${expected}") <(echo "${attached}") || true
+            echo "::error::The assets of draft release '${TAG}' differ from the files the release runs built. Delete the assets marked '>' from the draft, then re-run the failed jobs."
             exit 1
           fi
 

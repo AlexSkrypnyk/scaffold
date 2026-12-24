@@ -25,6 +25,7 @@ The following table lists the top-level settings in `renovate.json`:
 | `minimumReleaseAgePackageManagerSync` | `true` | When Renovate updates a `package-lock.json`, npm also skips versions younger than 3 days among the dependencies of your dependencies. |
 | `internalChecksFilter` | `strict` | Renovate opens no pull request for a version younger than `minimumReleaseAge`. If an older version has passed the wait, Renovate offers that older version instead. |
 | `lockFileMaintenance` | `enabled`, `automerge` | Every Monday before 4 AM, Renovate regenerates every `composer.lock` and `package-lock.json` in the repository and merges the pull request after all its checks pass. A PHP class library commits no `composer.lock` and a Node.js library no `package-lock.json`, so that lock file gets no maintenance. |
+| `vulnerabilityAlerts` | `automerge` off | Renovate opens a security update without the 3-day wait and leaves the merge to you. |
 
 <details>
 <summary>How npm and Composer apply the 3-day wait</summary>
@@ -41,7 +42,7 @@ Lock file maintenance has no release dates for Renovate to check, so each packag
 
 ## Update rules
 
-Renovate applies the rules in `packageRules`. A catch-all rule puts every package in the `all dependencies` group, with the slug `all`, so Renovate batches the updates into 1 pull request on the `deps/all` branch. Major updates for GitHub Actions and Docker go into a second pull request, on `deps/major-all`.
+Renovate applies the rules in `packageRules`. A catch-all rule puts every package in the `all dependencies` group, with the slug `all`, so Renovate batches the updates into 1 pull request on the `deps/all` branch. Major updates for GitHub Actions and Docker go into a second pull request, on `deps/major-all`, for you to merge.
 
 Runtime dependencies are the packages in the `require` section of the root `composer.json` and the `dependencies` section of the root `package.json`. Their code ships to your users, so Renovate puts their updates in a pull request on the `deps/runtime` branch for you to review.
 
@@ -53,8 +54,8 @@ The following table lists the updates each group of dependencies gets:
 | Other npm dependencies | No pull request | Merged automatically |
 | Composer runtime dependencies | No pull request | Pull request for you to merge |
 | Other Composer dependencies | No pull request | Merged automatically |
-| GitHub Actions | Merged automatically | Merged automatically |
-| Docker | Merged automatically | Merged automatically |
+| GitHub Actions | Pull request for you to merge | Merged automatically |
+| Docker | Pull request for you to merge | Merged automatically |
 
 <details>
 <summary>Why runtime dependencies get a group of their own</summary>
@@ -63,7 +64,7 @@ The following table lists the updates each group of dependencies gets:
 
 </details>
 
-A major version can contain breaking changes, so a rule blocks npm and Composer majors and leaves them to you. To move a package to a new major version, edit its constraint, then run `composer update` or `npm install`.
+A major version can contain breaking changes. Before you merge a major update of an action, check its release notes for settings your workflows use. A rule blocks npm and Composer majors and leaves them to you. To move a package to a new major version, edit its constraint, then run `composer update` or `npm install`.
 
 Renovate also skips the language version constraints, because each one changes the environment your code runs in. Update these constraints by hand:
 

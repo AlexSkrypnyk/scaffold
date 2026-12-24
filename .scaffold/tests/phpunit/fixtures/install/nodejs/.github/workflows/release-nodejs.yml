@@ -1,4 +1,4 @@
-@@ -134,30 +134,6 @@
+@@ -134,32 +134,6 @@
            GH_REPO: ${{ github.repository }}
            TAG: ${{ github.ref_name }}
          run: |
@@ -13,6 +13,7 @@
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
 -            exit 1
 -          fi
+-          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
 -
 -          # The Shell release of the same tag attaches its assets to the draft
 -          # first, and the release needs them.
@@ -25,7 +26,8 @@
 -            echo "::error::The 'Release Shell' run for '${TAG}' failed, so the release is not published."
 -            exit 1
 -          fi
+-          gh run download "${shell_run}" --name release-shell-signed --dir "${RUNNER_TEMP}/assets"
 -
-           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
            if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
              echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."

@@ -1,4 +1,4 @@
-@@ -167,18 +167,6 @@
+@@ -178,19 +178,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  
@@ -13,7 +13,8 @@
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the Shell assets are not attached."
 -            exit 1
 -          fi
+-          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
 -
            # Tags can move while the job waits, and the assets must match the
            # commit the tag points to.
-           tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+           tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"

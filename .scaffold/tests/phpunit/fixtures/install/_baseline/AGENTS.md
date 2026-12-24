@@ -250,7 +250,7 @@ If using the documentation site (Docusaurus):
 
 ```bash
 cd docs
-npm install
+npm ci --ignore-scripts
 npm start # Local dev server
 npm run build # Production build
 npm run spellcheck # CSpell validation

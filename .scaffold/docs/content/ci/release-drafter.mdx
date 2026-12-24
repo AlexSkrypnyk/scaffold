@@ -59,7 +59,7 @@ The following table describes each setting:
 | `tag-template` | Sets the Git tag that publishing the release creates. | A next version of `2.5.0` creates the tag `2.5.0`. |
 | `include-commits` | Adds each commit that belongs to no pull request, such as a commit pushed straight to `main`. A commit of a pull request appears only as that pull request. | A commit titled `Fix typo` and pushed by `Alice` appears with its short SHA in place of a pull request number. |
 | `change-template` | Formats each change from its title (`$CHANGE_TITLE`), its authors (`$CHANGE_AUTHORS`) and its reference (`$CHANGE_REFERENCE`). The reference is the pull request number, or the commit's short SHA linked to the commit. An author with no linked GitHub account appears by Git author name. | Pull request 42, titled `Fix bug` and opened by `Alice`, appears as `- Fix bug @Alice (#42)`. |
-| `change-title-escapes` | Escapes `\`, `<`, `*`, `_`, `&`, `[`, `@` and the backtick in `$CHANGE_TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
+| `change-title-escapes` | Escapes `\`, `<`, `*`, `_`, `&`, `[`, `@`, `:` and the backtick in `$CHANGE_TITLE`, so Markdown doesn't format them. | `Fix <bug> & improvements` appears in the Markdown as `Fix \<bug> \& improvements`. |
 | `categories` | Holds 1 `version-resolver` category with `semver-increment: 'minor'`. The category has no `when` condition, so it matches every pull request and every SemVer draft bumps the minor version. | `2.4.3` becomes `2.5.0`. |
 | `template` | Sets the layout of the release notes. | See the following table. |
 
@@ -68,7 +68,7 @@ A pull request's author can edit its title after it merges. The escapes stop tha
 <details>
 <summary>How each escape works</summary>
 
-Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, and escaping `@` stops mentions. Release Drafter escapes nothing between backticks, so a code span could carry an unescaped `[`. Escaping the backtick stops that, and a code span in a title renders as plain text. The author mentions come from `$CHANGE_AUTHORS` in `change-template`, outside `$CHANGE_TITLE`, so the `@` escape leaves them in place.
+Escaping `[` turns `[text](url)` and `![alt](url)` into plain text, escaping `@` stops mentions and escaping `:` keeps a URL such as `https://example.com` plain text. GitHub still links a bare address that starts with `www.`. Release Drafter escapes nothing between backticks, so a code span could carry an unescaped `[`. Escaping the backtick stops that, and a code span in a title renders as plain text. The author mentions come from `$CHANGE_AUTHORS` in `change-template`, outside `$CHANGE_TITLE`, so the `@` escape leaves them in place.
 
 </details>
 

@@ -1,4 +1,4 @@
-@@ -59,13 +59,13 @@
+@@ -53,13 +53,13 @@
  
        - name: Test PHAR
          run: |
@@ -15,7 +15,7 @@
  
        - name: Generate checksums
          working-directory: .release
-@@ -229,3 +229,38 @@
+@@ -234,3 +234,50 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber
@@ -47,9 +47,21 @@
 +          fi
 +
 +          # The tag can move after the assets are attached.
-+          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
++          tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
 +          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
 +            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
++            exit 1
++          fi
++
++          # Write access is enough to change the assets of a draft, so only the
++          # files that the release runs built are published.
++          mkdir -p "${RUNNER_TEMP}/assets"
++          cp .release/* "${RUNNER_TEMP}/assets/"
++          expected="$(cd "${RUNNER_TEMP}/assets" && sha256sum -- * | sed 's/^/sha256:/' | sort)"
++          attached="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort)"
++          if [ "${attached}" != "${expected}" ]; then
++            diff <(echo "${expected}") <(echo "${attached}") || true
++            echo "::error::The assets of draft release '${TAG}' differ from the files the release runs built. Delete the assets marked '>' from the draft, then re-run the failed jobs."
 +            exit 1
 +          fi
 +

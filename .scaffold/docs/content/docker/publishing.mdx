@@ -15,9 +15,9 @@ The following table lists the image tags each workflow pushes:
 | Tag | Workflow | When |
 |---|---|---|
 | `canary` | [`test-docker.yml`](./testing.mdx) | On a push to `main`, after the workflow's tests pass |
-| The Git tag's name and `latest` | [`release-docker.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/release-docker.yml) | On a push of a Git tag that passes the [release checks](../ci/release.mdx#release-checks), after a reviewer [approves the release](../ci/release.mdx#release-approval) |
+| The Git tag's name, and `latest` for the highest version | [`release-docker.yml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.github/workflows/release-docker.yml) | On a push of a Git tag that passes the [release checks](../ci/release.mdx#release-checks), after a reviewer [approves the release](../ci/release.mdx#release-approval) |
 
-The `canary` tag points to the last image that the `Docker canary` job of `test-docker.yml` pushed from `main`, so you can try changes between tagged releases. The workflows never publish an image from a pull request, including one from a fork. To change the image tags for a release, edit the `docker/metadata-action` step in `release-docker.yml`.
+The `canary` tag points to the last image that the `Docker canary` job of `test-docker.yml` pushed from `main`, so you can try changes between tagged releases. The job skips the push when `main` has a newer commit. The workflows never publish an image from a pull request, including one from a fork. To change the image tags for a release, edit the `docker/metadata-action` step in `release-docker.yml`.
 
 ## Provenance and SBOM
 
@@ -46,7 +46,9 @@ The attestation records the repository with its exact case, and `(?i:...)` lets 
 
 ## Set up GitHub Container Registry
 
-On GHCR, both workflows sign in with the workflow's `GITHUB_TOKEN`, so they need no secrets. GitHub creates the package as private on its first push. To make the image public:
+On GHCR, both workflows sign in with the workflow's `GITHUB_TOKEN`, so they need no secrets. The release approval covers only `release-docker.yml`. Anyone with write access to the repository can push a workflow that overwrites an image tag with its own `GITHUB_TOKEN`, so [verify a release image](#provenance-and-sbom) before you rely on it.
+
+GitHub creates the package as private on its first push. To make the image public:
 
 1. Push a commit to `main`. Confirm that the **Docker canary** job of `test-docker.yml` passes on the **Actions** tab.
 2. On the repository page, open the package from the **Packages** list.
@@ -61,7 +63,7 @@ On Docker Hub, both workflows sign in with the `DOCKER_USER` and `DOCKER_PASS` s
 | `release-docker.yml` | `release` | Version tags |
 | `test-docker.yml`, canary push | `canary` | `main` |
 
-A workflow on a pull request or another branch can't read the secrets, so it can't push an image under the project's name. [`install.sh github`](../github.mdx#security-settings) creates both environments with their rules, so after you run it, start at step 3. To add the secrets:
+A workflow on a pull request or another branch can't read the secrets. A workflow on `main` can read the `canary` copy, so require an approving review for pull requests into `main` when collaborators you don't trust with the credentials have write access. [`install.sh github`](../github.mdx#security-settings) creates both environments with their rules, so after you run it, start at step 3. To add the secrets:
 
 1. Create the `release` environment, as [Release approval](../ci/release.mdx#release-approval) describes.
 2. In your repository, open **Settings > Environments** and create a `canary` environment. Under **Deployment branches and tags**, select **Selected branches and tags** and add a rule with the **Branch** ref type and the `main` name pattern.

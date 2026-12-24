@@ -803,6 +803,8 @@ final class InstallTest extends UnitTestCase {
     $this->assertSame('3 days', $config['minimumReleaseAge'] ?? NULL);
     $this->assertSame('strict', $config['internalChecksFilter'] ?? NULL);
     $this->assertIsArray($config['packageRules']);
+    $this->assertContains(['matchPackageNames' => ['*'], 'matchUpdateTypes' => ['major'], 'automerge' => FALSE], $config['packageRules']);
+    $this->assertSame(['automerge' => FALSE], $config['vulnerabilityAlerts'] ?? NULL);
 
     $rules = [
       'composer' => ['matchManagers' => ['composer'], 'matchFileNames' => ['composer.json'], 'matchDepTypes' => ['require']],
@@ -1588,6 +1590,47 @@ final class InstallTest extends UnitTestCase {
   public static function dataProviderInstallCodeOwners(): \Iterator {
     yield 'namespace' => [[], '/.github/ @acmeapp'];
     yield 'GitHub owner' => [['--github-owner=jane-doe'], '/.github/ @jane-doe'];
+  }
+
+  /**
+   * Links name the GitHub repository, and package names keep the namespace.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   * @param string $expected
+   *   The repository that the links name.
+   */
+  #[DataProvider('dataProviderInstallGithubReferences')]
+  public function testInstallGithubReferences(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=JaneDoe', '--name=acme-app', '--author=Jane Doe', ...$arguments]);
+    $this->assertProcessSuccessful();
+
+    $contents = [
+      'SECURITY.md' => ['https://github.com/' . $expected . '/security/advisories/new', '--repo ' . $expected . ' ', '(?i:' . $expected . ')'],
+      'README.md' => ['https://img.shields.io/github/license/' . $expected, 'https://codecov.io/gh/' . $expected, 'composer require janedoe/acme-app'],
+      'RELEASING.md' => ['--repo ' . $expected],
+      '.github/FUNDING.yml' => ['github: ' . explode('/', $expected)[0] . "\n"],
+      'composer.json' => ['"name": "janedoe/acme-app"', '"homepage": "https://github.com/' . $expected . '"'],
+      'package.json' => ['"name": "@janedoe/acme-app"', '"repository": "github:' . $expected . '"'],
+      'docs/docusaurus.config.js' => ['https://github.com/' . $expected . '/tree/main/docs/'],
+    ];
+
+    foreach ($contents as $file => $needles) {
+      $content = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file);
+
+      foreach ($needles as $needle) {
+        $this->assertStringContainsString($needle, $content, $file);
+      }
+    }
+  }
+
+  public static function dataProviderInstallGithubReferences(): \Iterator {
+    yield 'namespace' => [[], 'janedoe/acme-app'];
+    yield 'GitHub owner' => [['--github-owner=jane-doe'], 'jane-doe/acme-app'];
+    yield 'GitHub owner and repository' => [['--github-owner=jane-doe', '--github-repo=acme.app'], 'jane-doe/acme.app'];
+    yield 'placeholder in the repository name' => [['--github-owner=jane-doe', '--github-repo=yourproject-tools'], 'jane-doe/yourproject-tools'];
   }
 
   /**

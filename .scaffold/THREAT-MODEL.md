@@ -93,6 +93,10 @@ site run in this repository. Every file that ships is a default that many projec
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
     the release`, `release-nodejs.yml` `Check release tag`, `release-shell.yml` `Attach assets to the release`,
     `scaffold-release-installer.yml` `Publish the release`.
+  - I24 A draft is published only with the assets that the release runs built. Enforced: `Publish the release` step,
+    `ReleaseWorkflowTest.php`.
+  - I25 The Docker image name matches an image-name pattern before it reaches `GITHUB_ENV`. Enforced: `Set image name`
+    step of `release-docker.yml` and `test-docker.yml`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
   - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for

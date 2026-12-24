@@ -68,7 +68,9 @@ without them.
 1. In **Settings > Pages**, set **Source** to **GitHub Actions**.
 2. In **Settings > Environments > github-pages**, add a deployment rule with
    the **Tag** ref type and the `*` name pattern. The `github-pages`
-   environment accepts only the default branch by default.
+   environment accepts only the default branch by default. Then delete the
+   default branch rule, so a change on that branch can't deploy the site
+   without a tag.
 
 This GitHub Action is designed to automatically build and publish documentation
 to GitHub Pages.

@@ -1,4 +1,4 @@
-@@ -134,18 +134,6 @@
+@@ -134,19 +134,6 @@
            GH_REPO: ${{ github.repository }}
            TAG: ${{ github.ref_name }}
          run: |
@@ -13,6 +13,7 @@
 -            echo "::error::The 'Release PHP' run for '${TAG}' failed, so the release is not published."
 -            exit 1
 -          fi
+-          gh run download "${php_run}" --name release-php-signed --dir "${RUNNER_TEMP}/assets"
 -
            # The Shell release of the same tag attaches its assets to the draft
            # first, and the release needs them.

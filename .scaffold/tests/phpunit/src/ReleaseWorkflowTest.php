@@ -117,6 +117,128 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   }
 
   /**
+   * A draft is published only with the files that the release runs built.
+   *
+   * @param string $workflow
+   *   File name of the workflow that publishes the release.
+   * @param array<string, string> $changes
+   *   Contents of the draft's assets that differ from the built files, keyed
+   *   by asset name.
+   * @param bool $expected
+   *   TRUE when the release is published.
+   */
+  #[DataProvider('dataProviderReleaseDraftAssets')]
+  public function testReleaseDraftAssets(string $workflow, array $changes, bool $expected): void {
+    self::$fixtures = NULL;
+
+    $dir = self::$tmp . '/publish';
+    mkdir($dir . '/bin', 0777, TRUE);
+    mkdir($dir . '/runner');
+    mkdir($dir . '/.release');
+    file_put_contents($dir . '/.release/asset', 'built');
+
+    $assets = '';
+    foreach (['asset' => 'built', ...$changes] as $name => $content) {
+      $assets .= 'sha256:' . hash('sha256', $content) . '  ' . $name . "\n";
+    }
+    file_put_contents($dir . '/assets', $assets);
+
+    file_put_contents($dir . '/bin/gh', <<<'SH_WRAP'
+    #!/usr/bin/env bash
+    case "$*" in
+      "release view "*" --json assets "*) cat "${STUB_DIR}/assets" ;;
+      "release view "*" --json isDraft "*) echo 'draft' ;;
+      "run list --workflow release-php.yml "*) echo '1' ;;
+      "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
+      "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
+      "release edit "*"--draft=false"*) touch "${STUB_DIR}/published" ;;
+    esac
+    SH_WRAP);
+    chmod($dir . '/bin/gh', 0755);
+
+    $script = '';
+    foreach (self::steps((array) Yaml::parseFile(self::$sut . '/.github/workflows/' . $workflow)) as $step) {
+      if (($step['name'] ?? NULL) === 'Publish the release' && is_string($step['run'] ?? NULL)) {
+        $script = $step['run'];
+      }
+    }
+    $this->assertNotSame('', $script);
+    file_put_contents($dir . '/publish.sh', "cd \"\${STUB_DIR}\"\n" . $script);
+
+    $this->processRun('bash', ['-e', $dir . '/publish.sh'], [], [
+      'PATH' => $dir . '/bin' . PATH_SEPARATOR . getenv('PATH'),
+      'STUB_DIR' => $dir,
+      'RUNNER_TEMP' => $dir . '/runner',
+      'GH_REPO' => 'yodashut/force-crystal',
+      'GITHUB_SHA' => 'abc',
+      'TAG' => '1.2.3',
+    ]);
+
+    if ($expected) {
+      $this->assertProcessSuccessful();
+    }
+    else {
+      $this->assertProcessFailed();
+      $this->assertProcessOutputContains("The assets of draft release '1.2.3' differ from the files the release runs built.");
+    }
+
+    $this->assertSame($expected, file_exists($dir . '/published'));
+  }
+
+  public static function dataProviderReleaseDraftAssets(): \Iterator {
+    foreach (['release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', built assets' => [$workflow, [], TRUE];
+      yield $workflow . ', replaced asset' => [$workflow, ['asset' => 'replaced'], FALSE];
+      yield $workflow . ', extra asset' => [$workflow, ['extra' => 'built'], FALSE];
+    }
+  }
+
+  /**
+   * @param string $workflow
+   *   File name of the workflow.
+   * @param string $image
+   *   The value of the DOCKER_IMAGE variable.
+   * @param string|null $expected
+   *   The image name to push to, or NULL when the step fails.
+   */
+  #[DataProvider('dataProviderDockerImageName')]
+  public function testDockerImageName(string $workflow, string $image, ?string $expected): void {
+    self::$fixtures = NULL;
+
+    $script = '';
+    foreach (self::steps((array) Yaml::parseFile(self::$sut . '/.github/workflows/' . $workflow)) as $step) {
+      if (($step['name'] ?? NULL) === 'Set image name' && is_string($step['run'] ?? NULL)) {
+        $script = $step['run'];
+      }
+    }
+    $this->assertNotSame('', $script);
+    file_put_contents(self::$tmp . '/image.sh', $script);
+
+    $this->processRun('bash', ['-e', self::$tmp . '/image.sh'], [], ['DOCKER_IMAGE' => $image, 'GITHUB_ENV' => self::$tmp . '/env']);
+
+    if ($expected === NULL) {
+      $this->assertProcessFailed();
+      $this->assertFileDoesNotExist(self::$tmp . '/env');
+
+      return;
+    }
+
+    $this->assertProcessSuccessful();
+    $this->assertStringStartsWith('IMAGE_NAME=' . $expected . "\n", (string) file_get_contents(self::$tmp . '/env'));
+  }
+
+  public static function dataProviderDockerImageName(): \Iterator {
+    foreach (['release-docker.yml', 'test-docker.yml'] as $workflow) {
+      yield $workflow . ', Docker Hub' => [$workflow, 'yodashut/force-crystal', 'yodashut/force-crystal'];
+      yield $workflow . ', registry with a port' => [$workflow, 'registry.example.com:5000/force/crystal', 'registry.example.com:5000/force/crystal'];
+      yield $workflow . ', mixed case' => [$workflow, 'ghcr.io/YodasHut/Crystal', 'ghcr.io/yodashut/crystal'];
+      yield $workflow . ', 2 names' => [$workflow, 'yodashut/crystal,evil/crystal', NULL];
+      yield $workflow . ', 2 lines' => [$workflow, "yodashut/crystal\nBASH_ENV=evil", NULL];
+      yield $workflow . ', empty' => [$workflow, '', NULL];
+    }
+  }
+
+  /**
    * @param array<mixed> $workflow
    *   The parsed workflow.
    * @param list<string> $expected
@@ -134,6 +256,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     $tags = ['push' => ['tags' => ['[0-9]+.[0-9]+.[0-9]+']]];
 
     yield 'tag push with bundle' => [['on' => $tags, 'jobs' => ['build' => ['steps' => [$attest, $bundle]], 'publish' => ['steps' => [$upload]]]], []];
+    $artifact = ['uses' => 'actions/upload-artifact@0000000000000000000000000000000000000000', 'with' => ['path' => '.release']];
+    yield 'hidden artifact skipped' => [['on' => $tags, 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $artifact, $upload]]]], ['release.yml uploads the hidden ".release" directory without "include-hidden-files".']];
     yield 'release event' => [['on' => ['release' => ['types' => ['published']]], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on "release", not only on a pushed tag.', 'release.yml runs on a push without "tags".']];
     yield 'manual run' => [['on' => [...$tags, 'workflow_dispatch' => NULL], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on "workflow_dispatch", not only on a pushed tag.']];
     yield 'branch push' => [['on' => ['push' => ['branches' => ['main']]], 'jobs' => ['publish' => ['steps' => [$attest, $bundle, $upload]]]], ['release.yml runs on a push without "tags".']];
@@ -207,6 +331,15 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     foreach (self::steps($workflow) as $step) {
       if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'actions/attest-build-provenance@') && is_string($step['id'] ?? NULL)) {
         $attest_ids[] = $step['id'];
+      }
+    }
+
+    // The action skips hidden paths by default and then fails on '.release'.
+    foreach (self::steps($workflow) as $step) {
+      $with = is_array($step['with'] ?? NULL) ? $step['with'] : [];
+
+      if (is_string($step['uses'] ?? NULL) && str_starts_with($step['uses'], 'actions/upload-artifact@') && is_string($with['path'] ?? NULL) && str_contains($with['path'], '.release') && ($with['include-hidden-files'] ?? FALSE) !== TRUE) {
+        $violations[] = sprintf('%s uploads the hidden ".release" directory without "include-hidden-files".', $name);
       }
     }
 
