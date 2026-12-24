@@ -1,4 +1,4 @@
-@@ -8,12 +8,12 @@
+@@ -7,12 +7,12 @@
  
  /** @type {import('@docusaurus/types').Config} */
  const config = {
@@ -8,13 +8,13 @@
 +  tagline: 'StarForge documentation',
    favicon: 'img/logo.svg',
  
-   // Set the production url of your site here
+   // The production URL of the site.
 -  url: 'https://force-crystal.dev/',
 +  url: 'https://star-forge.dev/',
-   // Set the /<baseUrl>/ pathname under which your site is served
-   // For GitHub pages deployment, it is often '/<projectName>/'
+   // The pathname that serves the site. A GitHub Pages site without a custom
+   // domain uses '/<projectName>/'.
    baseUrl: '/',
-@@ -20,7 +20,7 @@
+@@ -19,7 +19,7 @@
  
    // GitHub pages deployment config.
    organizationName: 'yourorganization',
@@ -23,16 +23,16 @@
  
    onBrokenLinks: 'throw',
    onBrokenMarkdownLinks: 'warn',
-@@ -44,7 +44,7 @@
+@@ -39,7 +39,7 @@
+           sidebarPath: './sidebars.js',
            path: 'content',
-           // Please change this to your repo.
-           // Remove this to remove the "edit this page" links.
+           // Without this value, pages have no "Edit this page" link.
 -          editUrl: 'https://github.com/yodashut/force-crystal/tree/main/docs/',
 +          editUrl: 'https://github.com/jeditemple/star-forge/tree/main/docs/',
          },
          blog: false,
          theme: {
-@@ -95,7 +95,7 @@
+@@ -89,7 +89,7 @@
        image: 'img/social-card.jpg',
        navbar: {
          logo: {
@@ -41,7 +41,7 @@
            src: 'img/logo.svg',
            srcDark: 'img/logo-dark.svg',
          },
-@@ -102,12 +102,12 @@
+@@ -96,12 +96,12 @@
          items: [
            {
              label: 'Download',
@@ -56,7 +56,7 @@
              label: 'GitHub',
              position: 'right',
              title: 'View source on GitHub',
-@@ -123,10 +123,10 @@
+@@ -117,10 +117,10 @@
          links: [
            {
              label: 'GitHub',

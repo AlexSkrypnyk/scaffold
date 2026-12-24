@@ -1,4 +1,4 @@
-@@ -10,220 +10,6 @@
+@@ -10,219 +10,6 @@
  for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
  testing, code quality tools, and CI/CD workflows.
  
@@ -158,8 +158,8 @@
 -
 -3. **Rector** - PHP 8.3 modernization + code quality
 -  - Config: `rector.php`
--  - Sets: PHP_83, CODE_QUALITY, CODING_STYLE, DEAD_CODE,
--    TYPE_DECLARATION
+-  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations,
+-    naming, instanceof, early return and PHPUnit
 -
 -### Coding Conventions
 -
@@ -175,7 +175,7 @@
 -
 -- `tests/phpunit/Unit/` - Unit tests with mocks, no I/O
 -- `tests/phpunit/Functional/` - Integration tests, real file system
--- `tests/phpunit/Traits/` - Shared test utilities
+-- `tests/phpunit/Fixtures/` - Test fixtures
 -
 -### Writing Tests
 -
@@ -197,10 +197,9 @@
 -
 -## CI/CD
 -
--GitHub Actions workflows test across:
--
--- PHP versions: 8.3, 8.4, 8.5, 8.6
--- Separate jobs: lint, test, coverage upload (Codecov)
+-`test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
+-`lowest` dependencies. The PHP 8.4 job with `normal` dependencies on Ubuntu also
+-lints the code and uploads the coverage to Codecov.
 -
 -Key workflows:
 -
@@ -219,7 +218,7 @@
  ## Releasing
  
  `RELEASING.md` describes how to release the project: where a release starts,
-@@ -230,10 +16,6 @@
+@@ -229,10 +16,6 @@
  what each release workflow publishes and the setup it needs. When asked to
  release a version, follow it. Update it in the same change as any release
  workflow.

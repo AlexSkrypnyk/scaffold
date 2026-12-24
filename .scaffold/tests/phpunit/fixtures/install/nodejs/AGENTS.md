@@ -69,7 +69,7 @@
  ## NodeJS Application Architecture
  
  ### Standalone Single-File Script
-@@ -125,100 +61,6 @@
+@@ -125,99 +61,6 @@
  # Run tests with coverage (reports in .logs/)
  npm run test-coverage
  ```
@@ -114,8 +114,8 @@
 -
 -3. **Rector** - PHP 8.3 modernization + code quality
 -  - Config: `rector.php`
--  - Sets: PHP_83, CODE_QUALITY, CODING_STYLE, DEAD_CODE,
--    TYPE_DECLARATION
+-  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations,
+-    naming, instanceof, early return and PHPUnit
 -
 -### Coding Conventions
 -
@@ -131,7 +131,7 @@
 -
 -- `tests/phpunit/Unit/` - Unit tests with mocks, no I/O
 -- `tests/phpunit/Functional/` - Integration tests, real file system
--- `tests/phpunit/Traits/` - Shared test utilities
+-- `tests/phpunit/Fixtures/` - Test fixtures
 -
 -### Writing Tests
 -
@@ -153,10 +153,9 @@
 -
 -## CI/CD
 -
--GitHub Actions workflows test across:
--
--- PHP versions: 8.3, 8.4, 8.5, 8.6
--- Separate jobs: lint, test, coverage upload (Codecov)
+-`test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
+-`lowest` dependencies. The PHP 8.4 job with `normal` dependencies on Ubuntu also
+-lints the code and uploads the coverage to Codecov.
 -
 -Key workflows:
 -
