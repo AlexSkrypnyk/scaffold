@@ -1,0 +1,16 @@
+{
+    "require-dev": {
+        "humbug/box": "__VERSION__"
+    },
+    "config": {
+        "platform": {
+            "php": "__VERSION__"
+        },
+        "policy": {
+            "cooldown": {
+                "period": "3 days"
+            }
+        },
+        "sort-packages": true
+    }
+}

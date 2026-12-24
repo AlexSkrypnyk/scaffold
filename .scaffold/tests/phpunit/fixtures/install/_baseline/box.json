@@ -7,7 +7,8 @@
             "exclude": [
                 "dist",
                 "docs",
-                "tests"
+                "tests",
+                "vendor-bin"
             ]
         }
     ],

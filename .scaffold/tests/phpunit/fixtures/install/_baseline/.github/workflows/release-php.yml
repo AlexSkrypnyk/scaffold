@@ -36,12 +36,6 @@ jobs:
           echo "RELEASE_VERSION=${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
           echo "RELEASE_NAME=${REPOSITORY_NAME}-php-${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
 
-      - name: Cache Composer dependencies
-        uses: actions/cache@__HASH__ # __VERSION__
-        with:
-          path: /tmp/composer-cache
-          key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
-
       - name: Setup PHP
         uses: shivammathur/setup-php@__HASH__ # __VERSION__
         with:
@@ -179,6 +173,16 @@ jobs:
           # key in the runner's keyring fails.
           gpgv --keyring "${RUNNER_TEMP}/release-key.gpg" "${CHECKSUMS}.asc" "${CHECKSUMS}"
 
+      # The workflow that publishes the release compares the draft's assets with
+      # this copy.
+      - name: Upload signed assets as an artifact
+        uses: actions/upload-artifact@__HASH__ # __VERSION__
+        with:
+          name: release-php-signed
+          path: .release
+          if-no-files-found: error
+          overwrite: true
+
       - name: Attach assets to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -187,7 +191,7 @@ jobs:
         run: |
           # Tags can move while the job waits for approval, and the assets must
           # match the commit the tag points to.
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/tags/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the assets were built from."
             exit 1

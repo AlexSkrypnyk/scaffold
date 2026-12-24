@@ -8,10 +8,7 @@ Security fixes go into the latest release only. Before you report an issue, conf
 
 ## Report a vulnerability
 
-Report a vulnerability privately, so it stays hidden until a fix is out. Use either channel:
-
-- Open a [private security advisory](https://github.com/yodashut/force-crystal/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
-- Email force-crystal@yodashut.com.
+Report a vulnerability privately, so it stays hidden until a fix is out. Open a [private security advisory](https://github.com/yodashut/force-crystal/security/advisories/new). The same form opens from **Report a vulnerability** on the repository's **Security** tab.
 
 Keep the details out of public issues, pull requests and discussions.
 
