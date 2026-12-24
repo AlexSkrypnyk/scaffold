@@ -123,7 +123,7 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `phpunit.xml` - Conditional coverage sources
 - `phpcs.xml` - Conditional file scanning
 - `phpstan.neon` - Conditional analysis paths
-- `composer.json` - Conditional scripts/dependencies
+- `rector.php` - Conditional entry points
 - `.github/workflows/` - Conditional CI jobs
 
 ### String conversion functions
@@ -457,7 +457,8 @@ The `install.sh` script is tested in `.scaffold/tests/phpunit/` using a
 
 Each test scenario in `InstallTest.php` validates a specific configuration:
 
-- `_baseline` - Default configuration (all features enabled)
+- `_baseline` - Default answers. Docker, GitHub Actions linting, Windows and the
+  Node.js library are off by default
 - `name` - Custom namespace/project/author names
 - `php_command`, `php_script`, `php_library`, `nodejs`, `nodejs_library`,
   `shell` - Individual language selections
@@ -675,7 +676,8 @@ stripped on init because that workflow is template-only.
 
 ### Release workflows
 
-- `.github/workflows/release-php.yml` - Build and publish PHAR
+- `.github/workflows/release-php.yml` - Build the PHAR and attach it with
+  `php-script`
 - `.github/workflows/release-nodejs.yml` - Publish to npm and attach
   `nodejs-script`, then publish the release
 - `.github/workflows/release-shell.yml` - Attach the Shell script. It waits for
@@ -702,14 +704,15 @@ The `Sign checksums` step of `release-php.yml`, `release-nodejs.yml`, `release-s
 
 ### Testing `install.sh`
 
-The `scaffold-test.yml` workflow validates initialization:
+The `scaffold-test.yml` workflow lints and runs `.scaffold/tests/phpunit`. The
+suite checks 2 things:
 
-1. Runs `install.sh` with test values
-2. Verifies string replacements
-3. Confirms token removal
-4. Tests that generated project passes linting/tests
+- `install.sh` produces the project that the fixtures expect, with the
+  placeholders replaced and the tokens removed
+- `composer lint`, `composer test` and `composer test-coverage` pass in a copy
+  of the template
 
-It also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
+The workflow also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
 `.scaffold/installer`, and posts the per-file summary on a pull request as the
 **Scaffold shell code coverage** comment.
 
@@ -733,20 +736,13 @@ It also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
 
 ### Adding conditional dependencies
 
-In `composer.json`:
+JSON has no comments, so `composer.json` and `package.json` can't carry token
+markers. Add the dependency as usual, then delete it by key in the `install.sh`
+function that removes the feature, as `remove_php_command_build()` does:
 
-```json
-{
-  "require-dev": {
-    "#;< FEATURE": true,
-    "vendor/package": "^1.0",
-    "#;> FEATURE": true
-  }
-}
+```bash
+sed "${sed_opts[@]}" -e '/^ *"vendor\/package": /d' composer.json
 ```
-
-Note: This requires careful handling as JSON comments aren't valid. Use in
-scripts section instead.
 
 ### Adding conditional CI jobs
 
@@ -777,7 +773,7 @@ When asked to "update dependencies" (or the deps, packages, actions or Docker im
 composer reset
 composer install
 
-# Update code quality tools (in vendor-bin/)
+# Update the root Composer dependencies, code quality tools included
 composer update --with-all-dependencies
 
 # Rebuild PHAR after changes
@@ -791,7 +787,7 @@ composer build
 
 When asked to release Scaffold, follow [`RELEASING.md`](../RELEASING.md).
 
-The consumer release guide lives in `RELEASING.dist.md`. It carries the `RELEASE_SIGNING`, `!RELEASE_SIGNING`, `PHP_RELEASE`, `NODEJS`, `!NODEJS`, `SHELL`, `!SHELL`, `DOCKER`, `DOCS` and `RELEASEDRAFTER` blocks, so update it with any change to a release workflow.
+The consumer release guide lives in `RELEASING.dist.md`. It carries the `RELEASE_APPROVAL`, `RELEASE_SIGNING`, `!RELEASE_SIGNING`, `PHP_RELEASE`, `PHP_PHAR`, `PHP_SCRIPT`, `NODEJS`, `!NODEJS`, `SHELL`, `!SHELL`, `DOCKER`, `REGISTRY_GHCR`, `REGISTRY_DOCKERHUB`, `DOCS` and `RELEASEDRAFTER` blocks, so update it with any change to a release workflow.
 
 ## Key differences from user projects
 
