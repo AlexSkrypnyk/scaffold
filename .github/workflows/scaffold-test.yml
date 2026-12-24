@@ -1,8 +1,7 @@
 name: Test Scaffold
 
-# Workflow to **validate** the **integrity** of the scaffold template itself.
-# This workflow will be automatically removed from the scaffolded project
-# after running install.sh script.
+# Tests the template itself. install.sh removes this workflow from a generated
+# project.
 
 on:
   push:

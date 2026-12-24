@@ -98,8 +98,8 @@ final class InstallTest extends UnitTestCase {
       [
         'use_php' => self::$tuiYes,
         'use_php_command' => self::$tuiNo,
-          // Declining the command app skips its name and PHAR prompts, and
-          // declining the script skips its name prompt.
+        // Declining the command app skips its name and PHAR prompts, and
+        // declining the script skips its name prompt.
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::$tuiNo,
