@@ -51,7 +51,7 @@ Pushing the tag starts 4 workflows:
 
 - `Release PHP` signs the checksum file of the PHAR and the PHP script, then attaches all of them to the draft release.
 - `Release Scaffold installer` attaches the installer files and publishes the release.
-- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages from the tag.
+- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages from the tag. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
 - `Release Docker` builds the example Docker image and pushes it to Docker Hub. The optional `DOCKER_IMAGE` repository variable sets the image name, and the workflow falls back to `yournamespace/yourdockerimage` without it.
 
 `Release Scaffold installer`, defined in `scaffold-release-installer.yml`, runs these steps:
@@ -64,6 +64,8 @@ Pushing the tag starts 4 workflows:
 6. Attests `install.sh` and `SHA256SUMS`, and saves the attestation bundle as `scaffold-installer-TAG.intoto.jsonl`.
 7. Waits for the tag's `Release PHP` run, then checks that the tag still points to the commit the assets were built from. It uploads the 4 installer files to the draft and stops when the draft holds an asset that the release runs didn't build. Then it publishes the release and verifies the uploaded copies.
 8. For the latest release, checks that `releases/latest/download/install.sh` and getscaffold.dev/install.sh both serve the uploaded installer.
+
+The approval covers only these workflows. Anyone with write access to the repository can publish a GitHub release for an existing tag, and getscaffold.dev/install.sh serves the latest release. Give write access only to people you trust to release.
 
 Steps 1-6 run in the `Build Scaffold installer` job, which reads the repository only. Steps 7-8 run in the `Publish Scaffold release` job, which writes the release. `Release PHP` runs the same key check and signing on its own checksum file.
 
@@ -143,7 +145,7 @@ To replace the key with a new one:
 
 ## Store the Docker Hub credentials
 
-`Release Docker` reads `DOCKER_USER` and `DOCKER_PASS` from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them, so it can't push an image under the project's name.
+`Release Docker` reads `DOCKER_USER` and `DOCKER_PASS` from the `release` environment, which only version tags can deploy to. The canary push of `Test Docker` reads them from the `canary` environment, which only `main` can deploy to. A workflow on a pull request or another branch can't read them. A workflow on `main` can, so require an approving review for pull requests into `main` when collaborators you don't trust with the credentials have write access.
 
 To set up the credentials:
 

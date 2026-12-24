@@ -7,7 +7,7 @@
 To install the dependencies, run the following command:
 
 ```bash
-$ npm install
+$ npm ci --ignore-scripts
 ```
 
 ## Start a local server

@@ -19,6 +19,8 @@ In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of
 
 Each release workflow publishes from a job that uses the `release` environment. When the environment has a required reviewer, that job waits until the reviewer approves it, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.
 
+The approval covers only the release workflows. Anyone with write access to the repository can publish a GitHub release for an existing tag, so give write access only to people you trust to release.
+
 To create the environment, run the following command in the project's root directory:
 
 ```bash
@@ -262,8 +264,9 @@ To release a version:
 1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
 2. Set the tag to the new version, such as `1.2.3`.
 3. Optional: Edit the release notes.
-4. Click **Publish release**. GitHub creates the tag.
-5. On the **Actions** tab, open each release workflow's run for the tag.
+4. Delete any file attached to the draft. This project attaches none, and anyone with write access can add one.
+5. Click **Publish release**. GitHub creates the tag.
+6. On the **Actions** tab, open each release workflow's run for the tag.
 [//]: # (#;< RELEASE_APPROVAL)
 
    Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.

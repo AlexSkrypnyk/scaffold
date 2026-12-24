@@ -527,7 +527,7 @@ documentation site that ships to generated projects.
 
 ```bash
 cd .scaffold/docs
-npm install
+npm ci --ignore-scripts
 npm test # Jest tests for React components
 npm run spellcheck # CSpell validation
 npm run build # Build static site

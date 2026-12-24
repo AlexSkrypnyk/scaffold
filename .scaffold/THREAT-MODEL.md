@@ -95,6 +95,8 @@ site run in this repository. Every file that ships is a default that many projec
     `scaffold-release-installer.yml` `Publish the release`.
   - I24 A draft is published only with the assets that the release runs built. Enforced: `Publish the release` step,
     `ReleaseWorkflowTest.php`.
+  - I26 The Docker image name matches an image-name pattern before it reaches `GITHUB_ENV`. Enforced: `Set image name`
+    step of `release-docker.yml` and `test-docker.yml`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
   - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for
@@ -154,7 +156,7 @@ site run in this repository. Every file that ships is a default that many projec
 - sinks: output only
 
 ### S8 Dependency policy
-- paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`
+- paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`, `vendor-bin/box/composer.json`, `vendor-bin/box/composer.lock`
 - reached by: P3
 - input: new releases of dependencies
 - invariants:
