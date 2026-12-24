@@ -140,7 +140,7 @@ To replace the key with a new one:
 
 1. Create the new key as a primary key that signs, with no signing subkey. `verify-release.sh` checks the fingerprint of the key that made the signature, so a signature from a subkey fails.
 2. Publish the new key and store its secrets with the steps in [Store the signing key](#store-the-signing-key). Put the new key's fingerprint in place of `86F077A2E80667D7CF4A3320EDEAF2FCD434756C` before you run them. keys.openpgp.org links the address to the newly confirmed key, and releases stop until both secrets hold that key.
-3. Put the new fingerprint in `.scaffold/installer/verify-release.sh`, in the GPG step of "Verify the installer" in `README.md` and `.scaffold/docs/content/README.mdx`, and in [Manage the signing key](#manage-the-signing-key).
+3. Put the new fingerprint in `.scaffold/installer/verify-release.sh`, in the GPG step of "Verify the install script" in `README.md` and `.scaffold/docs/content/README.mdx`, and in [Manage the signing key](#manage-the-signing-key).
 4. Add a note about the new key to the release notes of the next version.
 
 ## Store the Docker Hub credentials
