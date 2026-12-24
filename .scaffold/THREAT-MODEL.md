@@ -77,6 +77,10 @@ site run in this repository. Every file that ships is a default that many projec
   - I2 The token stays out of xtrace and the command line. Enforced: `install.sh` `xtrace_suspend`, `github_token_set`.
   - I3 Release signatures come from the pinned fingerprint. Enforced: `.scaffold/installer/verify-release.sh`.
   - I4 Only Maintain and Admin create, move or delete tags. Enforced: `install.sh` `github_tag_ruleset_body`.
+  - I22 A default branch ruleset of another name is updated and renamed only when nobody but the admin role bypasses it.
+    Enforced: `install.sh` `github_find_default_branch_ruleset`.
+  - I23 An update of the default branch ruleset keeps the required checks of other apps and names each check it
+    removes. Enforced: `install.sh` `github_ruleset_update_filter`, `github_upsert_ruleset`.
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
 
 ### S2 Release workflows

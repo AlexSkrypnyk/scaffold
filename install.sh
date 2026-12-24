@@ -140,6 +140,9 @@ github_pushed_sha=""
 # The required status checks rule computed from CI, as a JSON object.
 github_checks_rule=""
 
+# Ruleset that targets only the default branch, as "ID<TAB>NAME".
+github_ruleset_match=""
+
 # CI runs of the pushed commit as "status<TAB>conclusion<TAB>name" lines.
 github_runs=""
 
@@ -2347,10 +2350,120 @@ JSON
 }
 
 ##
+# Find an active ruleset of any name that targets only the default branch.
+#
+# The list of rulesets leaves out their conditions, so each one is read.
+#
+# A ruleset that anyone but the admin role bypasses is not reused, because they
+# would then bypass the rules added to it.
+#
+# Sets github_ruleset_match to "ID<TAB>NAME", left empty when none matches.
+#
+# @param $1 string Section label, e.g. "Ruleset"
+# @return int 0 on success, 2 when several match, when others bypass the match
+#             or on a 403, 1 otherwise.
+#
+github_find_default_branch_ruleset() {
+  local label="${1}"
+  local slug="${github_owner}/${github_repo}"
+  local branch
+  local output
+  local line
+  local matches=""
+  local bypassed=""
+  local count=0
+  branch="$(github_state default_branch)"
+  branch="${branch:-main}"
+  github_ruleset_match=""
+
+  if ! output="$(gh_run api "repos/${slug}/rulesets" --paginate --jq '.[] | select(.enforcement == "active" and .target == "branch" and .source_type == "Repository") | "\(.id)\t\(.name)"' 2>&1)"; then
+    github_section_error "${label}" "Administration: read" "${output}"
+    return $?
+  fi
+
+  # Prints "match", "bypassed" when others than the admin role bypass the
+  # matching ruleset, or "other".
+  local jq_match="if (.conditions.ref_name | ((.exclude // []) == []) and ((.include // []) | length > 0 and all(.[]; . == \"~DEFAULT_BRANCH\" or . == \"refs/heads/${branch//\"/\\\"}\"))) then (if any(.bypass_actors[]?; .actor_type != \"RepositoryRole\" or .actor_id != 5) then \"bypassed\" else \"match\" end) else \"other\" end"
+
+  while IFS= read -r line; do
+    [ -n "${line}" ] || continue
+
+    if ! output="$(gh_run api "repos/${slug}/rulesets/${line%%$'\t'*}" --jq "${jq_match}" 2>&1)"; then
+      github_section_error "${label}" "Administration: read" "${output}"
+      return $?
+    fi
+
+    [ "${output}" != "other" ] || continue
+    [ "${output}" != "bypassed" ] || bypassed=1
+
+    github_ruleset_match="${line}"
+    matches="${matches:+${matches}; }${line#*$'\t'}"
+    count=$((count + 1))
+  done <<<"${output}"
+
+  if [ "${count}" -gt 1 ]; then
+    echo "  ${label}: skipped (several rulesets target only the default branch: ${matches}. Rename 1 of them to ${GITHUB_RULESET_NAME})"
+    return 2
+  fi
+
+  if [ -n "${bypassed}" ]; then
+    echo "  ${label}: skipped (${matches} targets only the default branch, and others than admins can bypass it. Review its bypass list, then rename it to ${GITHUB_RULESET_NAME})"
+    return 2
+  fi
+}
+
+##
+# Print the jq filter that works out the update of an existing ruleset.
+#
+# The filter prints 5 lines: the rules and the bypass actors to add to the
+# body as comma-separated JSON objects, "unchanged" or "changed", the names of
+# the required checks kept from other apps, and the names of those removed.
+#
+# A given required status checks rule replaces the GitHub Actions checks. The
+# checks of other apps stay, and so do the other parameters of the rule. A
+# check with no app stays unless a given check has the same name.
+#
+# @param $1 string Ruleset body without extra rules or bypass actors
+# @param $2 string jq condition that holds for each rule to keep
+# @param $3 string jq condition that holds for each bypass actor to keep
+# @param $4 string Required status checks rule as a JSON object (optional)
+#
+github_ruleset_update_filter() {
+  cat <<JQ
+def sorted_rules: map(if .type == "required_status_checks" then .parameters.required_status_checks |= sort_by(.context, .integration_id) else . end) | sort_by(.type);
+def sorted_actors: sort_by(.actor_type, .actor_id);
+${1} as \$base
+| ${4:-null} as \$new
+| ([.rules[]? | select(.type == "required_status_checks") | .parameters][0] // {}) as \$parameters
+| [\$new.parameters.required_status_checks[]?.context] as \$names
+| [\$parameters.required_status_checks[]? | select(\$new != null) | .replaced = (.context as \$name | any(\$names[]; . == \$name))] as \$current
+| [\$current[] | select(.integration_id != ${GITHUB_ACTIONS_APP_ID} and (.integration_id != null or (.replaced | not))) | del(.replaced)] as \$kept
+| [\$current[] | select(.integration_id == ${GITHUB_ACTIONS_APP_ID} and (.replaced | not)) | .context] as \$removed
+| [\$new | select(. != null) | .parameters += (\$parameters + {required_status_checks: (.parameters.required_status_checks + \$kept)})] as \$checks
+| ([.rules[]? | select(${2})] + \$checks) as \$rules
+| [.bypass_actors[]? | select(${3})] as \$actors
+| (
+    .name == \$base.name
+    and .enforcement == \$base.enforcement
+    and .conditions == \$base.conditions
+    and ([.rules[]?] | sorted_rules) == (\$base.rules + \$rules | sorted_rules)
+    and ([.bypass_actors[]?] | sorted_actors) == (\$base.bypass_actors + \$actors | sorted_actors)
+  ) as \$same
+| (\$rules | map(tojson) | join(", ")),
+  (\$actors | map(tojson) | join(", ")),
+  (if \$same then "unchanged" else "changed" end),
+  (\$kept | map(.context) | join("; ")),
+  (\$removed | join("; "))
+JQ
+}
+
+##
 # Create a ruleset, or update the one with the same name and target.
 #
 # The update body replaces the rules and bypass actors, so the ones the caller
-# does not manage are read and sent back.
+# does not manage are read and sent back. Without a branch ruleset of that
+# name, one that targets only the default branch is updated and renamed, so
+# the branch does not end up with 2.
 #
 # @param $1 string Section label, e.g. "Ruleset"
 # @param $2 string Ruleset name
@@ -2360,7 +2473,7 @@ JSON
 # @param $5 string jq condition that holds for each rule to keep
 # @param $6 string jq condition that holds for each bypass actor to keep
 # @param $7 string Details for the report
-# @param $8 string Rules to add as comma-separated JSON objects (optional)
+# @param $8 string Required status checks rule as a JSON object (optional)
 #
 github_upsert_ruleset() {
   local label="${1}"
@@ -2370,7 +2483,7 @@ github_upsert_ruleset() {
   local keep_rule="${5}"
   local keep_actor="${6}"
   local details="${7}"
-  local added="${8:-}"
+  local checks_rule="${8:-}"
   local slug="${github_owner}/${github_repo}"
   local output=""
 
@@ -2382,35 +2495,47 @@ github_upsert_ruleset() {
 
   local id="${output%%$'\n'*}"
 
+  if [ -z "${id}" ] && [ "${target}" = "branch" ] && [ "${github_repo_exists}" != "n" ]; then
+    github_find_default_branch_ruleset "${label}" || return $?
+    id="${github_ruleset_match%%$'\t'*}"
+    [ -z "${id}" ] || details="${details} (renamed from ${github_ruleset_match#*$'\t'})"
+  fi
+
   if [ -z "${id}" ]; then
-    github_call "${label}" "Administration: write" api --method POST "repos/${slug}/rulesets" --silent --input - <<<"$("${body}" "${added}")" || return $?
+    github_call "${label}" "Administration: write" api --method POST "repos/${slug}/rulesets" --silent --input - <<<"$("${body}" "${checks_rule}")" || return $?
     github_report "${label}" "would create" "created" "${details}"
     return 0
   fi
 
-  # Prints the kept rules on line 1 and the kept actors on line 2.
-  local jq_kept="([.rules[]? | select(${keep_rule}) | tojson] | join(\", \")), ([.bypass_actors[]? | select(${keep_actor}) | tojson] | join(\", \"))"
-
-  if ! output="$(gh_run api "repos/${slug}/rulesets/${id}" --jq "${jq_kept}" 2>&1)"; then
+  if ! output="$(gh_run api "repos/${slug}/rulesets/${id}" --jq "$(github_ruleset_update_filter "$("${body}")" "${keep_rule}" "${keep_actor}" "${checks_rule}")" 2>&1)"; then
     github_section_error "${label}" "Administration: read" "${output}"
     return $?
   fi
 
-  local kept_rules="${output%%$'\n'*}"
-  local kept_actors=""
-  [[ ${output} != *$'\n'* ]] || kept_actors="${output#*$'\n'}"
+  local rules=""
+  local actors=""
+  local state=""
+  local kept_checks=""
+  local removed_checks=""
+  { IFS= read -r rules && IFS= read -r actors && IFS= read -r state && IFS= read -r kept_checks && IFS= read -r removed_checks; } <<<"${output}" || true
 
-  [ -z "${added}" ] || kept_rules="${kept_rules:+${kept_rules}, }${added}"
+  [ -z "${kept_checks}" ] || echo "  Required checks: kept ${kept_checks}"
 
-  github_call "${label}" "Administration: write" api --method PUT "repos/${slug}/rulesets/${id}" --silent --input - <<<"$("${body}" "${kept_rules}" "${kept_actors}")" || return $?
+  if [ "${state}" = "unchanged" ]; then
+    echo "  ${label}: unchanged"
+    return 0
+  fi
+
+  github_call "${label}" "Administration: write" api --method PUT "repos/${slug}/rulesets/${id}" --silent --input - <<<"$("${body}" "${rules}" "${actors}")" || return $?
+  [ -z "${removed_checks}" ] || github_report "Required checks" "would remove" "removed" "${removed_checks}"
   github_report "${label}" "would update" "updated" "${details}"
 }
 
 ##
 # Create the default branch ruleset, or update it when it exists.
 #
-# A given required status checks rule replaces the existing one; without it,
-# the existing one is kept.
+# A given required status checks rule replaces the GitHub Actions checks of
+# the existing one; without it, the existing one is kept.
 #
 # @param $1 string Required status checks rule as a JSON object (optional)
 #
