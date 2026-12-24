@@ -8,16 +8,15 @@ sidebar_position: 8
 This documentation is built with [Docusaurus](https://docusaurus.io/) and hosted on [GitHub Pages](https://pages.github.com/).
 
 
-The [configuration file](https://github.com/yodashut/force-crystal/blob/main/docs/docusaurus.config.js)
-allows to adjust the documentation to your needs.
+To change the site title, navigation or plugins, edit the
+[configuration file](https://github.com/yodashut/force-crystal/blob/main/docs/docusaurus.config.js).
 
 ## Diagrams
 
-The configuration file includes [Mermaid](https://mermaid.js.org/) support for
-diagrams.
-
-See the [Mermaid syntax documentation](https://mermaid.js.org/intro/syntax-reference.html)
-for more information on the Mermaid syntax.
+The site renders [Mermaid](https://mermaid.js.org/) diagrams from `mermaid` code
+blocks. For the syntax, see the
+[Mermaid syntax documentation](https://mermaid.js.org/intro/syntax-reference.html).
+The following block draws a diagram with 4 nodes:
 
 ```mermaid
 graph TD;
@@ -40,27 +39,26 @@ npm run spellcheck
 
 ## Publishing to Netlify on pull requests
 
-Documentation is published to Netlify on every pull request and merge to `main`
-using the [Test Docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/test-docs.yml)
-GitHub Action.
-
-Deployed documentation link will be added to the pull request as a comment.
-A pull request from a fork is not deployed, because GitHub passes it no
-secrets.
+The [Test Docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/test-docs.yml)
+workflow deploys the documentation to Netlify on every pull request and merge to
+`main`. On a pull request, it adds a comment with the link to the deployed site.
+A pull request from a fork isn't deployed, because GitHub passes it no secrets.
 
 ### Netlify configuration
 
-Set up a new site on Netlify and add the following environment variables
-to the `Secrets and variables > Actions > Repository secrets` in GitHub settings:
+The workflow skips the deployment until you set up Netlify. Create a site on
+Netlify, then add 2 repository secrets in GitHub under
+**Settings > Secrets and variables > Actions**. The following list shows where
+Netlify keeps each value:
 
 - `NETLIFY_SITE_ID` - `Site > Site configuration > General > Site details > Site information > Site ID`
 - `NETLIFY_AUTH_TOKEN` - `User settings > Applications > Personal access tokens > New access token`
 
 ## Publishing to GitHub pages on release
 
-Documentation is published to GitHub Pages on release (tag) using
-the [Release docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/release-docs.yml)
-GitHub Action.
+The [Release docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/release-docs.yml)
+workflow builds the documentation and deploys it to GitHub Pages when you push a
+tag. A new run cancels the one in progress, so the latest run deploys the site.
 
 Before the first release, set up 2 repository settings. The deploy fails
 without them.
@@ -71,15 +69,6 @@ without them.
    environment accepts only the default branch by default. Then delete the
    default branch rule, so a change on that branch can't deploy the site
    without a tag.
-
-This GitHub Action is designed to automatically build and publish documentation
-to GitHub Pages.
-
-The action uses concurrency controls to cancel any in-progress runs
-if a new run is initiated, ensuring that only the latest changes are deployed.
-
-The environment for this job is set to `github-pages`, and the URL for the
-deployed page is dynamically generated.
 
 ## Terminal recordings
 

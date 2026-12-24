@@ -167,7 +167,7 @@ composer install
 3. **Rector** - PHP 8.3 modernization + code quality
   - Config: `rector.php`
   - Sets: PHP 8.3, dead code, code quality, coding style, type declarations,
-    naming, instanceof, early return and PHPUnit
+    instanceof, early return and PHPUnit
 
 ### Coding Conventions
 

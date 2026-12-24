@@ -22,8 +22,8 @@
 +  projectName: 'star-forge',
  
    onBrokenLinks: 'throw',
-   onBrokenMarkdownLinks: 'warn',
-@@ -39,7 +39,7 @@
+ 
+@@ -38,7 +38,7 @@
            sidebarPath: './sidebars.js',
            path: 'content',
            // Without this value, pages have no "Edit this page" link.
@@ -32,8 +32,8 @@
          },
          blog: false,
          theme: {
-@@ -89,7 +89,7 @@
-       image: 'img/social-card.jpg',
+@@ -91,7 +91,7 @@
+     ({
        navbar: {
          logo: {
 -          alt: 'force-crystal Logo',
@@ -41,7 +41,7 @@
            src: 'img/logo.svg',
            srcDark: 'img/logo-dark.svg',
          },
-@@ -96,12 +96,12 @@
+@@ -98,12 +98,12 @@
          items: [
            {
              label: 'Download',
@@ -56,7 +56,7 @@
              label: 'GitHub',
              position: 'right',
              title: 'View source on GitHub',
-@@ -117,10 +117,10 @@
+@@ -119,10 +119,10 @@
          links: [
            {
              label: 'GitHub',

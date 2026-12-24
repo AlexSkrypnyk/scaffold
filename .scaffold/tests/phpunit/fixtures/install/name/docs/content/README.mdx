@@ -1,13 +1,13 @@
-@@ -8,7 +8,7 @@
- This documentation is built with [Docusaurus](https://docusaurus.io/) and hosted on [GitHub Pages](https://pages.github.com/).
+@@ -9,7 +9,7 @@
  
  
--The [configuration file](https://github.com/yodashut/force-crystal/blob/main/docs/docusaurus.config.js)
-+The [configuration file](https://github.com/jeditemple/star-forge/blob/main/docs/docusaurus.config.js)
- allows to adjust the documentation to your needs.
+ To change the site title, navigation or plugins, edit the
+-[configuration file](https://github.com/yodashut/force-crystal/blob/main/docs/docusaurus.config.js).
++[configuration file](https://github.com/jeditemple/star-forge/blob/main/docs/docusaurus.config.js).
  
  ## Diagrams
-@@ -30,7 +30,7 @@
+ 
+@@ -29,7 +29,7 @@
  ## Spell checking
  
  Spell checking uses [CSpell](https://cspell.org/) and a [custom configuration
@@ -16,25 +16,25 @@
  
  To check the spelling of the documentation, run the following command:
  
-@@ -41,7 +41,7 @@
+@@ -39,7 +39,7 @@
+ 
  ## Publishing to Netlify on pull requests
  
- Documentation is published to Netlify on every pull request and merge to `main`
--using the [Test Docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/test-docs.yml)
-+using the [Test Docs](https://github.com/jeditemple/star-forge/blob/main/.github/workflows/test-docs.yml)
- GitHub Action.
+-The [Test Docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/test-docs.yml)
++The [Test Docs](https://github.com/jeditemple/star-forge/blob/main/.github/workflows/test-docs.yml)
+ workflow deploys the documentation to Netlify on every pull request and merge to
+ `main`. On a pull request, it adds a comment with the link to the deployed site.
+ A pull request from a fork isn't deployed, because GitHub passes it no secrets.
+@@ -56,7 +56,7 @@
  
- Deployed documentation link will be added to the pull request as a comment.
-@@ -59,7 +59,7 @@
  ## Publishing to GitHub pages on release
  
- Documentation is published to GitHub Pages on release (tag) using
--the [Release docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/release-docs.yml)
-+the [Release docs](https://github.com/jeditemple/star-forge/blob/main/.github/workflows/release-docs.yml)
- GitHub Action.
+-The [Release docs](https://github.com/yodashut/force-crystal/blob/main/.github/workflows/release-docs.yml)
++The [Release docs](https://github.com/jeditemple/star-forge/blob/main/.github/workflows/release-docs.yml)
+ workflow builds the documentation and deploys it to GitHub Pages when you push a
+ tag. A new run cancels the one in progress, so the latest run deploys the site.
  
- Before the first release, set up 2 repository settings. The deploy fails
-@@ -83,7 +83,7 @@
+@@ -72,7 +72,7 @@
  
  ## Terminal recordings
  
