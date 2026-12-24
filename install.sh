@@ -1331,6 +1331,7 @@ process_internal() {
   # A code owner is a GitHub account, so a known owner wins over the
   # namespace, which drops the hyphens of a login.
   replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
+  replace_string_content "github: yournamespace" "github: ${github_owner:-yournamespace}"
   replace_github_references
 
   replace_string_content "YourNamespace" "${namespace}"

@@ -1612,6 +1612,7 @@ final class InstallTest extends UnitTestCase {
       'SECURITY.md' => ['https://github.com/' . $expected . '/security/advisories/new', '--repo ' . $expected . ' ', '(?i:' . $expected . ')'],
       'README.md' => ['https://img.shields.io/github/license/' . $expected, 'https://codecov.io/gh/' . $expected, 'composer require janedoe/acme-app'],
       'RELEASING.md' => ['--repo ' . $expected],
+      '.github/FUNDING.yml' => ['github: ' . explode('/', $expected)[0] . "\n"],
       'composer.json' => ['"name": "janedoe/acme-app"', '"homepage": "https://github.com/' . $expected . '"'],
       'package.json' => ['"name": "@janedoe/acme-app"', '"repository": "github:' . $expected . '"'],
       'docs/docusaurus.config.js' => ['https://github.com/' . $expected . '/tree/main/docs/'],
