@@ -16,6 +16,8 @@ In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of
 
 Each release workflow publishes from a job that uses the `release` environment. When the environment has a required reviewer, that job waits until the reviewer approves it, so a pushed tag publishes nothing by itself. Only version tags can deploy to the environment, and only its jobs read its secrets.
 
+The approval covers only the release workflows. Anyone with write access to the repository can publish a GitHub release for an existing tag, so give write access only to people you trust to release.
+
 To create the environment, run the following command in the project's root directory:
 
 ```bash

@@ -180,6 +180,7 @@ jobs:
         with:
           name: release-php-signed
           path: .release
+          include-hidden-files: true
           if-no-files-found: error
           overwrite: true
 
