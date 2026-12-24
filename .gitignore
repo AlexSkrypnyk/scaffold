@@ -11,7 +11,7 @@
 #;> PHP_LIBRARY
 /vendor
 #;< PHP_PHAR
-/vendor-bin/*/vendor
+/vendor-bin
 #;> PHP_PHAR
 #;> PHP
 #;< NODEJS

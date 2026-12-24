@@ -8,8 +8,7 @@
                 "dist",
                 "docs",
                 "php-script",
-                "tests",
-                "vendor-bin"
+                "tests"
             ]
         }
     ],

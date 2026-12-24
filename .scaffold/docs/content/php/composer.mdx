@@ -35,7 +35,7 @@ The following table lists the Composer scripts. Run a script by its name, for ex
 | `test` | Runs the PHPUnit tests without a coverage report. |
 | `test-coverage` | Runs the PHPUnit tests and writes the coverage reports. |
 | `build` | Builds a PHAR file with Box. Only a CLI command app has this script, and `install.sh` keeps it unless you pass `--no-phar`. See [PHP packaging](../ci/php-packaging.mdx). |
-| `reset` | Deletes `vendor` and `composer.lock`. In a project that builds a PHAR, it also deletes `vendor-bin/box/vendor`. |
+| `reset` | Deletes `vendor` and `composer.lock`. In a project that builds a PHAR, it also deletes `vendor-bin`. |
 
 ## Lock file
 

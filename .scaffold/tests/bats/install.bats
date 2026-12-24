@@ -763,14 +763,14 @@ create_phar_composer_json() {
     },
     "scripts": {
         "build": [
-            "@composer bin box install",
+            "@composer bin box require --dev humbug/box",
             "box validate",
             "box compile"
         ],
         "lint": [
             "phpcs"
         ],
-        "reset": "rm -Rf vendor vendor-bin/box/vendor composer.lock",
+        "reset": "rm -Rf vendor vendor-bin composer.lock",
         "test": "phpunit --no-coverage"
     }
 }
@@ -782,14 +782,12 @@ COMPOSER
   mkdir -p "${tmpdir}"
   create_phar_composer_json "${tmpdir}"
   echo '{"main": "php-command"}' >"${tmpdir}/box.json"
-  mkdir -p "${tmpdir}/vendor-bin/box"
 
   pushd "${tmpdir}" >/dev/null || return 1
   remove_php_command_build
   popd >/dev/null || return 1
 
   assert_file_not_exists "${tmpdir}/box.json"
-  assert_dir_not_exists "${tmpdir}/vendor-bin"
   assert_file_not_contains "${tmpdir}/composer.json" 'bamarni/composer-bin-plugin'
   assert_file_not_contains "${tmpdir}/composer.json" '"build"'
   assert_file_not_contains "${tmpdir}/composer.json" 'box'

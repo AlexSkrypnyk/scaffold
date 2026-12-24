@@ -14,7 +14,7 @@ The `build` script in `composer.json` runs [Box](https://github.com/box-project/
 
 | Command | Effect |
 |---|---|
-| `@composer bin box install` | Installs the Box version locked in `vendor-bin/box/composer.lock` through the `bamarni/composer-bin-plugin` Composer plugin |
+| `@composer bin box require --dev humbug/box` | Installs Box into `vendor-bin/box` through the `bamarni/composer-bin-plugin` Composer plugin |
 | `box validate` | Checks `box.json` |
 | `box compile` | Writes the PHAR to `dist/php-command.phar` |
 
@@ -62,7 +62,7 @@ Box writes the version into the copy of `bin/php-command` inside the PHAR:
 | `main` | Unset | Box uses the first `bin` entry in `composer.json`, `bin/php-command`, so the PHAR and a Composer install use the same launcher. |
 | `output` | `dist/php-command.phar` | Sets where Box writes the PHAR. `.gitignore` lists `/dist`, so the PHAR stays out of your commits. |
 | `compression` | `GZ` | Compresses the PHAR with gzip, so the file is smaller. |
-| `finder` | Every file in `./`, excluding `dist`, `docs`, `php-script`, `tests` and `vendor-bin` | Selects the files to bundle. Excluding `dist` keeps a previous build out of the next PHAR. |
+| `finder` | Every file in `./`, excluding `dist`, `docs`, `php-script` and `tests` | Selects the files to bundle. Excluding `dist` keeps a previous build out of the next PHAR. |
 | `blacklist` | 11 paths, such as `.github`, `phpcs.xml` and `box.json` | Leaves these paths out of the PHAR. |
 | `replacements` | `yourproject-version` set to `development` | Replaces the version placeholder in the launcher. See [PHAR version](#phar-version). |
 
@@ -85,8 +85,7 @@ This is the [`box.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/box.
 `install.sh` keeps the PHAR build in a CLI command app by default. Answering no to **Build PHAR**, or passing `--no-phar`, removes the following:
 
 - `box.json`
-- The `vendor-bin` directory, which locks the Box version
-- The `build` script and the `bamarni/composer-bin-plugin` entries in `composer.json`, and `vendor-bin/box/vendor` in its `reset` script
-- The `/dist` and `/vendor-bin/*/vendor` entries in `.gitignore`
+- The `build` script and the `bamarni/composer-bin-plugin` entries in `composer.json`, and `vendor-bin` in its `reset` script
+- The `/dist` and `/vendor-bin` entries in `.gitignore`
 - The `Build PHAR` job of the `Test PHP` workflow
 - The `Release PHP` workflow

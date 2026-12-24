@@ -634,7 +634,6 @@ remove_php_command() {
 
 remove_php_command_build() {
   rm -f box.json || true
-  rm -Rf vendor-bin || true
   remove_tokens_with_content "PHP_PHAR"
 
   [ -f composer.json ] || return 0
@@ -648,7 +647,7 @@ remove_php_command_build() {
   sed "${sed_opts[@]}" \
     -e '/^ *"bamarni\/composer-bin-plugin": /d' \
     -e '/^ *"build": \[$/,/^ *\],\{0,1\}$/d' \
-    -e 's/^\( *"reset": "rm -Rf vendor\) vendor-bin\/box\/vendor /\1 /' \
+    -e 's/^\( *"reset": "rm -Rf vendor\) vendor-bin /\1 /' \
     composer.json
 }
 

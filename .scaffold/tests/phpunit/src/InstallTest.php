@@ -930,7 +930,7 @@ final class InstallTest extends UnitTestCase {
     $this->assertSame($expected, array_key_exists('bamarni/composer-bin-plugin', $composer['require-dev']));
     $this->assertSame($expected, array_key_exists('bamarni/composer-bin-plugin', $composer['config']['allow-plugins']));
     $this->assertSame($expected, array_key_exists('build', $composer['scripts']));
-    $this->assertSame($expected ? 'rm -Rf vendor vendor-bin/box/vendor composer.lock' : 'rm -Rf vendor composer.lock', $composer['scripts']['reset']);
+    $this->assertSame($expected ? 'rm -Rf vendor vendor-bin composer.lock' : 'rm -Rf vendor composer.lock', $composer['scripts']['reset']);
 
     // Neighbouring keys survive the line-based removal.
     $this->assertArrayHasKey('phpunit/phpunit', $composer['require-dev']);
@@ -939,7 +939,6 @@ final class InstallTest extends UnitTestCase {
 
     $gitignore = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . '.gitignore');
     $this->assertSame($expected, str_contains($gitignore, '/vendor-bin'));
-    $this->assertSame($expected, file_exists(self::$sut . '/vendor-bin/box/composer.lock'));
   }
 
   public static function dataProviderInstallPharBuildScaffolding(): \Iterator {
