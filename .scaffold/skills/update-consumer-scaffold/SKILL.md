@@ -114,10 +114,12 @@ checkout for the full list).
 | `--docs`                    | `docs/docusaurus.config.js` exists                          |
 | `--test-actions`            | `.github/workflows/test-actions.yml` exists                 |
 | `--audit` / `--no-audit`    | `.github/workflows/audit.yml` exists                        |
-| `--schedule` / `--no-schedule` | a `.github/workflows/test-*.yml` has a `schedule` trigger |
-| `--windows`                 | a `.github/workflows/test-*.yml` lists `windows-latest`     |
+| `--schedule` / `--no-schedule` | a test workflow from the template has a `schedule` trigger (see below) |
+| `--windows`                 | a test workflow from the template lists `windows-latest` (see below) |
 | `--ai` / `--no-ai`          | `CLAUDE.md` or `AGENTS.md` exists                           |
 | `--ai-arch-docs[=VALUE]`    | `.claude/skills/update-architecture-docs/SKILL.md` exists   |
+
+For `--schedule` and `--windows`, read only the test workflows that the template ships, because a workflow the project added says nothing about the original answer. For `--schedule`, these are `test-php.yml`, `test-nodejs.yml`, `test-shell.yml`, `test-docs.yml`, `test-docker.yml` and `test-actions.yml` in `.github/workflows/`. For `--windows`, they are `test-php.yml`, `test-nodejs.yml` and `test-shell.yml`. When none of them exists, or they disagree with each other, ask the user.
 
 For a project with a `Dockerfile`, pick the registry from `.github/workflows/test-docker.yml`. When `grep -q 'secrets.DOCKER_USER' .github/workflows/test-docker.yml` matches, pass `--docker-registry=dockerhub`. Otherwise pass `--docker-registry=ghcr`. Without the option, the update moves a Docker Hub project to GHCR, the default.
 
