@@ -37,7 +37,7 @@ graph TD;
 Spell checking uses [CSpell](https://cspell.org/) and a [custom configuration
 file](https://github.com/AlexSkrypnyk/scaffold/blob/main/docs/cspell.json).
 
-To check the spelling of the documentation, run the following command:
+To check the spelling of the documentation, run the following command in `docs/`:
 
 ```bash
 npm run spellcheck
@@ -78,11 +78,11 @@ without them.
 
 ## Terminal recordings
 
-This template ships an [`AsciinemaPlayer`](https://github.com/AlexSkrypnyk/scaffold/blob/main/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js)
+This site ships an [`AsciinemaPlayer`](https://github.com/AlexSkrypnyk/scaffold/blob/main/docs/src/components/AsciinemaPlayer/AsciinemaPlayer.js)
 React component that embeds interactive [asciinema](https://asciinema.org/)
 terminal recordings in your documentation.
 
-Record a session to a cast file and place it under `static/img/`:
+In `docs/`, record a session to a cast file under `static/img/`:
 
 ```bash
 asciinema rec --output-format asciicast-v2 static/img/demo.cast

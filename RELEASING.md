@@ -47,12 +47,14 @@ Re-run a canceled or failed job from the **Actions** tab. When the published rel
 
 ## What the tag starts
 
-Pushing the tag starts 4 workflows:
+Pushing the tag starts 4 workflows that publish:
 
 - `Release PHP` signs the checksum file of the PHAR and the PHP script, then attaches all of them to the draft release.
 - `Release Scaffold installer` attaches the installer files and publishes the release.
 - `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages from the tag. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
 - `Release Docker` builds the example Docker image and pushes it to Docker Hub. The optional `DOCKER_IMAGE` repository variable sets the image name, and the workflow falls back to `yournamespace/yourdockerimage` without it.
+
+`Draft release notes` runs too and updates the draft. `Release Node.js`, `Release Shell` and `Release docs` also start, but they skip their jobs in this repository.
 
 `Release Scaffold installer`, defined in `scaffold-release-installer.yml`, runs these steps:
 

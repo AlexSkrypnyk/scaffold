@@ -1,4 +1,4 @@
-@@ -14,25 +14,21 @@
+@@ -13,25 +13,21 @@
  ## PHP Application Architecture
  
  
@@ -13,7 +13,7 @@
 -- **Use for:** Complex applications with multiple commands, shared logic, OOP
 -  architecture
 +- **Location:** `src/` directory, autoloaded PSR-4
-+- **Consumed by:** other projects, via `composer require`
++- **Consumed by:** other projects, through `composer require`
 +- **Use for:** packages such as test contexts, extensions, plugins and
 +  interface implementations
  
@@ -34,7 +34,7 @@
  ### Namespace Structure
  
  - Source code: `YodasHut\App\`
-@@ -137,15 +133,6 @@
+@@ -136,15 +132,6 @@
  
  
  ```bash
@@ -50,7 +50,7 @@
  # Clean and reinstall dependencies
  composer reset # removes installed dependencies and composer.lock
  composer install
-@@ -212,8 +199,6 @@
+@@ -211,8 +198,6 @@
  Key workflows:
  
  - `.github/workflows/test-php.yml` - PHP testing

@@ -6,9 +6,8 @@ code in this repository.
 
 ## Project Overview
 
-This project was created from the Scaffold template and provides a foundation
-for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
-testing, code quality tools, and CI/CD workflows.
+This project was created from the Scaffold template. It holds Shell, PHP or
+NodeJS code with tests, code quality tools and CI/CD workflows.
 
 
 ## PHP Application Architecture
@@ -37,7 +36,7 @@ To add a Symfony Console command:
 
 - Source code: `YodasHut\App\`
 - Tests: `YodasHut\App\Tests\`
-- Autoloading: PSR-4 via Composer
+- Autoloading: PSR-4 through Composer
 
 ## Commands
 
@@ -95,7 +94,7 @@ Single-file CLI script structure:
 The script uses a testable pattern:
 
 - Business logic in `main()` function
-- Output via `verbose()` with internal buffer
+- Output through `verbose()` with internal buffer
 - Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 
 Example test:
@@ -200,7 +199,7 @@ Shell script tests use BATS:
 
 - Tests in `tests/bats/` with `.bats` extension
 - Helper functions in `tests/bats/_helper.bash`
-- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
 
 
 ## CI/CD
@@ -255,7 +254,7 @@ npm run build # Production build
 npm run spellcheck # CSpell validation
 ```
 
-Documentation deploys automatically on releases via GitHub Actions.
+Documentation deploys automatically on releases through GitHub Actions.
 
 Every build writes `docs/build/llms.txt` and `docs/build/llms-full.txt` in the
 [llms.txt](https://llmstxt.org/) format, through `docusaurus-plugin-llms`. Its
@@ -265,7 +264,7 @@ Every build writes `docs/build/llms.txt` and `docs/build/llms-full.txt` in the
 
 ## Architecture Documentation
 
-Architecture documentation lives in `docs/content/architecture/`. It is generated and maintained by an AI agent via the `update-architecture-docs` skill in `.claude/skills/update-architecture-docs/SKILL.md`.
+Architecture documentation lives in `docs/content/architecture/`. It is generated and maintained by an AI agent through the `update-architecture-docs` skill in `.claude/skills/update-architecture-docs/SKILL.md`.
 
 After any structural change to the codebase, update it by invoking the skill (say "update architecture docs").
 
@@ -275,12 +274,12 @@ The content is derived from the source code. If the documentation and the code d
 ## Updating from the template
 
 This project was generated from a template and can pull the template's latest
-infrastructure (CI workflows, linting and test configuration, Docker, and docs)
+infrastructure (CI workflows, linting and test configuration, Docker and docs)
 at any time. When you are asked to "update scaffold", fetch the updater skill
 from the template repository into the local `.claude/skills/` directory, then
 invoke it:
 
-1. Create the target directory if it does not exist:
+1. Create the target directory if it doesn't exist:
 
    ```bash
    mkdir -p .claude/skills/update-consumer-scaffold
@@ -302,7 +301,7 @@ invoke it:
 
 4. Invoke the `update-consumer-scaffold` skill and follow its steps.
 
-The skill directory is fetched on demand and is git-ignored - it is not
+The skill directory is fetched on demand and is git-ignored, so it isn't
 committed to the project.
 
 ## Configure the GitHub repository

@@ -1,5 +1,5 @@
-@@ -11,70 +11,6 @@
- testing, code quality tools, and CI/CD workflows.
+@@ -10,70 +10,6 @@
+ NodeJS code with tests, code quality tools and CI/CD workflows.
  
  
 -## PHP Application Architecture
@@ -28,7 +28,7 @@
 -
 -- Source code: `YodasHut\App\`
 -- Tests: `YodasHut\App\Tests\`
--- Autoloading: PSR-4 via Composer
+-- Autoloading: PSR-4 through Composer
 -
 -## Commands
 -
@@ -69,7 +69,7 @@
  ## NodeJS Application Architecture
  
  ### Standalone Single-File Script
-@@ -125,99 +61,6 @@
+@@ -124,99 +60,6 @@
  # Run tests with coverage (reports in .logs/)
  npm run test-coverage
  ```
@@ -148,7 +148,7 @@
 -
 -- Tests in `tests/bats/` with `.bats` extension
 -- Helper functions in `tests/bats/_helper.bash`
--- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+-- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
 -
 -
 -## CI/CD

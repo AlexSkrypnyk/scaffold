@@ -1,6 +1,6 @@
-@@ -10,237 +10,55 @@
- for Shell scripts, PHP CLI applications, and/or NodeJS projects with integrated
- testing, code quality tools, and CI/CD workflows.
+@@ -9,237 +9,55 @@
+ This project was created from the Scaffold template. It holds Shell, PHP or
+ NodeJS code with tests, code quality tools and CI/CD workflows.
  
 +## Releasing
  
@@ -43,7 +43,7 @@
 -
 -- Source code: `YodasHut\App\`
 -- Tests: `YodasHut\App\Tests\`
--- Autoloading: PSR-4 via Composer
+-- Autoloading: PSR-4 through Composer
 -
 -## Commands
 -
@@ -114,7 +114,7 @@
 -The script uses a testable pattern:
 -
 -- Business logic in `main()` function
--- Output via `verbose()` with internal buffer
+-- Output through `verbose()` with internal buffer
 -- Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 -
 -Example test:
@@ -219,7 +219,7 @@
 -
 -- Tests in `tests/bats/` with `.bats` extension
 -- Helper functions in `tests/bats/_helper.bash`
--- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+-- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
 -
 -
 -## CI/CD

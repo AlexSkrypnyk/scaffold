@@ -1,8 +1,8 @@
 # Architecture
 
-This is a walkthrough of how this project works: what ships in each selected stack, and how the primary flows run from the command line to the output. Each section is derived from the entry scripts and sources it names, and diagrams are embedded where the prose discusses them.
+This is a walkthrough of how this project works: what ships in each stack, and how the main flows run from the command line to the output. The description of each stack is based on the source files it names.
 
-This document is generated and maintained by an AI agent via the `update-architecture-docs` skill in `.claude/skills/update-architecture-docs/SKILL.md`. The content is derived from the source code. If this documentation and the code disagree, the code wins.
+An AI agent generates and updates this page through the `update-architecture-docs` skill in `.claude/skills/update-architecture-docs/SKILL.md`. The content is derived from the source code. If this documentation and the code disagree, the code wins.
 
 [//]: # (#;< PHP)
 
@@ -12,9 +12,9 @@ This document is generated and maintained by an AI agent via the `update-archite
 
 ### Console application
 
-The PHP stack is a Symfony Console application. The `bin/php-command` entry script resolves the Composer autoloader, registers the commands from `src/Command/`, and hands control to the Symfony `Application`, with `roll-dice` set as the default command.
+The PHP stack is a Symfony Console application. The `bin/php-command` entry script finds the Composer autoloader and registers the commands from `src/Command/`. It then runs the Symfony `Application` with `roll-dice` as the default command.
 
-Commands live in the `YourNamespace\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100) options, rolls the dice with `random_int()` in `rollDie()`, and prints each roll and the total; an out-of-range or non-integer option is reported and returned as a command failure. `SayHelloCommand` is a minimal second command showing the multi-command structure.
+Commands live in the `YourNamespace\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
 
 ```mermaid
 %% Traced from: bin/php-command, src/Command/RollDiceCommand.php.
@@ -37,9 +37,9 @@ sequenceDiagram
 
 ### Single-file script
 
-The PHP stack is a self-contained single-file CLI script, `php-script`, with no dependencies on external packages. All business logic lives in a `main()` function, output goes through a `verbose()` function that records every message into an internal buffer, and the script validates that exactly one argument is provided before running.
+The PHP stack is a self-contained single-file CLI script, `php-script`, with no dependencies on external packages. The business logic lives in `main()`, and the script takes exactly 1 command-line argument. Output goes through `verbose()`, which records every message in an internal buffer.
 
-Two environment variables make the script testable: `SCRIPT_QUIET=1` suppresses printed output while the buffer keeps recording, and `SCRIPT_RUN_SKIP=1` skips execution so tests can require the file and call `main()` directly, asserting on the buffer contents.
+2 environment variables make the script testable. `SCRIPT_QUIET=1` suppresses the printed output while the buffer keeps recording. `SCRIPT_RUN_SKIP=1` skips the run, so tests can require the file, call `main()` directly and check the buffer.
 
 ```mermaid
 %% Traced from: php-script.
@@ -57,11 +57,11 @@ flowchart TB
 
 ### Class library
 
-The PHP stack has no entry point: it is a class library consumed by other projects through Composer. Classes live in `src/` and are autoloaded PSR-4 under the `YourNamespace\App` namespace, starting from the `Example` placeholder and its unit test. The flows through them are documented here as the library grows.
+The PHP stack has no entry point: it is a class library consumed by other projects through Composer. Classes live in `src/` and are autoloaded PSR-4 under the `YourNamespace\App` namespace, starting from the `Example` placeholder and its unit test. As the library grows, update this page to describe the flows through its classes.
 
 [//]: # (#;> PHP_LIBRARY)
 
-PHP code is verified by PHPUnit tests in `tests/phpunit/` (unit tests with mocks in `Unit/`, integration tests against the real file system in `Functional/`) and by a three-layer quality stack: PHP_CodeSniffer, PHPStan, and Rector, wired as `composer lint` and `composer test`.
+PHPUnit tests in `tests/phpunit/` cover the PHP code: unit tests with mocks in `Unit/`, and integration tests against the real file system in `Functional/`. `composer test` runs them. `composer lint` runs 3 tools: PHP_CodeSniffer, PHPStan and Rector.
 
 [//]: # (#;> PHP)
 
@@ -69,7 +69,7 @@ PHP code is verified by PHPUnit tests in `tests/phpunit/` (unit tests with mocks
 
 ## NodeJS script
 
-The NodeJS stack is a self-contained single-file CLI script, `nodejs-script`, with no runtime dependencies. It mirrors the testable-script pattern: business logic in `main()`, help in `printHelp()`, and output through a `verbose()` function that records messages into an internal buffer, with `SCRIPT_QUIET=1` suppressing output and `SCRIPT_RUN_SKIP=1` skipping execution for tests.
+The NodeJS stack is a self-contained single-file CLI script, `nodejs-script`, with no runtime dependencies. The business logic lives in `main()` and the help text in `printHelp()`. Output goes through `verbose()`, which records every message in an internal buffer. `SCRIPT_QUIET=1` suppresses the printed output while the buffer keeps recording. `SCRIPT_RUN_SKIP=1` skips the run, so tests can load the file.
 
 ```mermaid
 %% Traced from: nodejs-script.
@@ -82,7 +82,7 @@ flowchart TB
     logic --> out[verbose messages, silenced by SCRIPT_QUIET]
 ```
 
-The script is verified by the built-in Node test runner (`npm run test` over `tests/nodejs/`, with c8 coverage) and linted by ESLint and Prettier via `npm run lint`.
+`npm run test` runs the tests in `tests/nodejs/` with the built-in Node.js test runner, and `npm run test-coverage` adds c8 coverage. `npm run lint` runs ESLint and Prettier.
 
 [//]: # (#;> NODEJS)
 
@@ -90,9 +90,9 @@ The script is verified by the built-in Node test runner (`npm run test` over `te
 
 ## Shell script
 
-The shell stack is an interactive Bash script, `shell-command.sh`. It collects the number of sides on a die and a confirmation through `ask` and `ask_yesno` prompt helpers (each skipped when the value is already supplied as an argument or environment variable), rejects a number of sides outside 2-100, rolls the die with Bash's `$RANDOM`, and prints the result.
+The shell stack is an interactive Bash script, `shell-command.sh`. `ask` prompts for the number of sides on a die, unless the first argument sets it. `ask_yesno` prompts for a confirmation, unless `SHOULD_PROCEED` is set: `y` rolls the die, and any other value aborts. The script rejects a number of sides outside 2-100, rolls the die with the Bash `$RANDOM` variable and prints the result.
 
-`SHOULD_PROCEED=y` bypasses the confirmation prompt, and `SCRIPT_DEBUG=1` enables trace output. The `main` invocation is guarded by a `BASH_SOURCE` check so BATS tests in `tests/bats/` can source the script and call its functions directly.
+`SCRIPT_DEBUG=1` prints each command as it runs. The `main` invocation is guarded by a `BASH_SOURCE` check so BATS tests in `tests/bats/` can source the script and call its functions directly.
 
 ```mermaid
 %% Traced from: shell-command.sh.
@@ -109,4 +109,4 @@ sequenceDiagram
 
 ## Regenerating this document
 
-To update this documentation after a structural change, ask the AI agent to "update architecture docs". The agent re-traces the affected diagrams and prose from the current code via the `update-architecture-docs` skill.
+To update this documentation after a structural change, ask the AI agent to "update architecture docs". The agent follows the `update-architecture-docs` skill to trace the affected diagrams and prose from the current code again.

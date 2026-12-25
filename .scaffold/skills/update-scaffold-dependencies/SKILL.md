@@ -427,6 +427,12 @@ composer reset
 npm run reset
 ```
 
+Both commands also delete the committed lock files, so restore them:
+
+```bash
+git restore composer.lock package-lock.json
+```
+
 ## Step 11: Fixtures and the init suite
 
 Confirm `git status` is clean: every source change from Steps 2-9 must already be committed. The template files changed (`composer.json`, the locks, the workflows, the `Dockerfile`), so the fixtures are now stale. Regenerate them with the runner directly, because the `composer update-snapshots` script uses a 30-second timeout that the `php library` dataset exceeds, and the run stops there. The paths must be absolute. When Step 2 moved `alexskrypnyk/snapshot` to a new major, check the flags with `update-snapshots --help` first and adapt the command, and the `update-snapshots` script in that `composer.json`, to match:
