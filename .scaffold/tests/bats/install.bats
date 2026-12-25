@@ -1248,7 +1248,7 @@ TOKENS
   assert_failure
   assert_output_contains "Author name cannot be empty"
 
-  for name in 'Jane "JD" Doe' 'Back\slash' "Back\`tick" "Cash \$5"; do
+  for name in 'Jane "JD" Doe' 'Back\slash' 'Back`tick' 'Cash$'; do
     run validate_author "${name}"
     assert_failure
     assert_output_contains "Author name cannot contain"
