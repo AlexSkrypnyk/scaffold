@@ -1,4 +1,4 @@
-@@ -19,7 +19,7 @@
+@@ -18,7 +18,7 @@
  Multi-command CLI application structure:
  
  - **Location:** `src/Command/` directory
@@ -7,7 +7,7 @@
  - **Use for:** Complex applications with multiple commands, shared logic, OOP
    architecture
  
-@@ -29,7 +29,7 @@
+@@ -28,7 +28,7 @@
  
  1. Create class in `src/Command/YourCommand.php` extending
     `Symfony\Component\Console\Command\Command`
@@ -16,7 +16,7 @@
  3. Add functional test in `tests/phpunit/Functional/YourCommandTest.php`
  
  
-@@ -75,64 +75,6 @@
+@@ -74,64 +74,6 @@
  ```
  
  
@@ -40,7 +40,7 @@
 -The script uses a testable pattern:
 -
 -- Business logic in `main()` function
--- Output via `verbose()` with internal buffer
+-- Output through `verbose()` with internal buffer
 -- Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 -
 -Example test:
@@ -81,7 +81,7 @@
  ### Building
  
  
-@@ -194,15 +136,6 @@
+@@ -193,15 +135,6 @@
  - Data providers: `#[DataProvider('providerMethodName')]`
  
  
@@ -91,13 +91,13 @@
 -
 -- Tests in `tests/bats/` with `.bats` extension
 -- Helper functions in `tests/bats/_helper.bash`
--- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+-- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
 -
 -
  ## CI/CD
  
  `test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
-@@ -214,14 +147,6 @@
+@@ -213,14 +146,6 @@
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published
    - Builds the PHAR to attach

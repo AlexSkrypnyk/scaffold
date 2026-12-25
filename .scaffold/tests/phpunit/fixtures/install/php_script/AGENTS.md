@@ -1,4 +1,4 @@
-@@ -14,25 +14,38 @@
+@@ -13,25 +13,38 @@
  ## PHP Application Architecture
  
  
@@ -32,7 +32,7 @@
 +The script uses a testable pattern:
  
 +- Business logic in `main()` function
-+- Output via `verbose()` with internal buffer
++- Output through `verbose()` with internal buffer
 +- Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 +
 +Example test:
@@ -49,7 +49,7 @@
  ### Namespace Structure
  
  - Source code: `YodasHut\App\`
-@@ -75,77 +88,10 @@
+@@ -74,77 +87,10 @@
  ```
  
  
@@ -73,7 +73,7 @@
 -The script uses a testable pattern:
 -
 -- Business logic in `main()` function
--- Output via `verbose()` with internal buffer
+-- Output through `verbose()` with internal buffer
 -- Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 -
 -Example test:
@@ -127,7 +127,7 @@
  # Clean and reinstall dependencies
  composer reset # removes installed dependencies and composer.lock
  composer install
-@@ -194,15 +140,6 @@
+@@ -193,15 +139,6 @@
  - Data providers: `#[DataProvider('providerMethodName')]`
  
  
@@ -137,13 +137,13 @@
 -
 -- Tests in `tests/bats/` with `.bats` extension
 -- Helper functions in `tests/bats/_helper.bash`
--- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+-- Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
 -
 -
  ## CI/CD
  
  `test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
-@@ -213,15 +150,6 @@
+@@ -212,15 +149,6 @@
  
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published

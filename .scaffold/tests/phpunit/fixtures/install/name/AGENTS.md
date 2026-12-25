@@ -1,4 +1,4 @@
-@@ -19,7 +19,7 @@
+@@ -18,7 +18,7 @@
  Multi-command CLI application structure:
  
  - **Location:** `src/Command/` directory
@@ -7,7 +7,7 @@
  - **Use for:** Complex applications with multiple commands, shared logic, OOP
    architecture
  
-@@ -29,14 +29,14 @@
+@@ -28,14 +28,14 @@
  
  1. Create class in `src/Command/YourCommand.php` extending
     `Symfony\Component\Console\Command\Command`
@@ -22,6 +22,6 @@
 -- Tests: `YodasHut\App\Tests\`
 +- Source code: `JediTemple\App\`
 +- Tests: `JediTemple\App\Tests\`
- - Autoloading: PSR-4 via Composer
+ - Autoloading: PSR-4 through Composer
  
  ## Commands

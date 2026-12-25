@@ -2,11 +2,11 @@
  
  ### Console application
  
--The PHP stack is a Symfony Console application. The `bin/force-crystal` entry script resolves the Composer autoloader, registers the commands from `src/Command/`, and hands control to the Symfony `Application`, with `roll-dice` set as the default command.
-+The PHP stack is a Symfony Console application. The `bin/star-forge` entry script resolves the Composer autoloader, registers the commands from `src/Command/`, and hands control to the Symfony `Application`, with `roll-dice` set as the default command.
+-The PHP stack is a Symfony Console application. The `bin/force-crystal` entry script finds the Composer autoloader and registers the commands from `src/Command/`. It then runs the Symfony `Application` with `roll-dice` as the default command.
++The PHP stack is a Symfony Console application. The `bin/star-forge` entry script finds the Composer autoloader and registers the commands from `src/Command/`. It then runs the Symfony `Application` with `roll-dice` as the default command.
  
--Commands live in the `YodasHut\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100) options, rolls the dice with `random_int()` in `rollDie()`, and prints each roll and the total; an out-of-range or non-integer option is reported and returned as a command failure. `SayHelloCommand` is a minimal second command showing the multi-command structure.
-+Commands live in the `JediTemple\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100) options, rolls the dice with `random_int()` in `rollDie()`, and prints each roll and the total; an out-of-range or non-integer option is reported and returned as a command failure. `SayHelloCommand` is a minimal second command showing the multi-command structure.
+-Commands live in the `YodasHut\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
++Commands live in the `JediTemple\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
  
  ```mermaid
 -%% Traced from: bin/force-crystal, src/Command/RollDiceCommand.php.
@@ -26,10 +26,10 @@
  
  ## Shell script
  
--The shell stack is an interactive Bash script, `force-crystal.sh`. It collects the number of sides on a die and a confirmation through `ask` and `ask_yesno` prompt helpers (each skipped when the value is already supplied as an argument or environment variable), rejects a number of sides outside 2-100, rolls the die with Bash's `$RANDOM`, and prints the result.
-+The shell stack is an interactive Bash script, `star-forge.sh`. It collects the number of sides on a die and a confirmation through `ask` and `ask_yesno` prompt helpers (each skipped when the value is already supplied as an argument or environment variable), rejects a number of sides outside 2-100, rolls the die with Bash's `$RANDOM`, and prints the result.
+-The shell stack is an interactive Bash script, `force-crystal.sh`. `ask` prompts for the number of sides on a die, unless the first argument sets it. `ask_yesno` prompts for a confirmation, unless `SHOULD_PROCEED` is set: `y` rolls the die, and any other value aborts. The script rejects a number of sides outside 2-100, rolls the die with the Bash `$RANDOM` variable and prints the result.
++The shell stack is an interactive Bash script, `star-forge.sh`. `ask` prompts for the number of sides on a die, unless the first argument sets it. `ask_yesno` prompts for a confirmation, unless `SHOULD_PROCEED` is set: `y` rolls the die, and any other value aborts. The script rejects a number of sides outside 2-100, rolls the die with the Bash `$RANDOM` variable and prints the result.
  
- `SHOULD_PROCEED=y` bypasses the confirmation prompt, and `SCRIPT_DEBUG=1` enables trace output. The `main` invocation is guarded by a `BASH_SOURCE` check so BATS tests in `tests/bats/` can source the script and call its functions directly.
+ `SCRIPT_DEBUG=1` prints each command as it runs. The `main` invocation is guarded by a `BASH_SOURCE` check so BATS tests in `tests/bats/` can source the script and call its functions directly.
  
  ```mermaid
 -%% Traced from: force-crystal.sh.

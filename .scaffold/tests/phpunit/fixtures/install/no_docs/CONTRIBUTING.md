@@ -7,7 +7,7 @@
 -Install the documentation site's dependencies, build the site, then run its Jest tests and spell check:
 -
 -```bash
--npm --prefix docs install
+-npm --prefix docs ci --ignore-scripts
 -npm --prefix docs run build
 -npm --prefix docs test
 -```

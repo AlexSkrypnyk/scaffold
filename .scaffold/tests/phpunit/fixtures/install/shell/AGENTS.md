@@ -1,5 +1,5 @@
-@@ -11,189 +11,12 @@
- testing, code quality tools, and CI/CD workflows.
+@@ -10,189 +10,12 @@
+ NodeJS code with tests, code quality tools and CI/CD workflows.
  
  
 -## PHP Application Architecture
@@ -28,7 +28,7 @@
 -
 -- Source code: `YodasHut\App\`
 -- Tests: `YodasHut\App\Tests\`
--- Autoloading: PSR-4 via Composer
+-- Autoloading: PSR-4 through Composer
 -
 -## Commands
 -
@@ -86,7 +86,7 @@
 -The script uses a testable pattern:
 -
 -- Business logic in `main()` function
--- Output via `verbose()` with internal buffer
+-- Output through `verbose()` with internal buffer
 -- Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
 -
 -Example test:
@@ -188,8 +188,8 @@
  ### Shell Script Testing with BATS
  
  Shell script tests use BATS:
-@@ -203,25 +26,8 @@
- - Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_END`
+@@ -202,25 +25,8 @@
+ - Coverage exclusions: `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP`
  
  
 -## CI/CD
