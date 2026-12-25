@@ -17,7 +17,7 @@ The following table lists the metadata, dependency and autoloading sections:
 | Project information | `name`, `description`, `license`, `type`, `homepage` | The package metadata. |
 | Author and support | `authors`, `support` | The maintainer's details and the URLs for issues and source code. |
 | Dependencies | `require` | PHP `>=8.3` and `symfony/console`. Every PHP mode keeps both. |
-| Development dependencies | `require-dev` | The development tools, such as [PHP_CodeSniffer](https://github.com/squizlabs/PHP_CodeSniffer), [PHPStan](https://phpstan.org/), [Rector](https://getrector.org/) and [PHPUnit](https://phpunit.de/). The `composer` entry sets the minimum Composer version. See [Dependency policy](#dependency-policy-composer-211). |
+| Development dependencies | `require-dev` | The development tools, such as [PHP_CodeSniffer](https://github.com/squizlabs/PHP_CodeSniffer), [PHPStan](https://phpstan.org/), [Rector](https://getrector.com/) and [PHPUnit](https://phpunit.de/). The `composer` entry sets the minimum Composer version. See [Dependency policy](#dependency-policy-composer-211). |
 | Autoloading | `autoload` | PSR-4 autoloading of the `YourNamespace\App\` namespace from `src`. |
 | Development autoloading | `autoload-dev` | PSR-4 autoloading of the `YourNamespace\App\Tests\` namespace from `tests/phpunit`, plus a classmap of that directory. |
 | Executables | `bin` | The entry point that Composer links into `vendor/bin` in projects that install the package: `bin/php-command` for a CLI command app or `php-script` for a CLI script. A library has no `bin` section. |
