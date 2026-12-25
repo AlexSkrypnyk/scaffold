@@ -1,7 +1,6 @@
 // @ts-check
 // `@type` JSDoc annotations allow editor autocompletion and type checking
 // (when paired with `@ts-check`).
-// There are various equivalent ways to declare your Docusaurus config.
 // @see https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
@@ -12,10 +11,7 @@ const config = {
   tagline: 'Scaffold documentation',
   favicon: 'img/logo.svg',
 
-  // Set the production url of your site here
   url: 'https://getscaffold.dev/',
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/',
 
   // GitHub pages deployment config.
@@ -23,11 +19,7 @@ const config = {
   projectName: 'scaffold',
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
 
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
@@ -42,8 +34,6 @@ const config = {
           routeBasePath: '/',
           sidebarPath: './sidebars.js',
           path: 'content',
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
           editUrl: 'https://github.com/AlexSkrypnyk/scaffold/tree/main/.scaffold/docs/',
         },
         blog: false,
@@ -60,6 +50,9 @@ const config = {
 
   markdown: {
     mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
   },
 
   plugins: [
@@ -84,6 +77,7 @@ const config = {
       ({
         // @see https://github.com/easyops-cn/docusaurus-search-local#theme-options
         searchBarPosition: 'left',
+        docsDir: 'content',
         docsRouteBasePath: '/',
         indexBlog: false,
         hashed: true,
@@ -97,7 +91,6 @@ const config = {
   themeConfig:
   /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      // Replace with your project's social card
       image: 'img/social-card.png',
       navbar: {
         title: 'Scaffold',

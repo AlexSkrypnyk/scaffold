@@ -1217,6 +1217,86 @@ TOKENS
   assert_file_contains "${tmpdir}/.gitattributes" "/tests"
 }
 
+@test "replace_string_content writes special characters literally" {
+  local tmpdir="${BATS_TEST_TMPDIR}/replace"
+  local replacement
+  mkdir -p "${tmpdir}"
+  cd "${tmpdir}"
+
+  for replacement in "Jane Doe" "Smith & Co" "Yahoo! Inc" 'Back\slash' 'A/B & C! \1'; do
+    printf 'By Your Name, Your Name.\n' >file.txt
+
+    replace_string_content "Your Name" "${replacement}"
+
+    assert_equal "$(cat file.txt)" "By ${replacement}, ${replacement}."
+  done
+}
+
+@test "validate_author accepts punctuation in names" {
+  local name
+
+  for name in "Jane Doe" "Smith & Co" "Yahoo! Inc" "Conan O'Brien" "José Núñez, Jr."; do
+    run validate_author "${name}"
+    assert_success
+  done
+}
+
+@test "validate_author rejects names that would break the generated files" {
+  local name
+
+  run validate_author ""
+  assert_failure
+  assert_output_contains "Author name cannot be empty"
+
+  for name in 'Jane "JD" Doe' 'Back\slash' 'Back`tick' 'Cash$'; do
+    run validate_author "${name}"
+    assert_failure
+    assert_output_contains "Author name cannot contain"
+  done
+}
+
+@test "ask_yesno accepts short and full answers in any case" {
+  local answer
+
+  for answer in y Y yes YES Yes; do
+    run ask_yesno "Use PHP" "N" <<<"${answer}"
+    assert_success
+    assert_output "y"
+  done
+
+  for answer in n N no NO No; do
+    run ask_yesno "Use PHP" <<<"${answer}"
+    assert_success
+    assert_output "n"
+  done
+}
+
+@test "ask_yesno returns the default on empty input" {
+  run ask_yesno "Use PHP" <<<''
+  assert_success
+  assert_output "y"
+
+  run ask_yesno "Use Docker" "N" <<<''
+  assert_success
+  assert_output "n"
+}
+
+@test "ask_yesno re-prompts on an unknown answer" {
+  run ask_yesno "Use PHP" <<<$'yep\nno'
+  assert_success
+  assert_output "n"
+}
+
+@test "ask_yesno returns the default on EOF" {
+  run ask_yesno "Use PHP" </dev/null
+  assert_success
+  assert_output "y"
+
+  run ask_yesno "Use Docker" "N" < <(printf 'maybe')
+  assert_success
+  assert_output "n"
+}
+
 @test "ask_choice returns the default on empty input" {
   run ask_choice "AI architecture docs" "mermaid" "mermaid plantuml none" <<<''
   assert_success
@@ -2577,6 +2657,16 @@ EOF
   assert_output_contains "Use CLI command app            : n"
   assert_output_contains "Use simple script              : n"
   assert_output_not_contains "CLI script name"
+}
+
+@test "collect_interactive shows the PHP features as declined without PHP" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\n')"
+
+  assert_success
+  assert_output_contains "Use PHP                          : n"
+  assert_output_contains "Use CLI command app            : n"
+  assert_output_contains "Build PHAR                   : n"
+  assert_output_contains "Use simple script              : n"
 }
 
 @test "collect_interactive asks whether the NodeJS project is a library" {

@@ -142,8 +142,8 @@
 -
  ## CI/CD
  
- GitHub Actions workflows test across:
-@@ -214,15 +151,6 @@
+ `test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
+@@ -213,15 +150,6 @@
  
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published

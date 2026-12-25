@@ -274,13 +274,15 @@ sweep_files() {
 # Replace all occurrences of a string in files.
 #
 # @param $1 string Needle (string to find)
-# @param $2 string Replacement (string to replace with)
+# @param $2 string Replacement (string to replace with, taken literally)
 #
 replace_string_content() {
   local needle="${1}"
-  local replacement="${2}"
+  local replacement
   local sed_opts
   sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
+  # '&' and '\' are special in a sed replacement, and '!' is the delimiter.
+  replacement="$(printf '%s' "${2}" | sed 's/[\\&!]/\\&/g')"
   sweep_files "${needle}" | xargs -0 sed "${sed_opts[@]}" "s!${needle}!${replacement}!g" || true
 }
 
@@ -403,6 +405,9 @@ ask() {
 ##
 # Prompt user for yes/no answer.
 #
+# Accepts 'y', 'yes', 'n' and 'no' in any case, and asks again after any other
+# answer.
+#
 # @param $1 string Prompt text
 # @param $2 string Default value (Y or N, default: Y)
 # @return string 'y' or 'n'
@@ -410,11 +415,30 @@ ask() {
 ask_yesno() {
   local prompt="${1}"
   local default="${2:-Y}"
+  local eof=0
   local result
 
-  read -p "${prompt} [$([ "${default}" = "Y" ] && echo "Y/n" || echo "y/N")]: " result
-  result="$(to_lowercase "${result:-${default}}")"
-  echo "${result}"
+  while :; do
+    read -p "${prompt} [$([ "${default}" = "Y" ] && echo "Y/n" || echo "y/N")]: " result || eof=1
+    result="$(to_lowercase "${result:-${default}}")"
+
+    case "${result}" in
+      y | yes)
+        echo "y"
+        return 0
+        ;;
+      n | no)
+        echo "n"
+        return 0
+        ;;
+    esac
+
+    # No further answer can arrive after EOF, so take the default.
+    if [ "${eof}" = "1" ]; then
+      to_lowercase "${default}"
+      return 0
+    fi
+  done
 }
 
 ##
@@ -511,6 +535,13 @@ validate_project_name() {
 validate_author() {
   [ -n "${1}" ] || {
     echo "Error: Author name cannot be empty" >&2
+    return 1
+  }
+
+  # The name is written into JSON strings, a quoted Dockerfile label and a
+  # JavaScript template literal, where these characters are special.
+  [[ ${1} != *[\"\\\`\$]* ]] || {
+    echo "Error: Author name cannot contain double quotes, backslashes, backticks or dollar signs" >&2
     return 1
   }
 }
@@ -3930,8 +3961,8 @@ collect_interactive() {
 
   use_php="$(ask_yesno "Use PHP")"
 
-  use_php_command="y"
-  use_php_command_build="y"
+  use_php_command="n"
+  use_php_command_build="n"
   use_php_script="n"
   php_command_name="<unset>"
   if [ "${use_php}" = "y" ]; then

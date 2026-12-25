@@ -45,7 +45,7 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessOutputContainsOrNot($expected);
 
     $baseline = File::dir(self::$fixtures . '/../' . self::BASELINE_DIR);
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    $this->snapshotUpdateBefore(self::$sut);
 
     if (!is_string(self::$fixtures)) {
       throw new \RuntimeException('Fixtures directory is not set.');
@@ -98,8 +98,8 @@ final class InstallTest extends UnitTestCase {
       [
         'use_php' => self::$tuiYes,
         'use_php_command' => self::$tuiNo,
-          // Declining the command app skips its name and PHAR prompts, and
-          // declining the script skips its name prompt.
+        // Declining the command app skips its name and PHAR prompts, and
+        // declining the script skips its name prompt.
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::$tuiNo,
@@ -290,7 +290,7 @@ final class InstallTest extends UnitTestCase {
       'Proceed with project init',
     ]);
 
-    File::getReplacer()->addVersionReplacements()->replaceInDir(self::$sut);
+    $this->snapshotUpdateBefore(self::$sut);
 
     $fixtures_install = self::$root . DIRECTORY_SEPARATOR . 'fixtures' . DIRECTORY_SEPARATOR . 'install';
     $baseline = File::dir($fixtures_install . DIRECTORY_SEPARATOR . self::BASELINE_DIR);

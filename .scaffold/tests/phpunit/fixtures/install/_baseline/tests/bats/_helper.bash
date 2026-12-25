@@ -36,7 +36,6 @@ setup() {
   # During test development, local changes must be committed.
   fixture_export_codebase "${BUILD_DIR}" "${ROOT_DIR}"
 
-  # Print debug information if "--verbose-run" is passed.
   # LCOV_EXCL_START
   if [ "${BATS_VERBOSE_RUN-}" = "1" ]; then
     echo "BUILD_DIR: ${BUILD_DIR}" >&3
