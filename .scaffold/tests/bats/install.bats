@@ -1232,6 +1232,29 @@ TOKENS
   done
 }
 
+@test "validate_author accepts punctuation in names" {
+  local name
+
+  for name in "Jane Doe" "Smith & Co" "Yahoo! Inc" "Conan O'Brien" "José Núñez, Jr."; do
+    run validate_author "${name}"
+    assert_success
+  done
+}
+
+@test "validate_author rejects names that would break the generated files" {
+  local name
+
+  run validate_author ""
+  assert_failure
+  assert_output_contains "Author name cannot be empty"
+
+  for name in 'Jane "JD" Doe' 'Back\slash' "Back\`tick" "Cash \$5"; do
+    run validate_author "${name}"
+    assert_failure
+    assert_output_contains "Author name cannot contain"
+  done
+}
+
 @test "ask_yesno accepts short and full answers in any case" {
   local answer
 

@@ -537,6 +537,13 @@ validate_author() {
     echo "Error: Author name cannot be empty" >&2
     return 1
   }
+
+  # The name is written into JSON strings, a quoted Dockerfile label and a
+  # JavaScript template literal, where these characters are special.
+  [[ ${1} != *[\"\\\`\$]* ]] || {
+    echo "Error: Author name cannot contain double quotes, backslashes, backticks or dollar signs" >&2
+    return 1
+  }
 }
 
 validate_php_mode() {

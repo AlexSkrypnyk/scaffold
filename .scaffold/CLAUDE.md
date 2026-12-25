@@ -748,6 +748,9 @@ function that removes the feature, as `remove_php_command_build()` does:
 sed "${sed_opts[@]}" -e '/^ *"vendor\/package": /d' composer.json
 ```
 
+The dependency can't be the last entry of its section. Deleting the last entry
+leaves a trailing comma on the line before it, which is invalid JSON.
+
 ### Adding conditional CI jobs
 
 In `.github/workflows/`:
