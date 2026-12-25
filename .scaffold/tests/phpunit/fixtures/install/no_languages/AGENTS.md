@@ -158,8 +158,8 @@
 -
 -3. **Rector** - PHP 8.3 modernization + code quality
 -  - Config: `rector.php`
--  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations,
--    instanceof, early return and PHPUnit
+-  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations
+-    and PHPUnit
 -
 -### Coding Conventions
 -

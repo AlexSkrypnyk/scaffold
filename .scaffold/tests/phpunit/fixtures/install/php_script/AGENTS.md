@@ -41,8 +41,8 @@
 +putenv('SCRIPT_QUIET=1');
 +putenv('SCRIPT_RUN_SKIP=1');
 +require 'force-crystal';
-+$output = main(['force-crystal', 'arg1'], 2);
-+$this->assertStringContainsString('expected', implode("\n", $output));
++main(['force-crystal', 'arg1'], 2);
++$this->assertStringContainsString('expected', implode("\n", verbose('')));
 +```
 +
 +
