@@ -84,7 +84,7 @@ For the PHPUnit configuration and coverage reports, see [Testing](./testing.mdx)
 
 Ship the app as a PHAR, as a Composer package or both. Box compiles `bin/php-command` into the PHAR, and Composer links the same file into `vendor/bin`:
 
-- **As a PHAR:** A PHAR is 1 executable file that holds the app and its dependencies, so users need only PHP. `composer build` compiles it into `dist/php-command.phar`. When you push a tag, the [`Release PHP`](./release.mdx) workflow builds the PHAR and attaches it to the GitHub release for the tag.
+- **As a PHAR:** A PHAR is 1 executable file that holds the app and its dependencies, so users need only PHP. `composer build` compiles it into `dist/php-command.phar`. When you push a version tag, the [`Release PHP`](./release.mdx) workflow builds the PHAR and attaches it to the GitHub release for the tag.
 - **As a Composer package:** Publish the project to Packagist.org, the Composer package registry. In a project that requires your package, developers run `vendor/bin/php-command`. Git ignores `dist`, so the package holds no PHAR.
 
 Unless you passed `--no-phar` to `install.sh`, your project has `box.json` and the `Release PHP` workflow. For the build steps, the PHAR version and what `--no-phar` removes, see [PHP packaging](../ci/php-packaging.mdx).

@@ -112,6 +112,10 @@ checkout for the full list).
 | `--pr-template`             | `.github/PULL_REQUEST_TEMPLATE.md` exists                   |
 | `--renovate`                | `renovate.json` exists                                      |
 | `--docs`                    | `docs/docusaurus.config.js` exists                          |
+| `--test-actions`            | `.github/workflows/test-actions.yml` exists                 |
+| `--audit` / `--no-audit`    | `.github/workflows/audit.yml` exists                        |
+| `--schedule` / `--no-schedule` | a `.github/workflows/test-*.yml` has a `schedule` trigger |
+| `--windows`                 | a `.github/workflows/test-*.yml` lists `windows-latest`     |
 | `--ai` / `--no-ai`          | `CLAUDE.md` or `AGENTS.md` exists                           |
 | `--ai-arch-docs[=VALUE]`    | `.claude/skills/update-architecture-docs/SKILL.md` exists   |
 

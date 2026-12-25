@@ -11,6 +11,7 @@ Make sure you have the following:
 - PHP 8.3 or later with the `pcov` extension
 - Composer 2.11.0 or later
 - Node.js and npm at the versions that the `engines` field of [`package.json`](package.json) sets
+- Optional: [zizmor](https://docs.zizmor.sh), which audits the workflows of a generated project. Without it, the template suite skips that test.
 
 ## Local development
 
@@ -37,7 +38,7 @@ Scaffold has 2 test suites. The root suite tests the example app: the code at th
 
 Some changes need 1 more suite:
 
-- For a change to `install.sh`, run its BATS unit tests from the repository root:
+- For a change to `install.sh` or `.scaffold/installer/verify-release.sh`, run the BATS unit tests from the repository root:
 
   ```bash
   npm --prefix=.scaffold/tests/bats ci
@@ -56,7 +57,7 @@ The fixtures live in `.scaffold/tests/phpunit/fixtures/install`. When a change a
 
    ```bash
    cd .scaffold/tests/phpunit
-   composer update-snapshots
+   composer update-snapshots -- --timeout=180
    ```
 
 4. In `.scaffold/tests/phpunit`, run `composer test` again. Confirm that every test passes.
@@ -86,5 +87,7 @@ In each check name, `VERSION` stands for every version listed in its row.
 | Documentation | `Test documentation` and `Test Scaffold documentation` |
 | Workflows | `Test Actions` |
 | Template | `Test Scaffold` |
+| Security | `Security`, `CodeQL`, `Semgrep OSS` and `zizmor` |
+| Coverage | `codecov/patch` and `codecov/project` |
 
 </details>

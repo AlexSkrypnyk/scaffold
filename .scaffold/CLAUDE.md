@@ -10,8 +10,8 @@ template itself**, not for projects created from it.
 ## Overview
 
 This scaffold template provides a multi-stack project initialization system. It
-contains working examples for Shell, PHP, and NodeJS projects that users
-customize via `./install.sh`. The `.scaffold/` directory contains template-specific
+contains working examples for Shell, PHP and NodeJS projects that users
+customize with `./install.sh`. The `.scaffold/` directory contains template-specific
 infrastructure that gets removed after initialization.
 
 ## Template architecture
@@ -36,7 +36,7 @@ The initialization script performs 3 main operations:
 
 ### Curl bootstrap
 
-When `install.sh` runs without the template present (for example fetched and piped straight from `curl` into an empty directory), it downloads the Scaffold archive into the current directory, extracts it with `tar --strip-components=1`, and re-executes the on-disk copy so init proceeds normally. Presence of the `.scaffold/` directory is the sentinel for "template already here". The archive URL is resolved in precedence order: the `SCAFFOLD_ARCHIVE_URL` environment variable, the `--ref=<tag|branch|commit>` option (a version-shaped ref resolves to its tag, never to a branch of the same name), then the commit in `SCAFFOLD_COMMIT` for a release installer (the tag in `SCAFFOLD_VERSION` when no commit is stamped), or the `main` branch for the `dev` installer. The release workflow stamps both values, so the signed installer downloads the tree it was built from. The re-exec reconnects stdin to `/dev/tty` in interactive mode so prompts work despite the pipe, and bootstrapping refuses a non-empty directory. The curl-bootstrap PHPUnit tests (`testInstallViaCurlBootstrapsIntoEmptyDir`, `testInstallViaCurlBootstrapRefusesNonEmptyDir`) stay off the network by pointing `SCAFFOLD_ARCHIVE_URL` at a local `file://` tarball built from the SUT.
+When `install.sh` runs without the template present (for example fetched and piped straight from `curl` into an empty directory), it downloads the Scaffold archive into the current directory, extracts it with `tar --strip-components=1` and re-executes the on-disk copy so init proceeds normally. Presence of the `.scaffold/` directory is the sentinel for "template already here". The archive URL is resolved in precedence order: the `SCAFFOLD_ARCHIVE_URL` environment variable, the `--ref=<tag|branch|commit>` option (a version-shaped ref resolves to its tag, never to a branch of the same name), then the commit in `SCAFFOLD_COMMIT` for a release installer (the tag in `SCAFFOLD_VERSION` when no commit is stamped), or the `main` branch for the `dev` installer. The release workflow stamps both values, so the signed installer downloads the tree it was built from. The re-exec reconnects stdin to `/dev/tty` in interactive mode so prompts work despite the pipe, and bootstrapping refuses a non-empty directory. The curl-bootstrap PHPUnit tests (`testInstallViaCurlBootstrapsIntoEmptyDir`, `testInstallViaCurlBootstrapRefusesNonEmptyDir`) stay off the network by pointing `SCAFFOLD_ARCHIVE_URL` at a local `file://` tarball built from the SUT.
 
 ### Token system for conditional content
 
@@ -98,7 +98,7 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `REGISTRY_GHCR` and `REGISTRY_DOCKERHUB` - The registry login steps, the
   `packages: write` permission and the registry notes of the Docker workflows
   and docs. `process_docker_registry()` keeps the family of the selected
-  `--docker-registry` (`ghcr` by default). They are not named `DOCKER_*`,
+  `--docker-registry` (`ghcr` by default). They aren't named `DOCKER_*`,
   because removing `DOCKER` would prefix-match them. Both families stay live
   in the template repository, which publishes through `DOCKER_IMAGE` to
   Docker Hub
@@ -111,6 +111,10 @@ Content blocks can be conditionally included/excluded using special tokens:
   site is selected, `process_audit()` drops `javascript-typescript` from the
   CodeQL `languages` line, because CodeQL fails on a language with no source
   files
+- `META` - Content for the template repository only, such as template-only
+  workflow conditions. `install.sh` always removes it
+- `RELEASEDRAFTER` - Documentation of the draft release that Release Drafter
+  keeps, in `RELEASING.dist.md`
 - `DOCS` - Documentation-site content outside `docs/`, such as the docs section
   of `CONTRIBUTING.dist.md`, removed by `remove_docs()`
 - `AI` - AI agents configuration (`CLAUDE.md`, `AGENTS.md`, `.claude/`)
@@ -149,7 +153,7 @@ takes 1 of 2 conversion types:
 `replace_string_content()`, `remove_string_content()`,
 `remove_string_content_line()`, `remove_tokens_with_content()` and
 `remove_special_comments()`. All 5 get their file list from `sweep_files()`.
-(`uncomment_line()` is not one of them - it edits the single file named in its
+(`uncomment_line()` isn't one of them - it edits the single file named in its
 argument.) `sweep_files()` searches the project root recursively, skipping
 `.git`, `.idea`, `.claude`, `vendor`, `node_modules` and every `composer.lock`,
 then searches the template-owned `.claude` paths explicitly:
@@ -235,7 +239,7 @@ of the `php` platform package keeps every locked version, prunes packages that
 are no longer required and writes a fresh content hash offline. When Composer
 is missing or the update fails, it deletes the lock and prints a warning, and
 CI resolves the dependencies until the developer commits one.
-`composer update --lock` is not used because it needs the network.
+`composer update --lock` isn't used because it needs the network.
 
 `config.platform.php` pins resolution to PHP 8.3, the lowest supported version,
 so a lock refreshed on a newer PHP still installs on the 8.3 CI jobs.
@@ -267,7 +271,7 @@ floor that only a younger release satisfies fails every resolving run, such as
 the `Deps lowest` jobs and lock file maintenance, until
 the release ages. `composer update` and `composer bump` under the cooldown pick
 such floors on their own, so never raise a floor by hand or bypass the
-cooldown. `composer install` from a lock file is not affected.
+cooldown. `composer install` from a lock file isn't affected.
 
 The root and maintenance-suite `composer.json` exempt `alexskrypnyk/*` from the
 cooldown, so the template adopts its maintainer's packages as they ship.
@@ -337,8 +341,8 @@ separate from the repo root, with its own `composer.json`, `phpcs.xml`,
 
 - **Run the suite that matches your change.** Repo-root `composer lint` /
   `composer test` cover ONLY the example application (`src/`, `tests/`) and pass
-  even when the template is broken. A green root lint is NOT proof the init suite
-  is green - any change to `install.sh`, template files, or fixtures must be
+  even when the template is broken. A green root lint isn't proof the init suite
+  is green - any change to `install.sh`, template files or fixtures must be
   validated from the init suite:
 
 ```bash
@@ -353,7 +357,7 @@ composer test    # InstallTest snapshot suite
   data-provider row) with `@param list<string>` so phpstan level 9 stays clean.
 
 - **Shell scripts must pass `shfmt`.** The `Shell` and `Test Scaffold` CI jobs
-  run `shfmt -i 2 -ci -s` (via `luizm/action-sh-checker`) over `install.sh` and the
+  run `shfmt -i 2 -ci -s` (through `luizm/action-sh-checker`) over `install.sh` and the
   `*.sh` / `.bats` files, and it is strict about redirect spacing (`>"$f"`, not
   `> "$f"`). Format shell edits to match before pushing.
 
@@ -496,16 +500,16 @@ composer test
 cd .scaffold/tests/phpunit
 
 # Regenerate the baseline and all diff fixtures (test scenarios).
-composer update-snapshots
+composer update-snapshots -- --timeout=180
 ```
 
 **How fixture updates work:**
 
 1. Tests run and detect differences between actual output and expected fixtures
-2. `UPDATE_FIXTURES=1` environment variable triggers automatic fixture updates
+2. The `UPDATE_SNAPSHOTS=1` environment variable triggers automatic fixture updates
 3. For baseline tests: syncs entire result to `_baseline/` directory
 4. For diff tests: generates patches showing only differences from baseline
-5. Version numbers, hashes, and integrity strings are normalized to prevent
+5. Version numbers, hashes and integrity strings are normalized to prevent
    fixture churn
 
 **When to update fixtures:**
@@ -520,9 +524,9 @@ composer update-snapshots
 1. Make changes to `install.sh` or template files
 2. Run tests: `composer test` (will fail with "Differences between directories")
 3. Review the differences carefully
-4. If changes are correct: `composer update-snapshots`
+4. If changes are correct, commit them, then run
+   `composer update-snapshots -- --timeout=180`, which commits the fixtures
 5. Verify updated fixtures with: `composer test`
-6. Commit updated fixtures with your changes
 
 ## Template documentation testing
 
@@ -569,7 +573,7 @@ The policy allows scripts from the site, `www.googletagmanager.com` and the pinn
 
 Renovate updates the parents but leaves the overrides in place. To check whether an override is still needed, remove it in both files, then run `npm install --package-lock-only --ignore-scripts` and `npm audit --package-lock-only` in each docs directory. Drop the override when the audit reports no advisory for its package and `npm view <parent> dependencies` shows a fixed range or no longer lists the package. Drop it as well when the parent has left the tree, which `npm ls <parent> --package-lock-only` shows as empty.
 
-A clean audit alone is not enough. npm applies an override to the whole subtree under its parent, so `jest-runtime`, which `jest-config` reaches through `jest-circus`, audits clean without its own override while it still declares `glob` `^13.0.6`.
+A clean audit alone isn't enough. npm applies an override to the whole subtree under its parent, so `jest-runtime`, which `jest-config` reaches through `jest-circus`, audits clean without its own override while it still declares `glob` `^13.0.6`.
 
 ## Terminal recordings
 
@@ -587,7 +591,7 @@ are 3 asciinema recordings, each rendered 2 ways by
 Each recording produces:
 
 - `.scaffold/assets/<name>.svg` - an animated SVG embedded in `README.md`
-  (GitHub renders animated SVG but cannot run JavaScript).
+  (GitHub renders animated SVG but can't run JavaScript).
 - `.scaffold/docs/static/img/<name>.cast` - an asciicast played by the
   `AsciinemaPlayer` component in `.scaffold/docs/content/README.mdx` and
   `.scaffold/docs/content/github.mdx`.
@@ -612,7 +616,7 @@ svg-term is installed on demand into the git-ignored
 
 Regeneration is reproducible: recording an unchanged session produces the same
 bytes, so `git status` after a regeneration is the check - a clean tree means
-the rendering did not change. The expect script writes an invisible marker
+the rendering didn't change. The expect script writes an invisible marker
 before each answer, and `canonicalizeCast()` cuts the recorded output into 1
 event per step at those markers, spaced `STEP_DELAY` apart. The recorded
 timing and the terminal's chunking never reach the committed files. Any output
@@ -650,6 +654,9 @@ GitHub Actions workflows test the **scaffold template itself**:
 - `.github/workflows/test-docs.yml` - Validate documentation site
 - `.github/workflows/test-actions.yml` - Lint workflow files (yamllint,
   actionlint) and audit them for security with zizmor
+- `.github/workflows/test-docker.yml` - Lint and build the Docker image, and
+  push the `canary` image from `main`
+- `.github/workflows/audit.yml` - Run OpenSSF Scorecard, CodeQL and Semgrep
 - `.github/workflows/scaffold-test.yml` - Integration test of `install.sh`
 
 ### GitHub Actions linting (`test-actions.yml`)
@@ -686,13 +693,16 @@ stripped on init because that workflow is template-only.
   `nodejs-script`, then publish the release
 - `.github/workflows/release-shell.yml` - Attach the Shell script. It waits for
   `Release PHP`, and `Release Node.js` waits for it. Without Node.js it
-  publishes the release, and `Release PHP` publishes only on its own. Its build
-  job is skipped in this repository
+  publishes the release, and `Release PHP` publishes only on its own
 - `.github/workflows/release-docs.yml` - Deploy documentation
+- `.github/workflows/release-docker.yml` - Push the Docker image to the registry
 - `.github/workflows/draft-release-notes.yml` - Auto-generate release notes
 - `.github/workflows/scaffold-release-installer.yml` - Attach the signed and
   attested installer to the draft release of a pushed tag, then publish it
 - `.github/workflows/scaffold-release-docs.yml` - Deploy getscaffold.dev on a tag
+
+A `META` condition skips the jobs of `release-nodejs.yml`, `release-shell.yml`
+and `release-docs.yml` in this repository.
 
 `install.sh` removes every `.github/workflows/scaffold-*.yml` from a generated
 project, so a workflow for the template alone takes the `scaffold-` prefix.
@@ -776,8 +786,10 @@ When asked to "update dependencies" (or the deps, packages, actions or Docker im
 ## Maintenance commands
 
 ```bash
-# Reset and reinstall all dependencies
+# Reset and reinstall all dependencies. The reset also deletes the committed
+# composer.lock, so restore it before the install.
 composer reset
+git restore composer.lock
 composer install
 
 # Update the root Composer dependencies, code quality tools included
@@ -786,7 +798,8 @@ composer update --with-all-dependencies
 # Rebuild PHAR after changes
 composer build
 
-# Test install.sh locally (creates test project)
+# Test install.sh. It turns the current checkout into a project and deletes
+# .scaffold/, so run it in a copy of the repository.
 ./install.sh --namespace=TestProject --name=test-project --author="Test Author"
 ```
 

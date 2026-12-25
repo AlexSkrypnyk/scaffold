@@ -30,7 +30,7 @@ site run in this repository. Every file that ships is a default that many projec
 ## Assets
 - A1 Release secrets of the `release` environment: `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` and, on Docker Hub,
   `DOCKER_USER` and `DOCKER_PASS`, which the `canary` environment also holds.
-- A2 Release integrity: `install.sh`, PHAR, PHP and Shell scripts, npm package, Docker image, checksums, signatures and attestations.
+- A2 Release integrity: `install.sh`, PHAR, PHP, Node.js and Shell scripts, npm package, Docker image, checksums, signatures and attestations.
 - A3 Published sites: getscaffold.dev and each generated project's GitHub Pages site.
 - A4 Workflow tokens and secrets: `GITHUB_TOKEN` write scopes, `CODECOV_TOKEN`, registry credentials.
 - A5 The operator's machine, `SCAFFOLD_GITHUB_TOKEN` and the generated project's defaults.
@@ -52,7 +52,7 @@ site run in this repository. Every file that ships is a default that many projec
 
 ## Not wanted
 - N1 Defects in `.scaffold/tests/phpunit/fixtures/**`. Reason: expected-output snapshots that never ship; report the
-  template file that produces them. Source: `.scaffold/CLAUDE.md`, "Init Script Testing with Fixtures".
+  template file that produces them. Source: `.scaffold/CLAUDE.md`, "Init script testing with fixtures".
 - N2 `config.policy.advisories.block` set to `false` in `composer.json`. Reason: an advisory must not block installs;
   `audit` stays `fail`. Source: issue 521, `.scaffold/docs/content/php/composer.mdx`.
 - N3 Renovate lock-file maintenance for Composer without `minimumReleaseAge`. Reason: Composer's own
@@ -134,7 +134,7 @@ site run in this repository. Every file that ships is a default that many projec
 - input: commands a maintainer or verifier copies
 - invariants:
   - I12 Signature checks use `gpgv` with only the key keys.openpgp.org confirmed for the signing address. Enforced:
-    `SECURITY.dist.md` "Verify a PHP release" and "Verify a Shell release".
+    `SECURITY.dist.md` "Verify a PHP release asset", "Verify a Node.js release" and "Verify a Shell release".
 - sinks: repository settings the commands create, the verdict a verifier reaches
 
 ### S6 Agent settings and skills

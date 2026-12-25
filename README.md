@@ -47,7 +47,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
 - **NodeJS**
   - [`package.json`](package.json)
   - [Single-file script](nodejs-script) with [tests](tests/nodejs) and coverage
-  - CI workflow to [lint and test](.github/workflows/test-nodejs.yml)
+  - CI workflows to [lint and test](.github/workflows/test-nodejs.yml) and to [publish](.github/workflows/release-nodejs.yml) a release to npm and GitHub
 - **Docker**, off by default
   - [`Dockerfile`](Dockerfile) for a minimal Alpine-based image, with an [`entrypoint.sh`](entrypoint.sh)
   - CI workflow to [lint and test](.github/workflows/test-docker.yml) the image with Hadolint and a Buildx build
@@ -92,12 +92,13 @@ Answer the prompts, and confirm that the script ends with `Initialization comple
 <details>
 <summary>Verify the install script before you run it</summary>
 
-`install.sh` runs on your machine with your permissions. It reads its options, your answers to the prompts and 2 environment variables, `SCAFFOLD_ARCHIVE_URL` and `SCAFFOLD_GITHUB_TOKEN`:
+`install.sh` runs on your machine with your permissions. It reads its options, your answers to the prompts and 3 environment variables, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN` and `SCRIPT_DEBUG`:
 
 - Outside a template checkout, the script needs an empty directory and stops when the directory holds any file or directory, hidden ones included. In that empty directory, it downloads the Scaffold archive over HTTPS from github.com and extracts it there. `SCAFFOLD_ARCHIVE_URL` replaces that download URL.
 - After extracting, it runs the `install.sh` from the archive.
 - In the project directory, it rewrites the template files and removes the features you leave out.
 - The GitHub step calls the GitHub API with the token in `SCAFFOLD_GITHUB_TOKEN` only, so it ignores the account `gh` is logged in to.
+- `SCRIPT_DEBUG=1` prints each command the script runs, except those that handle the token.
 
 getscaffold.dev/install.sh serves the `install.sh` attached to the latest published release. Each release signs the checksum of that file with GPG and records a GitHub build attestation for it. Both checks cover only the install script you download. That script then runs the `install.sh` from the archive, which no check covers.
 
