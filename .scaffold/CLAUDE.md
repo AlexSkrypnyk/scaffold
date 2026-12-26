@@ -263,8 +263,9 @@ JavaScript and run the compiled script. It runs before
 - Apply every change of the root `nodejs-script`, `package.json` or
   `eslint.config.js` to the overlay too. `NpmScriptsTest` fails when the shared
   parts of the 2 manifests differ.
-- Keep `typescript` inside the range that the `peerDependencies` of
-  `typescript-eslint` allow.
+- Pin `typescript` to an exact version, because a TypeScript library commits no
+  lock file and its release runs the compiler. Keep the version inside the range
+  that the `peerDependencies` of `typescript-eslint` allow.
 - `@types/node` stays on the lowest supported Node.js major.
 - Refresh the lock with `npm install --package-lock-only --ignore-scripts` and
   check it with `npm audit --package-lock-only`, both with

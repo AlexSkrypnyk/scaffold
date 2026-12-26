@@ -67,6 +67,20 @@ final class NpmScriptsTest extends UnitTestCase {
   }
 
   /**
+   * A library has no lock file, so the manifest alone fixes the compiler that
+   * builds its release.
+   */
+  public function testTypescriptCompilerIsPinned(): void {
+    self::$fixtures = NULL;
+
+    $manifest = self::readManifest(self::$sut . '/.scaffold/nodejs-typescript/package.json');
+
+    $this->assertIsArray($manifest['devDependencies']);
+    $this->assertIsString($manifest['devDependencies']['typescript']);
+    $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $manifest['devDependencies']['typescript']);
+  }
+
+  /**
    * Read a package manifest.
    *
    * @param string $path
