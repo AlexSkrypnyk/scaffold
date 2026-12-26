@@ -1,0 +1,13 @@
+@@ -7,9 +7,9 @@
+     "license": "GPL-3.0-or-later",
+     "php": true,
+     "php-namespace": "YodasHut\\ForceCrystal",
+-    "php-command": true,
+-    "php-command-name": "force-crystal",
+-    "phar": true,
++    "php-command": false,
++    "php-command-name": "",
++    "phar": false,
+     "php-script": false,
+     "php-script-name": "",
+     "nodejs": true,

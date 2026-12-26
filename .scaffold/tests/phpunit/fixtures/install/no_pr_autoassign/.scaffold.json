@@ -1,0 +1,9 @@
+@@ -21,7 +21,7 @@
+     "docker-registry": "",
+     "docker-image-name": "",
+     "release-drafter": true,
+-    "pr-autoassign": true,
++    "pr-autoassign": false,
+     "funding": true,
+     "pr-template": true,
+     "renovate": true,

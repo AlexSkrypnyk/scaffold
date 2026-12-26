@@ -1,0 +1,8 @@
+@@ -30,6 +30,6 @@
+     "audit": true,
+     "schedule": true,
+     "windows": false,
+-    "ai": true,
++    "ai": false,
+     "keep": false
+ }

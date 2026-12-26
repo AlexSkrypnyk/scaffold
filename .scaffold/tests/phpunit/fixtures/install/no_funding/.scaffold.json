@@ -1,0 +1,9 @@
+@@ -22,7 +22,7 @@
+     "docker-image-name": "",
+     "release-drafter": true,
+     "pr-autoassign": true,
+-    "funding": true,
++    "funding": false,
+     "pr-template": true,
+     "renovate": true,
+     "docs": true,

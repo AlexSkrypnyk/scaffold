@@ -1,0 +1,9 @@
+@@ -9,7 +9,7 @@
+     "php-namespace": "YodasHut\\ForceCrystal",
+     "php-command": true,
+     "php-command-name": "force-crystal",
+-    "phar": true,
++    "phar": false,
+     "php-script": false,
+     "php-script-name": "",
+     "nodejs": true,

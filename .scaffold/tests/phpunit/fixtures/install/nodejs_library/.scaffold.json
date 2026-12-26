@@ -1,0 +1,9 @@
+@@ -14,7 +14,7 @@
+     "php-script-name": "",
+     "nodejs": true,
+     "nodejs-typescript": false,
+-    "nodejs-library": false,
++    "nodejs-library": true,
+     "shell": true,
+     "shell-command-name": "force-crystal",
+     "docker": false,
