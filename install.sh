@@ -178,6 +178,9 @@ GITHUB_LABELS=(
 
 # Single-select fields of the GitHub project as
 # "field|option|color|description", grouped by field.
+#
+# Kcov cannot trace the lines of a multi-line array.
+# LCOV_EXCL_START
 GITHUB_PROJECT_OPTIONS=(
   "Status|Backlog|GREEN|This item hasn't been started"
   "Status|Ready|BLUE|This is ready to be picked up"
@@ -193,6 +196,7 @@ GITHUB_PROJECT_OPTIONS=(
   "Size|L|YELLOW|"
   "Size|XL|PINK|"
 )
+# LCOV_EXCL_STOP
 
 # Token access that the GitHub project calls need, named in skip messages.
 GITHUB_PROJECT_PERMISSION="the project scope, or Projects: write on the organization"
