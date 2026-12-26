@@ -264,9 +264,10 @@ Every build writes `docs/build/llms.txt` and `docs/build/llms-full.txt` in the
 
 This project was generated from a template and can pull the template's latest
 infrastructure (CI workflows, linting and test configuration, Docker and docs)
-at any time. When you are asked to "update scaffold", fetch the updater skill
-from the template repository into the local `.claude/skills/` directory, then
-invoke it:
+at any time. The `install.sh update` command does the merge, and the updater
+skill covers the steps around it. When you are asked to "update scaffold", fetch
+the skill from the template repository into the local `.claude/skills/`
+directory, then invoke it:
 
 1. Create the target directory if it doesn't exist:
 
@@ -294,8 +295,8 @@ The skill directory is fetched on demand and is git-ignored, so it isn't
 committed to the project.
 
 `.scaffold.json` holds the template version and the answers this project was
-created with. The skill reads it, so keep it committed and don't edit or delete
-it.
+created with. The `update` command reads it, so keep it committed and don't edit
+or delete it.
 
 ## Configure the GitHub repository
 
