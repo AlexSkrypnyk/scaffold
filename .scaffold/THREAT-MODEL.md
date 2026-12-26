@@ -90,12 +90,12 @@ site run in this repository. Every file that ships is a default that many projec
   the workflow file of the pushed ref
 - invariants:
   - I5 The tag is a version on the default branch or on the `N.x` branch of its major version. Enforced: `Check
-    release tag` step of each release workflow, `ReleaseWorkflowTest.php`. The ruleset of the default branch covers
-    `N.x` branches: `install.sh` `github_ruleset_body`.
+    release tag` step of each release workflow except `release-docs.yml`, `ReleaseWorkflowTest.php`. The ruleset of
+    the default branch covers `N.x` branches: `install.sh` `github_ruleset_body`.
   - I27 Generated release notes escape the Markdown and mentions of pull request titles. Enforced: the step that
     creates the release in each release workflow, `ReleaseWorkflowTest.php`.
-  - I26 A release build of getscaffold.dev takes the pages of the other major version from a tag, never a branch.
-    Enforced: `.scaffold/docs/scripts/versions.js` `generate`, `versions.test.js`.
+  - I26 A release build of getscaffold.dev takes the pages of the other major version from a tag that
+    meets I5, never a branch. Enforced: `.scaffold/docs/scripts/versions.js` `generate`, `versions.test.js`.
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
     the release`, `release-nodejs.yml` `Check release tag`, `release-shell.yml` `Attach assets to the release`,
     `scaffold-release-installer.yml` `Publish the release`.

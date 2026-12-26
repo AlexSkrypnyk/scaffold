@@ -721,10 +721,11 @@ stripped on init because that workflow is template-only.
 - `.github/workflows/scaffold-release-docs.yml` - Deploy getscaffold.dev on a
   version tag
 
-The release workflows accept a tag on the default branch or on the version branch
-of its major version, such as `1.x`. A commit that is only on the version branch
-never takes over Release Drafter's draft. Both checks are inlined
-in each workflow, so keep the copies the same. `ReleaseWorkflowTest` runs them.
+Every release workflow except `release-docs.yml` accepts a tag only on the
+default branch or on the version branch of its major version, such as `1.x`. In
+the workflows that attach assets, a commit that is only on the version branch
+never takes over Release Drafter's draft. Both checks are inlined in each
+workflow, so keep the copies the same. `ReleaseWorkflowTest` runs them.
 
 A `META` condition skips the jobs of `release-nodejs.yml`, `release-shell.yml`
 and `release-docs.yml` in this repository.

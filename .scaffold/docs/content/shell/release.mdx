@@ -28,7 +28,7 @@ Follow 2 rules for every release:
 
 To release a version:
 
-1. Optional: Open the draft release on your repository's **Releases** page. Edit its notes if they need it.
+1. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then edit the draft's notes on your repository's **Releases** page.
 2. On an up-to-date `main`, tag the commit with a new version and push the tag:
 
    ```bash
@@ -46,7 +46,7 @@ To release a version:
 
    `REPO` is the repository name and `TAG` is the tag name.
 
-A version with a suffix, such as `1.4.0-rc.1`, becomes a GitHub pre-release.
+A version with a suffix, such as `1.4.0-rc.1`, becomes a GitHub pre-release. To release a fix for an older major version, follow [Version branches](../ci/release.mdx#version-branches).
 
 ## What the workflow does
 

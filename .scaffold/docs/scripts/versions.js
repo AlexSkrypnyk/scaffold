@@ -57,21 +57,20 @@ const checkoutMajor = (env) => {
 
 const otherMajor = (major) => (major === 1 ? 2 : 1);
 
-// Returns the highest stable version of a major version in the output of
-// 'git ls-remote --tags'.
-const latestTag = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/(\d+)\.(\d+)\.(\d+)$/gm))
+// Returns the stable versions of a major version in the output of
+// 'git ls-remote --tags', highest first.
+const stableTags = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/(\d+)\.(\d+)\.(\d+)$/gm))
   .map((match) => match.slice(1).map(Number))
   .filter(([tagMajor]) => tagMajor === major)
-  .sort((a, b) => a[1] - b[1] || a[2] - b[2])
-  .map((parts) => parts.join('.'))
-  .pop();
+  .sort((a, b) => b[1] - a[1] || b[2] - a[2])
+  .map((parts) => parts.join('.'));
 
-// Returns the highest pre-release of a major version in the same output.
-const latestPreRelease = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/((\d+)\.\d+\.\d+-[0-9A-Za-z.-]+)$/gm))
+// Returns the pre-releases of a major version in the same output, highest
+// first.
+const preReleaseTags = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/((\d+)\.\d+\.\d+-[0-9A-Za-z.-]+)$/gm))
   .filter((match) => Number(match[2]) === major)
   .map((match) => match[1])
-  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-  .pop();
+  .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
 
 // Points a page at the assets and the repository files of its own version.
 // Code blocks are left as written, because readers copy them.
@@ -121,7 +120,23 @@ const generate = (env, docsDir = DOCS_DIR, run = execFileSync) => {
   // Released docs match the version a reader installs. A release build takes
   // pages from tags only, because a branch can change without a release.
   const tags = git('ls-remote', '--tags', 'origin', `refs/tags/${major}.*`);
-  const tag = latestTag(tags, major) || (env.RELEASE_VERSION ? latestPreRelease(tags, major) : undefined);
+  // The release workflows reject a tag that is on neither branch.
+  const isReleased = (candidate) => {
+    git('fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${candidate}`);
+
+    return ['main', name].some((branch) => {
+      try {
+        run('git', ['-C', docsDir, 'merge-base', '--is-ancestor', 'FETCH_HEAD^{commit}', `refs/remotes/origin/${branch}`], { stdio: 'pipe' });
+
+        return true;
+      }
+      catch {
+        return false;
+      }
+    });
+  };
+  // Only a release build has the full history that the branch check needs.
+  const tag = env.RELEASE_VERSION ? [...stableTags(tags, major), ...preReleaseTags(tags, major)].find(isReleased) : stableTags(tags, major)[0];
 
   if (!tag && env.RELEASE_VERSION) {
     return null;
@@ -219,7 +234,7 @@ const versionSettings = (env, docsDir = DOCS_DIR) => {
   };
 };
 
-module.exports = { BRANCHES, DEVELOPMENT_URL, GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, latestPreRelease, latestTag, rewritePage, versionSettings };
+module.exports = { BRANCHES, DEVELOPMENT_URL, GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, preReleaseTags, rewritePage, stableTags, versionSettings };
 
 /* istanbul ignore next */
 if (require.main === module) {

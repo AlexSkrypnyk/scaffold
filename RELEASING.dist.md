@@ -214,8 +214,7 @@ A release of this project starts on your machine, with `npm version`. Follow 2 r
 
 Before the first release, set up [release signing](#release-signing). To release a version:
 
-1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
-2. On an up-to-date `main` with no uncommitted changes, set the version:
+1. On an up-to-date `main` with no uncommitted changes, set the version:
 
    ```bash
    npm version 1.2.3
@@ -223,14 +222,28 @@ Before the first release, set up [release signing](#release-signing). To release
 
    `npm version` sets the version in `package.json`, commits the change and tags the commit `1.2.3`. The project's `.npmrc` sets the commit message to `Released 1.2.3.` and drops the `v` from the tag.
 
-3. Push the commit and the tag:
+2. Push the commit:
 
    ```bash
-   git push origin main --follow-tags
+   git push origin main
    ```
 
-4. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
-5. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
+3. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+[//]: # (#;< RELEASEDRAFTER)
+
+   First, on the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes.
+[//]: # (#;> RELEASEDRAFTER)
+
+4. Push the tag:
+
+   ```bash
+   git push origin 1.2.3
+   ```
+
+5. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+6. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
+
+To fix an older major version, run the same steps on its version branch, such as `1.x`, in place of `main`. Merge the fix into that branch first, then switch to it with `git switch 1.x` and update it with `git pull`. The release gets a draft and notes of its own, so skip step 3.
 
 To release a pre-release, set a version with a suffix, such as `npm version 1.2.3-rc.1`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
 
@@ -244,7 +257,12 @@ A release of this project starts on your machine, with a version tag. Follow 2 r
 
 Before the first release, set up [release signing](#release-signing). To release a version:
 
-1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
+1. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+[//]: # (#;< RELEASEDRAFTER)
+
+   First, on the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes.
+[//]: # (#;> RELEASEDRAFTER)
+
 2. On an up-to-date `main`, tag the commit and push the tag:
 
    ```bash
@@ -254,6 +272,8 @@ Before the first release, set up [release signing](#release-signing). To release
 
 3. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
 4. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
+
+To fix an older major version, run the same steps on its version branch, such as `1.x`, in place of `main`. Merge the fix into that branch first, then switch to it with `git switch 1.x` and update it with `git pull`. The release gets a draft and notes of its own, so skip step 1.
 
 To release a pre-release, tag a version with a suffix, such as `1.2.3-rc.1`. Its GitHub release becomes a pre-release.
 

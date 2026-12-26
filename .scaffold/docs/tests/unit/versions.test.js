@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import sidebars from '../../sidebars';
-import { GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, latestPreRelease, latestTag, rewritePage, versionSettings } from '../../scripts/versions';
+import { GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, preReleaseTags, rewritePage, stableTags, versionSettings } from '../../scripts/versions';
 
 const TEMP_DIR = path.resolve(__dirname, '../../../../.artifacts/tmp');
 
@@ -51,20 +51,20 @@ test.each([
 });
 
 test.each([
-  ['no tags', '', 1, undefined],
-  ['numeric order', 'a\trefs/tags/1.9.0\nb\trefs/tags/1.10.0\nc\trefs/tags/1.10.0^{}\nd\trefs/tags/1.2.11\n', 1, '1.10.0'],
-  ['pre-releases only', 'a\trefs/tags/2.0.0-beta.1\n', 2, undefined],
-  ['another major version', 'a\trefs/tags/10.0.0\nb\trefs/tags/1.0.0\n', 1, '1.0.0'],
-])('the latest tag is found with %s', (name, output, major, expected) => {
-  expect(latestTag(output, major)).toBe(expected);
+  ['no tags', '', 1, []],
+  ['numeric order', 'a\trefs/tags/1.9.0\nb\trefs/tags/1.10.0\nc\trefs/tags/1.10.0^{}\nd\trefs/tags/1.2.11\n', 1, ['1.10.0', '1.9.0', '1.2.11']],
+  ['pre-releases only', 'a\trefs/tags/2.0.0-beta.1\n', 2, []],
+  ['another major version', 'a\trefs/tags/10.0.0\nb\trefs/tags/1.0.0\n', 1, ['1.0.0']],
+])('the stable tags are sorted with %s', (name, output, major, expected) => {
+  expect(stableTags(output, major)).toEqual(expected);
 });
 
 test.each([
-  ['none', 'a\trefs/tags/2.0.0\n', undefined],
-  ['numeric order', 'a\trefs/tags/2.0.0-beta.10\nb\trefs/tags/2.0.0-beta.9\nc\trefs/tags/2.0.0-beta.10^{}\n', '2.0.0-beta.10'],
-  ['another major version', 'a\trefs/tags/3.0.0-rc.1\nb\trefs/tags/2.0.0-rc.1\n', '2.0.0-rc.1'],
-])('the latest pre-release is found with %s', (name, output, expected) => {
-  expect(latestPreRelease(output, 2)).toBe(expected);
+  ['none', 'a\trefs/tags/2.0.0\n', []],
+  ['numeric order', 'a\trefs/tags/2.0.0-beta.10\nb\trefs/tags/2.0.0-beta.9\nc\trefs/tags/2.0.0-beta.10^{}\n', ['2.0.0-beta.10', '2.0.0-beta.9']],
+  ['another major version', 'a\trefs/tags/3.0.0-rc.1\nb\trefs/tags/2.0.0-rc.1\n', ['2.0.0-rc.1']],
+])('the pre-releases are sorted with %s', (name, output, expected) => {
+  expect(preReleaseTags(output, 2)).toEqual(expected);
 });
 
 test.each([
@@ -144,6 +144,17 @@ describe('generate', () => {
     execFileSync('git', ['-C', path.join(root, 'origin'), 'tag', '--no-sign', '2.0.0-beta.1'], { stdio: 'pipe' });
 
     expect(generate({ RELEASE_VERSION: '1.10.1' }, docsDir)).toMatchObject({ name: '2.x', ref: 'refs/tags/2.0.0-beta.1' });
+  });
+
+  test('skips a tag that is on no release branch', () => {
+    const git = (...args) => execFileSync('git', ['-C', path.join(root, 'origin'), '-c', 'user.name=Yoda', '-c', 'user.email=yoda@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { stdio: 'pipe' });
+    git('tag', '--no-sign', '2.0.0');
+    git('switch', '-q', '-c', '1.x', '1.10.0');
+    git('commit', '-q', '--allow-empty', '-m', 'fix');
+    git('tag', '--no-sign', '2.99.0');
+    execFileSync('git', ['-C', docsDir, 'fetch', '-q', 'origin'], { stdio: 'pipe' });
+
+    expect(generate({ RELEASE_VERSION: '1.10.1' }, docsDir)).toMatchObject({ name: '2.x', ref: 'refs/tags/2.0.0' });
   });
 
   test('adds v2 from main to a v1 test build', () => {

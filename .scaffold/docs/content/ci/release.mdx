@@ -40,6 +40,18 @@ A tag that fails either check stops the workflow, so nothing gets published from
 
 To fix an older major version while the default branch holds the next one, create a branch named after the major version, such as `1.x`. The test and audit workflows run on it, and a tag on it starts the release workflows. A tag can release anything on the branch, so protect it first: run [`install.sh github`](../github.mdx#default-branch-ruleset), whose `default-branch` ruleset covers version branches.
 
+To release a fix from a version branch:
+
+1. Merge the fix into the version branch.
+2. Switch to the branch and update it:
+
+   ```bash
+   git switch 1.x
+   git pull
+   ```
+
+3. Follow the release steps for your stack on this branch, in place of `main`: [PHP](../php/release.mdx#release-a-version), [Node.js](../nodejs/release.mdx#release-a-version) or [Shell](../shell/release.mdx#release-a-version). Skip the step that edits the draft's notes.
+
 A release of a commit that is only on the version branch leaves the draft of the default branch alone. It gets notes since the previous release of its major version.
 
 ## Release approval

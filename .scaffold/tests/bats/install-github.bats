@@ -3355,6 +3355,23 @@ git push https://github.com/acme/app.git HEAD:refs/heads/main [token=test-token 
 
   run github_workflow_has_pull_request "main" <<<"${workflow}"
   assert_failure
+
+  local form
+  for form in $'\n      - main\n      - \'[0-9]+.x\'' $' [main, \'[0-9]+.x\']' $' [\'[0-9]+.x\', main]'; do
+    workflow=$'on:\n  pull_request:\n    branches:'"${form}"$'\njobs: {}'
+
+    run github_workflow_has_pull_request "1.x" <<<"${workflow}"
+    assert_success
+
+    run github_workflow_has_pull_request "11.x" <<<"${workflow}"
+    assert_success
+
+    run github_workflow_has_pull_request "main" <<<"${workflow}"
+    assert_success
+
+    run github_workflow_has_pull_request "a.x" <<<"${workflow}"
+    assert_failure
+  done
 }
 
 @test "github_compute_checks encodes the default branch in the check-runs path" {

@@ -25,7 +25,7 @@ A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc
 
 To release a version:
 
-1. Optional: On the **Releases** page, click **Edit** on the draft release and edit its notes.
+1. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then, on the **Releases** page, click **Edit** on the draft release and edit its notes.
 2. On an up-to-date `main`, tag the commit and push the tag:
 
    ```bash
@@ -61,9 +61,9 @@ To release a 1.x fix:
    git push origin 1.10.1
    ```
 
-5. Follow [Release a version](#release-a-version) from step 3.
-
-The workflows leave the 2.x draft alone and create a release with notes since the previous 1.x release. To edit the notes, open the draft before you approve `Release Scaffold installer`.
+5. On the **Actions** tab, approve the `Release PHP` run for the tag and wait until it passes. It creates a draft with notes since the previous 1.x release and leaves the 2.x draft alone.
+6. Optional: On the **Releases** page, edit the notes of the `1.10.1` draft.
+7. Follow [Release a version](#release-a-version) from step 3 for the other runs. `Release Scaffold installer` publishes the release, so approve it last.
 
 ## Release 2.0
 
