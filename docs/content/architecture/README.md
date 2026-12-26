@@ -14,7 +14,7 @@ An AI agent generates and updates this page through the `update-architecture-doc
 
 The PHP stack is a Symfony Console application. The `bin/php-command` entry script finds the Composer autoloader and registers the commands from `src/Command/`. It then runs the Symfony `Application` with `roll-dice` as the default command.
 
-Commands live in the `YourNamespace\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
+Commands live in the `YourNamespace\YourProject\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
 
 ```mermaid
 %% Traced from: bin/php-command, src/Command/RollDiceCommand.php.
@@ -57,7 +57,7 @@ flowchart TB
 
 ### Class library
 
-The PHP stack has no entry point: it is a class library consumed by other projects through Composer. Classes live in `src/` and are autoloaded PSR-4 under the `YourNamespace\App` namespace, starting from the `Example` placeholder and its unit test. As the library grows, update this page to describe the flows through its classes.
+The PHP stack has no entry point: it is a class library consumed by other projects through Composer. Classes live in `src/` and are autoloaded PSR-4 under the `YourNamespace\YourProject` namespace, starting from the `Example` placeholder and its unit test. As the library grows, update this page to describe the flows through its classes.
 
 [//]: # (#;> PHP_LIBRARY)
 

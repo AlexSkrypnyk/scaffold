@@ -14,7 +14,7 @@ PHPUnit runs every test in `tests/phpunit/`. Put each test in 1 of 2 directories
 - `Unit/` for tests that call your code directly
 - `Functional/` for tests that run a whole command or script
 
-The `autoload-dev` section of `composer.json` maps the `YourNamespace\App\Tests\` namespace to `tests/phpunit`. `install.sh` replaces `YourNamespace` with your namespace, in the tests and in `composer.json`.
+The `autoload-dev` section of `composer.json` maps the `YourNamespace\YourProject\Tests\` namespace to `tests/phpunit`. `install.sh` replaces `YourNamespace\YourProject` with your [PHP namespace](./composer.mdx#php-namespace), in the tests and in `composer.json`.
 
 ## Commands
 

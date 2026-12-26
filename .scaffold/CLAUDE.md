@@ -23,6 +23,11 @@ The initialization script performs 3 main operations:
 1. **String Replacement** - Converts template placeholders:
   - `yournamespace` → User's namespace
   - `yourproject` → User's project name
+  - `YourNamespace\YourProject` → PHP namespace, replaced as 1 unit in its PHP
+    form and in its JSON form (`\\`). `php_namespace_default()` joins the
+    namespace and the project name, or keeps the namespace alone when both
+    match. `--php-namespace` overrides it, which the `update-consumer-scaffold`
+    skill uses to keep the namespace of an existing project
   - `Your Name` → User's author name
   - `yournamespace/yourdockerimage` → Docker image reference, used only in
     Docker references (Docker workflows, `DOCKER` blocks, Claude `docker`

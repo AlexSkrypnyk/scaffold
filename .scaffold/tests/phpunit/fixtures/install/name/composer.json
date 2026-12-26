@@ -31,14 +31,14 @@
      "prefer-stable": true,
      "autoload": {
          "psr-4": {
--            "YodasHut\\App\\": "src/"
-+            "JediTemple\\App\\": "src/"
+-            "YodasHut\\ForceCrystal\\": "src/"
++            "JediTemple\\StarForge\\": "src/"
          }
      },
      "autoload-dev": {
          "psr-4": {
--            "YodasHut\\App\\Tests\\": "tests/phpunit"
-+            "JediTemple\\App\\Tests\\": "tests/phpunit"
+-            "YodasHut\\ForceCrystal\\Tests\\": "tests/phpunit"
++            "JediTemple\\StarForge\\Tests\\": "tests/phpunit"
          },
          "classmap": [
              "tests/phpunit"

@@ -38,12 +38,12 @@
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
-            "YourNamespace\\App\\": "src/"
+            "YourNamespace\\YourProject\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "YourNamespace\\App\\Tests\\": "tests/phpunit"
+            "YourNamespace\\YourProject\\Tests\\": "tests/phpunit"
         },
         "classmap": [
             "tests/phpunit"

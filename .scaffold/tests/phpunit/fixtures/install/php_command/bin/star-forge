@@ -9,8 +9,8 @@
 declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
-use YodasHut\App\Command\RollDiceCommand;
-use YodasHut\App\Command\SayHelloCommand;
+use YodasHut\ForceCrystal\Command\RollDiceCommand;
+use YodasHut\ForceCrystal\Command\SayHelloCommand;
 
 foreach ([
   $GLOBALS['_composer_autoload_path'] ?? NULL,

@@ -62,6 +62,7 @@ project=""
 author=""
 license=""
 project_pascalcase=""
+php_namespace=""
 
 # Feature selections. An empty value means "not set on the command line"; it is
 # resolved later from an interactive prompt or a non-interactive default.
@@ -246,6 +247,32 @@ to_lowercase() {
 }
 
 to_pascalcase() { echo "${1}" | awk -F'[-_ ]' '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); } 1' OFS=''; }
+
+##
+# Build the PHP namespace from the project namespace and the project name.
+#
+# PHP compares namespaces case-insensitively, so a name that differs from the
+# namespace only in case adds no second segment.
+#
+# @param $1 string Project namespace in PascalCase
+# @param $2 string Project name in PascalCase
+#
+# @return string PHP namespace without a trailing separator
+#
+php_namespace_default() {
+  local vendor="${1}"
+  local package="${2}"
+
+  if [ "$(to_lowercase "${vendor}")" = "$(to_lowercase "${package}")" ]; then
+    echo "${vendor}"
+    return 0
+  fi
+
+  # A segment of a PHP namespace cannot start with a digit.
+  [[ ${package} != [0-9]* ]] || package="_${package}"
+
+  printf '%s\\%s\n' "${vendor}" "${package}"
+}
 
 #-------------------------------------------------------------------------------
 # FILE OPERATION FUNCTIONS
@@ -553,6 +580,21 @@ check_dependencies() {
 validate_namespace() {
   [[ ${1} =~ ^[A-Z][a-zA-Z0-9]*$ ]] || {
     echo "Error: Namespace must be PascalCase (e.g., MyNamespace)" >&2
+    return 1
+  }
+}
+
+validate_php_namespace() {
+  local pattern='^[a-zA-Z_][a-zA-Z0-9_]*(\\[a-zA-Z_][a-zA-Z0-9_]*)*$'
+
+  [[ ${1} =~ ${pattern} ]] || {
+    echo "Error: PHP namespace must be segments separated by single backslashes (e.g., 'Acme\HttpClient')" >&2
+    return 1
+  }
+
+  # PHP resolves a leading 'namespace' segment as the current namespace.
+  [ "$(to_lowercase "${1%%\\*}")" != "namespace" ] || {
+    echo "Error: PHP namespace cannot start with the reserved word 'namespace'" >&2
     return 1
   }
 }
@@ -1467,11 +1509,37 @@ restore_github_references() {
   replace_string_content "__SCAFFOLD_GITHUB_REPOSITORY__" "${github_owner}/${github_repo:-${project}}"
 }
 
+##
+# Replace the PHP namespace placeholder with tokens.
+#
+# The resolved namespace can contain another placeholder, so the tokens keep
+# the bulk replacements from changing it.
+#
+protect_php_namespace() {
+  # The needles are regular expressions, so each backslash is written twice.
+  # JSON escapes the separator, so it needs a needle of its own.
+  replace_string_content 'YourNamespace\\\\YourProject' "__SCAFFOLD_PHP_NAMESPACE_JSON__"
+  replace_string_content 'YourNamespace\\YourProject' "__SCAFFOLD_PHP_NAMESPACE__"
+}
+
+##
+# Put the PHP namespace in place of the protect_php_namespace() tokens.
+#
+# @param $1 string PHP namespace without a trailing separator
+#
+restore_php_namespace() {
+  local php_namespace="${1}"
+
+  replace_string_content "__SCAFFOLD_PHP_NAMESPACE_JSON__" "$(printf '%s' "${php_namespace}" | sed 's/\\/\\\\/g')"
+  replace_string_content "__SCAFFOLD_PHP_NAMESPACE__" "${php_namespace}"
+}
+
 process_internal() {
   local namespace="${1}"
   local project="${2}"
   local author="${3}"
   local project_pascalcase="${4}"
+  local php_namespace="${5}"
   local namespace_lowercase
 
   namespace_lowercase="$(to_lowercase "${namespace}")"
@@ -1490,6 +1558,7 @@ process_internal() {
   replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
   replace_string_content "github: yournamespace" "github: ${github_owner:-yournamespace}"
   protect_github_references
+  protect_php_namespace
 
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
@@ -1499,6 +1568,7 @@ process_internal() {
   replace_string_content "Alex Skrypnyk" "${author}"
 
   restore_github_references "${project}"
+  restore_php_namespace "${php_namespace}"
 
   remove_string_content "Generic project scaffold template"
 
@@ -3478,6 +3548,10 @@ Identity and license (required in non-interactive mode):
 
 Features (enabled by default unless noted; use --no-<name> to disable):
   --php, --no-php                PHP support.
+  --php-namespace=VALUE          Full PHP namespace (e.g. 'Acme\HttpClient').
+                                 Defaults to the namespace followed by the name
+                                 in PascalCase, or to the namespace alone when
+                                 both match.
   --php-command                  Use the Symfony CLI command app (default).
   --no-php-command               Do not use the Symfony CLI command app.
   --php-script                   Use a single-file script instead of the app.
@@ -3622,6 +3696,7 @@ parse_args() {
           exit 1
         fi
         ;;
+      --php-namespace=*) php_namespace="${1#*=}" ;;
 
       --php) use_php="y" ;;
       --no-php) use_php="n" ;;
@@ -3835,6 +3910,18 @@ normalize_inputs() {
 }
 
 ##
+# Resolve and validate the PHP namespace of a project that uses PHP.
+#
+resolve_php_namespace() {
+  [ "${use_php}" = "y" ] || return 0
+
+  # 'composer.json' writes a namespace with a trailing separator.
+  php_namespace="${php_namespace%\\}"
+  : "${php_namespace:=$(php_namespace_default "${namespace}" "${project_pascalcase}")}"
+  validate_php_namespace "${php_namespace}" || exit 1
+}
+
+##
 # Fill any choice not set on the command line with its default value.
 #
 # Mirrors the defaults offered by the interactive prompts so that a
@@ -3921,6 +4008,7 @@ print_summary() {
   echo "Author                           : ${author}"
   echo "License                          : ${license}"
   echo "Use PHP                          : ${use_php}"
+  [ "${use_php}" = "y" ] && echo "  PHP namespace                  : ${php_namespace}"
   echo "  Use CLI command app            : ${use_php_command}"
   echo "    CLI command name             : ${php_command_name}"
   echo "    Build PHAR                   : ${use_php_command_build}"
@@ -4105,6 +4193,7 @@ collect_interactive() {
   license="$(ask_choice "License" "GPL-3.0-or-later" "${LICENSES}")"
 
   use_php="$(ask_yesno "Use PHP")"
+  resolve_php_namespace
 
   use_php_command="n"
   use_php_command_build="n"
@@ -4199,6 +4288,8 @@ collect_noninteractive() {
   normalize_inputs
 
   apply_noninteractive_defaults
+
+  resolve_php_namespace
 
   collect_github_noninteractive
 
@@ -4487,7 +4578,7 @@ process_project() {
 
   remove_composer_cooldown_exemption
 
-  process_internal "${namespace}" "${project}" "${author}" "${project_pascalcase}"
+  process_internal "${namespace}" "${project}" "${author}" "${project_pascalcase}" "${php_namespace}"
 
   process_composer_lock
 

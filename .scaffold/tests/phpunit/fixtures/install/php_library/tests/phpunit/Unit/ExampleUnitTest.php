@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App\Tests\Unit;
+namespace YodasHut\ForceCrystal\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use YodasHut\App\Example;
+use YodasHut\ForceCrystal\Example;
 
 /**
  * Unit tests for the example library class.

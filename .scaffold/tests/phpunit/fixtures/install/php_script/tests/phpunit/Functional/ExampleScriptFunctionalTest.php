@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App\Tests\Functional;
+namespace YodasHut\ForceCrystal\Tests\Functional;
 
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\DataProvider;

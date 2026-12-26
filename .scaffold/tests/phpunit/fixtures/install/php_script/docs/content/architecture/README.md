@@ -8,7 +8,7 @@
 -The PHP stack is a Symfony Console application. The `bin/force-crystal` entry script finds the Composer autoloader and registers the commands from `src/Command/`. It then runs the Symfony `Application` with `roll-dice` as the default command.
 +The PHP stack is a self-contained single-file CLI script, `force-crystal`, with no dependencies on external packages. The business logic lives in `main()`, and the script takes exactly 1 command-line argument. Output goes through `verbose()`, which records every message in an internal buffer.
  
--Commands live in the `YodasHut\App\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
+-Commands live in the `YodasHut\ForceCrystal\Command` namespace, autoloaded PSR-4 from `src/`. `RollDiceCommand` accepts 2 options: `--sides` (default 6, at least 2) and `--count` (default 1, from 1 to 100). It rolls the dice with `random_int()` in `rollDie()` and prints each roll and the total. For an out-of-range or non-integer option, it prints an error and exits with code 1. `SayHelloCommand` is a minimal second command that shows the multi-command structure.
 +2 environment variables make the script testable. `SCRIPT_QUIET=1` suppresses the printed output while the buffer keeps recording. `SCRIPT_RUN_SKIP=1` skips the run, so tests can require the file, call `main()` directly and check the buffer.
  
  ```mermaid

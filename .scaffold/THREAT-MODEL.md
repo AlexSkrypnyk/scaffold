@@ -83,6 +83,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     removes. Enforced: `install.sh` `github_ruleset_update_filter`, `github_upsert_ruleset`.
   - I29 The license value is an entry of the fixed `LICENSES` list before it reaches a file path or a sed expression.
     Enforced: `install.sh` `match_choice`.
+  - I30 A PHP namespace holds only identifier segments joined by single backslashes before it reaches the generated
+    files. Enforced: `install.sh` `validate_php_namespace`.
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
 
 ### S2 Release workflows
@@ -154,7 +156,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S6 Agent settings and skills
 - paths: `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `.scaffold/skills/**`
 - reached by: P6, P1, P3
-- input: text the agent reads, permission entries
+- input: text the agent reads, permission entries, the PHP namespace the update skill copies from `composer.json` into
+  the `install.sh` command
 - invariants:
   - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
   - I14 The update skill grants exact commands and removes them. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 13.

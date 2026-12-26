@@ -813,7 +813,7 @@ final class InstallTest extends UnitTestCase {
     $composer = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json');
     $this->assertJson($composer);
     $this->assertStringNotContainsString('"bin"', $composer);
-    $this->assertStringContainsString('"AcmeApp\\\\App\\\\": "src/"', $composer);
+    $this->assertStringContainsString('"AcmeApp\\\\": "src/"', $composer);
 
     $phpcs = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'phpcs.xml');
     $this->assertStringContainsString('<file>src</file>', $phpcs);
@@ -829,8 +829,58 @@ final class InstallTest extends UnitTestCase {
 
     $readme = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'README.md');
     $this->assertStringNotContainsString('vendor/bin/acme-app', $readme);
-    $this->assertStringContainsString('use AcmeApp\App\Example;', $readme);
+    $this->assertStringContainsString('use AcmeApp\Example;', $readme);
     $this->assertStringContainsString("->greet('World')", $readme);
+  }
+
+  /**
+   * The PHP namespace carries the project name in every generated file.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   * @param string $expected
+   *   PHP namespace without a trailing separator.
+   */
+  #[DataProvider('dataProviderInstallPhpNamespace')]
+  public function testInstallPhpNamespace(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', [...$arguments, '--author=Jane Doe', '--license=MIT', '--no-php-command', '--no-php-script']);
+
+    $this->assertProcessSuccessful();
+
+    $composer = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json'), TRUE, 512, JSON_THROW_ON_ERROR);
+    $this->assertIsArray($composer);
+    $this->assertSame(['psr-4' => [$expected . '\\' => 'src/']], $composer['autoload']);
+    $this->assertIsArray($composer['autoload-dev']);
+    $this->assertSame([$expected . '\\Tests\\' => 'tests/phpunit'], $composer['autoload-dev']['psr-4']);
+
+    $class = self::$sut . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Example.php';
+    $this->assertStringContainsString('namespace ' . $expected . ';', (string) file_get_contents($class));
+
+    $test = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR . 'phpunit' . DIRECTORY_SEPARATOR . 'Unit' . DIRECTORY_SEPARATOR . 'ExampleUnitTest.php');
+    $this->assertStringContainsString('namespace ' . $expected . '\\Tests\\Unit;', $test);
+    $this->assertStringContainsString('use ' . $expected . '\\Example;', $test);
+
+    $agents = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'AGENTS.md');
+    $this->assertStringContainsString('`' . $expected . '\\Tests\\`', $agents);
+
+    $finder = (new Finder())->files()->in(self::$sut)->ignoreDotFiles(FALSE)->exclude(['.git', '.artifacts', 'vendor', 'node_modules']);
+    foreach ($finder as $file) {
+      $this->assertStringNotContainsString('YourProject', $file->getContents(), sprintf('Unprocessed namespace placeholder in "%s".', $file->getRelativePathname()));
+    }
+
+    // The linter compiles the class, so it rejects an invalid namespace.
+    $this->processRun('php', ['-l', $class]);
+    $this->assertProcessSuccessful();
+  }
+
+  public static function dataProviderInstallPhpNamespace(): \Iterator {
+    yield 'namespace and name' => [['--namespace=Acme', '--name=http-client'], 'Acme\HttpClient'];
+    yield 'matching namespace and name' => [['--namespace=AcmeApp', '--name=acme-app'], 'AcmeApp'];
+    yield 'name starting with a digit' => [['--namespace=Acme', '--name=3d-tools'], 'Acme\_3dTools'];
+    yield 'name containing a placeholder' => [['--namespace=Acme', '--name=your-namespace'], 'Acme\YourNamespace'];
+    yield 'explicit namespace' => [['--namespace=AcmeApp', '--name=acme-app', '--php-namespace=AcmeApp\App'], 'AcmeApp\App'];
   }
 
   /**
@@ -1492,7 +1542,7 @@ final class InstallTest extends UnitTestCase {
     // The allowlist holds only while no other shipped '.claude' file needs a
     // substitution.
     $finder = (new Finder())->files()->in(self::$sut . DIRECTORY_SEPARATOR . '.claude')->ignoreDotFiles(FALSE);
-    $placeholders = ['#;', 'YourNamespace', 'yournamespace', 'yourproject', 'Yourproject', 'Your Name'];
+    $placeholders = ['#;', 'YourNamespace', 'YourProject', 'yournamespace', 'yourproject', 'Yourproject', 'Your Name'];
 
     foreach ($finder as $file) {
       foreach ($placeholders as $placeholder) {

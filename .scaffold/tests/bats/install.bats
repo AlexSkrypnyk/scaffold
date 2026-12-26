@@ -46,6 +46,48 @@ load "../../../install.sh"
   dataprovider_run "to_pascalcase" 2
 }
 
+@test "php_namespace_default combines the namespace and the project name" {
+  TEST_CASES=(
+    "Acme" "HttpClient" 'Acme\HttpClient'
+    "AcmeApp" "AcmeApp" "AcmeApp"
+    "GitHub" "Github" "GitHub"
+    "Acme" "AcmeApp" 'Acme\AcmeApp'
+    "Acme" "3dTools" 'Acme\_3dTools'
+    "Acme" "Http2" 'Acme\Http2'
+  )
+
+  dataprovider_run "php_namespace_default" 3
+}
+
+@test "validate_php_namespace accepts valid namespaces" {
+  local value
+
+  for value in 'Acme' 'Acme\HttpClient' 'acme\_3d\Tools2' 'Acme\Namespace' 'NamespaceTools\Acme'; do
+    run validate_php_namespace "${value}"
+    assert_success
+  done
+}
+
+@test "validate_php_namespace rejects invalid namespaces" {
+  local value
+
+  for value in '' '\Acme' $'Acme\\' 'Acme\\HttpClient' 'Acme\3dTools' 'Acme/HttpClient' 'Acme Http'; do
+    run validate_php_namespace "${value}"
+    assert_failure
+    assert_output_contains "PHP namespace must be segments separated by single backslashes"
+  done
+}
+
+@test "validate_php_namespace rejects a leading reserved word" {
+  local value
+
+  for value in 'namespace' 'Namespace\Tools'; do
+    run validate_php_namespace "${value}"
+    assert_failure
+    assert_output_contains "PHP namespace cannot start with the reserved word 'namespace'"
+  done
+}
+
 create_renovate_json() {
   cat >"${1}/renovate.json" <<'RENOVATE'
 {
@@ -1793,6 +1835,75 @@ TOKENS
   assert_equal "${namespace}" "AcmeApp"
   assert_equal "${project}" "acme-app"
   assert_equal "${project_pascalcase}" "AcmeApp"
+}
+
+@test "resolve_php_namespace derives the PHP namespace from the namespace and name" {
+  namespace="Acme"
+  project_pascalcase="HttpClient"
+  use_php="y"
+  resolve_php_namespace
+  assert_equal "${php_namespace}" 'Acme\HttpClient'
+}
+
+@test "resolve_php_namespace keeps an explicit PHP namespace" {
+  local value
+
+  for value in 'AcmeApp\App' $'AcmeApp\\App\\'; do
+    parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --php-namespace="${value}"
+    resolve_php_namespace
+    assert_equal "${php_namespace}" 'AcmeApp\App'
+  done
+}
+
+@test "resolve_php_namespace rejects an invalid PHP namespace" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --php-namespace='Acme/HttpClient'
+  run resolve_php_namespace
+  assert_failure
+  assert_output_contains "PHP namespace must be segments separated by single backslashes"
+}
+
+@test "the reserved word 'namespace' is rejected only with PHP" {
+  parse_args --namespace=Namespace --name=tool --author="Jane Doe" --license=MIT
+  run collect_noninteractive
+  assert_failure
+  assert_output_contains "PHP namespace cannot start with the reserved word 'namespace'"
+
+  parse_args --no-php
+  run collect_noninteractive
+  assert_success
+}
+
+@test "process_internal replaces the PHP namespace in PHP and JSON files" {
+  local tmpdir="${BATS_TEST_TMPDIR}/process_internal_php_namespace"
+  local value
+
+  for value in 'Acme' 'Acme\HttpClient' 'YourNamespace\yourproject'; do
+    rm -Rf "${tmpdir}"
+    mkdir -p "${tmpdir}"
+    printf '# /.editorconfig   export-ignore\n' >"${tmpdir}/.gitattributes"
+    printf '%s\n' 'namespace YourNamespace\YourProject\Command;' >"${tmpdir}/Command.php"
+    printf '%s\n' '"YourNamespace\\YourProject\\Tests\\": "tests/phpunit"' >"${tmpdir}/composer.json"
+
+    pushd "${tmpdir}" >/dev/null || return 1
+    process_internal "Acme" "http-client" "Jane Doe" "HttpClient" "${value}"
+    popd >/dev/null || return 1
+
+    assert_equal "$(cat "${tmpdir}/Command.php")" "namespace ${value}\\Command;"
+
+    assert_equal "$(cat "${tmpdir}/composer.json")" "\"${value/\\/\\\\}\\\\Tests\\\\\": \"tests/phpunit\""
+  done
+}
+
+@test "collect_noninteractive shows the PHP namespace only with PHP" {
+  parse_args --namespace=Acme --name=http-client --author="Jane Doe" --license=MIT
+  run collect_noninteractive
+  assert_success
+  assert_output_contains '  PHP namespace                  : Acme\HttpClient'
+
+  parse_args --no-php
+  run collect_noninteractive
+  assert_success
+  assert_output_not_contains "PHP namespace"
 }
 
 @test "collect_noninteractive applies defaults and prints a summary" {

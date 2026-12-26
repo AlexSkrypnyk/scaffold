@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Tests\Unit;
+namespace YourNamespace\YourProject\Tests\Unit;
 
 use AlexSkrypnyk\PhpunitHelpers\Traits\AssertArrayTrait;
 use PHPUnit\Framework\TestCase;

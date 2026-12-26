@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Tests\Functional;
+namespace YourNamespace\YourProject\Tests\Functional;
 
-use YourNamespace\App\Tests\Unit\ScriptUnitTestCase;
+use YourNamespace\YourProject\Tests\Unit\ScriptUnitTestCase;
 
 /**
  * Base class to functional test scripts.

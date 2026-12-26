@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App;
+namespace YodasHut\ForceCrystal;
 
 /**
  * Example library class.

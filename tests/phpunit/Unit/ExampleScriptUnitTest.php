@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Tests\Unit;
+namespace YourNamespace\YourProject\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\DataProvider;

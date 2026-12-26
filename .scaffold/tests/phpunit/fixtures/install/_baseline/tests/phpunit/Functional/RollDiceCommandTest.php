@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App\Tests\Functional;
+namespace YodasHut\ForceCrystal\Tests\Functional;
 
 use AlexSkrypnyk\PhpunitHelpers\Traits\ApplicationTrait;
 use AlexSkrypnyk\PhpunitHelpers\Traits\AssertArrayTrait;
@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use YodasHut\App\Command\RollDiceCommand;
+use YodasHut\ForceCrystal\Command\RollDiceCommand;
 
 /**
  * Functional test for the RollDiceCommand class.

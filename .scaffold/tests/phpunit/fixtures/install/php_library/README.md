@@ -8,7 +8,7 @@
 -```bash
 -vendor/bin/force-crystal
 +```php
-+use YodasHut\App\Example;
++use YodasHut\ForceCrystal\Example;
 +
 +echo (new Example())->greet('World');
  ```

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Tests\Functional;
+namespace YourNamespace\YourProject\Tests\Functional;
 
 use AlexSkrypnyk\PhpunitHelpers\Traits\ApplicationTrait;
 use AlexSkrypnyk\PhpunitHelpers\Traits\AssertArrayTrait;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use YourNamespace\App\Command\SayHelloCommand;
+use YourNamespace\YourProject\Command\SayHelloCommand;
 
 /**
  * Functional test for the SayHelloCommand class.

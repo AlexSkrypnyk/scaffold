@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Tests\Unit;
+namespace YourNamespace\YourProject\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use YourNamespace\App\Example;
+use YourNamespace\YourProject\Example;
 
 /**
  * Unit tests for the example library class.

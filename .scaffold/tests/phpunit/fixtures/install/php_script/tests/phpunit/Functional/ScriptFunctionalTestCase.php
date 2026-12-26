@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App\Tests\Functional;
+namespace YodasHut\ForceCrystal\Tests\Functional;
 
-use YodasHut\App\Tests\Unit\ScriptUnitTestCase;
+use YodasHut\ForceCrystal\Tests\Unit\ScriptUnitTestCase;
 
 /**
  * Base class to functional test scripts.
