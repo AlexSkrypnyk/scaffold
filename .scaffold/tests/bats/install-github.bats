@@ -132,7 +132,7 @@ gh() {
       ;;
     "api repos/acme/app/commits/"*"/check-runs "*) printf '%s' "${GH_CHECK_RUNS}" ;;
     "api repos/acme/app/actions/runs?check_suite_id="*)
-      grep "^${2#*check_suite_id=} " <<<"${GH_SUITE_PATHS}" | cut -d ' ' -f 2,3 | tr ' ' '\t'
+      grep "^${2#*check_suite_id=} " <<<"${GH_SUITE_PATHS}" | cut -d ' ' -f 2- | tr ' ' '\t'
       ;;
     "api -H Accept: application/vnd.github.raw repos/acme/app/contents/"*)
       local path="${4#repos/acme/app/contents/}"
@@ -3090,6 +3090,20 @@ checks_setup() {
   assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test PHP"
   assert_file_not_contains "${BATS_TEST_TMPDIR}/out" "Windows"
   assert_equal "${github_checks_rule}" "$(github_checks_rule_json $'Lint\nTest PHP')"
+}
+
+@test "github_compute_checks leaves out the checks that only a release pull request adds" {
+  github_setup
+  github_load_repo
+  checks_setup
+
+  GH_CHECK_RUNS="${GH_CHECK_RUNS}"$'4\tabc\tTest PHP on Windows\n5\tabc\tTest docs\n'
+  GH_SUITE_PATHS="${GH_SUITE_PATHS}"$'\n4 pull_request .github/workflows/test.yml release/1\n5 pull_request .github/workflows/test.yml feature/release/1'
+
+  github_compute_checks >"${BATS_TEST_TMPDIR}/out"
+
+  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test docs; Test PHP"
+  assert_file_not_contains "${BATS_TEST_TMPDIR}/out" "Windows"
 }
 
 @test "github_compute_checks reports no check when only a manual run has finished" {

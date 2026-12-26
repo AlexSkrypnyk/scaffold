@@ -105,8 +105,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     part of this surface, because `update` runs their installers with the project's answers. Enforced: `install.sh`
     `update_generate`.
   - I38 Migration notes are printed and never run. Enforced: `install.sh` `update_print_migrations`.
-  - I40 A run started by hand adds no required check to the default branch ruleset. Enforced: `install.sh`
-    `github_compute_checks`.
+  - I40 A run started by hand or by a pull request from a `release/*` branch adds no required check to the default
+    branch ruleset. Enforced: `install.sh` `github_compute_checks`.
 - sinks: `tar` extraction and re-exec, the installers that `update` runs, files of the updated project, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
 

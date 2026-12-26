@@ -3625,7 +3625,7 @@ github_compute_checks() {
 
   local suites="|"
   local check_names=""
-  local line suite sha name run path decision
+  local line suite sha name run event path head decision
 
   while IFS= read -r line; do
     [ -n "${line}" ] || continue
@@ -3641,14 +3641,19 @@ github_compute_checks() {
     else
       decision="n"
 
-      if ! run="$(gh_run api "repos/${slug}/actions/runs?check_suite_id=${suite}" --jq '.workflow_runs[0] | [.event // "", .path // ""] | join("\t")' 2>&1)"; then
+      if ! run="$(gh_run api "repos/${slug}/actions/runs?check_suite_id=${suite}" --jq '.workflow_runs[0] | [.event // "", .path // "", .head_branch // ""] | join("\t")' 2>&1)"; then
         github_section_error "Required checks" "Actions: read" "${run}"
         return $?
       fi
 
-      path="${run#*$'\t'}"
+      IFS=$'\t' read -r event path head <<<"${run}"
 
-      if [ -n "${path}" ] && [ "${run%%$'\t'*}" != "workflow_dispatch" ] && gh_run api -H "Accept: application/vnd.github.raw" "repos/${slug}/contents/${path}?ref=${sha}" 2>/dev/null | github_workflow_has_pull_request "${branch}"; then
+      # These runs start the matrix entries that other pull requests leave out.
+      case "${event}:${head}" in
+        workflow_dispatch:* | pull_request*:release/*) path="" ;;
+      esac
+
+      if [ -n "${path}" ] && gh_run api -H "Accept: application/vnd.github.raw" "repos/${slug}/contents/${path}?ref=${sha}" 2>/dev/null | github_workflow_has_pull_request "${branch}"; then
         decision="y"
       fi
 
