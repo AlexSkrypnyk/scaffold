@@ -84,13 +84,16 @@ EOF;
  * @param string $string
  *   Message to print.
  * @param bool|float|int|string|null ...$args
- *   Arguments to sprintf() the message.
+ *   Arguments to sprintf() the message. Without arguments, the message is
+ *   printed as is.
  *
  * @return array<string>
  *   Array of messages.
  */
 function verbose(string $string, ...$args): array {
-  $string = sprintf($string, ...$args);
+  if ($args !== []) {
+    $string = sprintf($string, ...$args);
+  }
 
   static $buffer = [];
   $buffer[] = $string;
