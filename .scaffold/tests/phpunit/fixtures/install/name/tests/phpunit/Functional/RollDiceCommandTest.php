@@ -2,8 +2,8 @@
  
  declare(strict_types=1);
  
--namespace YodasHut\App\Tests\Functional;
-+namespace JediTemple\App\Tests\Functional;
+-namespace YodasHut\ForceCrystal\Tests\Functional;
++namespace JediTemple\StarForge\Tests\Functional;
  
  use AlexSkrypnyk\PhpunitHelpers\Traits\ApplicationTrait;
  use AlexSkrypnyk\PhpunitHelpers\Traits\AssertArrayTrait;
@@ -11,8 +11,8 @@
  use PHPUnit\Framework\Attributes\DataProvider;
  use PHPUnit\Framework\Attributes\Group;
  use PHPUnit\Framework\TestCase;
--use YodasHut\App\Command\RollDiceCommand;
-+use JediTemple\App\Command\RollDiceCommand;
+-use YodasHut\ForceCrystal\Command\RollDiceCommand;
++use JediTemple\StarForge\Command\RollDiceCommand;
  
  /**
   * Functional test for the RollDiceCommand class.

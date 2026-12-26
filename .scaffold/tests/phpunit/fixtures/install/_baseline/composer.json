@@ -38,12 +38,12 @@
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
-            "YodasHut\\App\\": "src/"
+            "YodasHut\\ForceCrystal\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "YodasHut\\App\\Tests\\": "tests/phpunit"
+            "YodasHut\\ForceCrystal\\Tests\\": "tests/phpunit"
         },
         "classmap": [
             "tests/phpunit"

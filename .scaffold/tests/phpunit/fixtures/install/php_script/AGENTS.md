@@ -48,7 +48,7 @@
 +
  ### Namespace Structure
  
- - Source code: `YodasHut\App\`
+ - Source code: `YodasHut\ForceCrystal\`
 @@ -74,76 +87,10 @@
  ```
  

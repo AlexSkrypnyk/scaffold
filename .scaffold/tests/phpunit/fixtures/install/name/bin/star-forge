@@ -9,8 +9,8 @@
 declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
-use JediTemple\App\Command\RollDiceCommand;
-use JediTemple\App\Command\SayHelloCommand;
+use JediTemple\StarForge\Command\RollDiceCommand;
+use JediTemple\StarForge\Command\SayHelloCommand;
 
 foreach ([
   $GLOBALS['_composer_autoload_path'] ?? NULL,

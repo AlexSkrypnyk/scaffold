@@ -33,7 +33,7 @@
 -
  ### Namespace Structure
  
- - Source code: `YodasHut\App\`
+ - Source code: `YodasHut\ForceCrystal\`
 @@ -135,15 +131,6 @@
  
  

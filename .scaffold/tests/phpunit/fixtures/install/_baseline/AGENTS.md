@@ -34,8 +34,8 @@ To add a Symfony Console command:
 
 ### Namespace Structure
 
-- Source code: `YodasHut\App\`
-- Tests: `YodasHut\App\Tests\`
+- Source code: `YodasHut\ForceCrystal\`
+- Tests: `YodasHut\ForceCrystal\Tests\`
 - Autoloading: PSR-4 through Composer
 
 ## Commands

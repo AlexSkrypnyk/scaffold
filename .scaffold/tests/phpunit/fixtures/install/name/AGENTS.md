@@ -18,10 +18,10 @@
  
  ### Namespace Structure
  
--- Source code: `YodasHut\App\`
--- Tests: `YodasHut\App\Tests\`
-+- Source code: `JediTemple\App\`
-+- Tests: `JediTemple\App\Tests\`
+-- Source code: `YodasHut\ForceCrystal\`
+-- Tests: `YodasHut\ForceCrystal\Tests\`
++- Source code: `JediTemple\StarForge\`
++- Tests: `JediTemple\StarForge\Tests\`
  - Autoloading: PSR-4 through Composer
  
  ## Commands

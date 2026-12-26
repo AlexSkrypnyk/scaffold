@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YodasHut\App\Tests\Unit;
+namespace YodasHut\ForceCrystal\Tests\Unit;
 
 use AlexSkrypnyk\PhpunitHelpers\Traits\AssertArrayTrait;
 use PHPUnit\Framework\TestCase;
