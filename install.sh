@@ -2609,7 +2609,7 @@ github_read_linked_projects() {
   fi
 
   # shellcheck disable=SC2016
-  gh_run api graphql -f "owner=${github_owner}" -f "repo=${github_repo}" -f 'query=query($owner: String!, $repo: String!) { repositoryOwner(login: $owner) { __typename id repository(name: $repo) { id projectsV2(first: 100) { nodes { id url closed title } } } } }' --jq "${1}" 2>&1
+  gh_run api graphql -f "owner=${github_owner}" -f "repo=${github_repo}" -f 'query=query($owner: String!, $repo: String!) { repositoryOwner(login: $owner) { __typename id repository(name: $repo) { id projectsV2(first: 100, query: "is:open") { nodes { id url closed title } } } } }' --jq "${1}" 2>&1
 }
 
 ##

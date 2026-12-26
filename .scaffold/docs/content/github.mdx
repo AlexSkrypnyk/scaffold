@@ -271,7 +271,7 @@ curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --github-proje
 
 `install.sh` links an existing project to the repository and adds only the fields and options it lacks. The project keeps its items, fields and options.
 
-GitHub has no API to turn on a project's built-in workflows. To add new issues to the project automatically, open the project's **Workflows** page and turn on **Auto-add to project**. `install.sh` prints the link after it creates a project.
+GitHub has no API to turn on a project's built-in workflows. To add new issues to the project automatically, open the project's **Workflows** page and edit **Auto-add to project**. Select your repository, set the filter to `is:issue`, then save and turn on the workflow. `install.sh` prints the link after it creates a project.
 
 <details>
 <summary>How a later run finds the project, and when it skips the section</summary>
