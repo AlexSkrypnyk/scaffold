@@ -77,9 +77,7 @@ CURL);
     $this->assertProcessOutputNotContains('Steps for Scaffold 2.0.0');
     $this->assertProcessOutputNotContains('Conflicts to resolve');
 
-    $answers = json_decode((string) file_get_contents($this->project . '/.scaffold.json'), TRUE, 512, JSON_THROW_ON_ERROR);
-    $this->assertIsArray($answers);
-    $this->assertSame(self::TO, $answers['version']);
+    $this->assertNoScaffoldFiles($this->project);
 
     // The example code is the only difference from a new install.
     $this->git($expected, ['checkout', '--quiet', '--', '.']);
@@ -108,10 +106,11 @@ CURL);
     $this->createArchives();
     $this->createProject(self::FROM, $this->project);
 
-    // Edits far from the template's change, a deleted file, removed and changed
-    // example code, and a changed manifest.
+    // Edits far from the template's change, a deleted file, a deleted feature,
+    // removed and changed example code, and a changed manifest.
     $editorconfig = (string) file_get_contents($this->project . '/.editorconfig');
     File::dump($this->project . '/.editorconfig', "# Local edit.\n\n\n\n" . $editorconfig);
+    File::remove($this->project . '/phpcs.xml');
     File::remove($this->project . '/renovate.json');
     File::remove($this->project . '/src');
     File::dump($this->project . '/src/Client.php', "<?php\n");
@@ -128,8 +127,11 @@ CURL);
     $this->assertStringStartsWith('# Local edit.', $updated);
     $this->assertStringContainsString('# Template change.', $updated);
 
+    $this->assertFileDoesNotExist($this->project . '/phpcs.xml');
+    $this->assertProcessOutputContains("Deleted by the project and not brought back (1):\n  phpcs.xml");
+
     $this->assertFileDoesNotExist($this->project . '/renovate.json');
-    $this->assertProcessOutputContains("Deleted by the project and not brought back (1):\n  renovate.json");
+    $this->assertProcessOutputContains('  --no-renovate');
 
     $this->assertSame(['.', '..', 'Client.php'], scandir($this->project . '/src'));
     $this->assertSame("# My own readme\n", file_get_contents($this->project . '/README.md'));
@@ -169,7 +171,7 @@ CURL);
     $this->git($this->project, ['switch', '--quiet', 'main']);
     File::dump($this->project . '/untracked.txt', '');
 
-    $this->runUpdate(['--dry-run']);
+    $this->runUpdate(['--from=' . self::FROM, '--dry-run']);
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains('Dry run: Scaffold 7.0.0 -> 7.1.0. No file was changed.');
     $this->assertProcessOutputContains("Added (1):\n  .github/new.yml");
@@ -179,12 +181,12 @@ CURL);
   }
 
   /**
-   * A project created from a 1.x release has no answers file.
+   * A project created from a 1.x release moves to the new version.
    *
    * @param list<string> $arguments
    *   Command-line arguments passed to the install.
-   * @param array<string, bool|string> $expected
-   *   Answers that the update saves.
+   * @param list<string> $expected
+   *   Options that the update reads from the project's files.
    */
   #[DataProvider('dataProviderUpdateFromFirstMajor')]
   public function testUpdateFromFirstMajor(string $version, string $installer, array $arguments, array $expected): void {
@@ -192,6 +194,7 @@ CURL);
     $this->processCwd = $root;
     $this->processRun('git', ['archive', '--format=tar.gz', '--prefix=scaffold/', '--output=' . self::$tmp . '/archives/' . $version . '.tar.gz', $version]);
     $this->assertProcessSuccessful('The release tags are missing. Run "git fetch --tags".');
+    $this->createArchive(self::FROM);
     $this->createArchive(self::TO);
 
     $this->createProject($version, $this->project, $arguments, $installer);
@@ -207,75 +210,109 @@ CURL);
     }
     $license = $this->projectLicense();
 
-    $this->runUpdate();
+    $this->runUpdate([]);
     $this->assertProcessFailed();
-    $this->assertProcessErrorOutputContains('.scaffold.json not found. Pass the Scaffold version');
+    $this->assertProcessErrorOutputContains('pass the Scaffold version that the project was created with');
 
     $this->runUpdate(['--from=' . $version]);
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains('Steps for Scaffold 2.0.0');
 
-    $answers = json_decode((string) file_get_contents($this->project . '/.scaffold.json'), TRUE, 512, JSON_THROW_ON_ERROR);
-    $this->assertIsArray($answers);
-    $this->assertSame(['version' => self::TO] + $expected, array_intersect_key($answers, ['version' => ''] + $expected));
+    foreach ($expected as $option) {
+      $this->assertProcessOutputContains("\n  " . $option . "\n");
+    }
+    $this->assertNoScaffoldFiles($this->project);
 
     foreach ($owned as $path => $expected_content) {
       $this->assertStringEqualsFile($this->project . '/' . $path, (string) $expected_content);
     }
     $this->assertSame($license, $this->projectLicense());
 
-    // The next update needs no option.
+    // The next update reads the same answers from the updated files.
     $this->commit();
-    $this->runUpdate();
+    $this->runUpdate(['--from=' . self::FROM, '--dry-run']);
+    foreach ($expected as $option) {
+      $this->assertProcessOutputContains("\n  " . $option . "\n");
+    }
+
+    $this->runUpdate(['--from=' . self::TO]);
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains('The project is already on Scaffold 7.1.0.');
   }
 
   public static function dataProviderUpdateFromFirstMajor(): \Iterator {
     yield '1.10.0 defaults' => ['1.10.0', 'install.sh', [], [
-      'namespace' => 'Acme',
-      'name' => 'http-client',
-      'author' => 'Jane Doe',
-      'license' => 'GPL-3.0-or-later',
-      'php' => TRUE,
-      'php-namespace' => 'Acme\App',
-      'php-command' => TRUE,
-      'php-command-name' => 'http-client',
-      'phar' => TRUE,
-      'php-script' => FALSE,
-      'nodejs' => TRUE,
-      'nodejs-typescript' => FALSE,
-      'nodejs-library' => FALSE,
-      'shell' => TRUE,
-      'shell-command-name' => 'http-client',
-      'docker' => FALSE,
-      'audit' => TRUE,
-      'schedule' => TRUE,
-      'windows' => FALSE,
-      'ai' => TRUE,
-      'keep' => FALSE,
+      '--namespace=Acme',
+      '--name=http-client',
+      '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
+      '--php',
+      '--php-namespace=Acme\App',
+      '--php-command',
+      '--php-command-name=http-client',
+      '--phar',
+      '--no-php-script',
+      '--nodejs',
+      '--no-nodejs-typescript',
+      '--no-nodejs-library',
+      '--shell',
+      '--shell-command-name=http-client',
+      '--no-docker',
+      '--audit',
+      '--schedule',
+      '--no-windows',
+      '--ai',
+      '--no-keep',
     ]];
     yield '1.10.0 custom' => ['1.10.0', 'install.sh', ['--php-script-name=run', '--no-nodejs', '--shell-command-name=tool', '--docker-image-name=acme/api', '--docker-registry=dockerhub', '--windows', '--no-schedule', '--no-docs', '--ai-arch-docs=plantuml'], [
-      'php-command' => FALSE,
-      'php-script' => TRUE,
-      'php-script-name' => 'run',
-      'nodejs' => FALSE,
-      'shell-command-name' => 'tool',
-      'docker' => TRUE,
-      'docker-registry' => 'dockerhub',
-      'docker-image-name' => 'acme/api',
-      'docs' => FALSE,
-      'schedule' => FALSE,
-      'windows' => TRUE,
+      '--no-php-command',
+      '--php-script',
+      '--php-script-name=run',
+      '--no-nodejs',
+      '--shell-command-name=tool',
+      '--docker',
+      '--docker-registry=dockerhub',
+      '--docker-image-name=acme/api',
+      '--no-docs',
+      '--no-schedule',
+      '--windows',
     ]];
     yield '1.0.0' => ['1.0.0', 'init.sh', [], [
-      'name' => 'http-client',
-      'license' => 'proprietary',
-      'php-namespace' => 'Acme\App',
-      'php-command' => TRUE,
-      'php-command-name' => 'http-client',
-      'shell' => TRUE,
+      '--name=http-client',
+      '--license=proprietary',
+      '--php-namespace=Acme\App',
+      '--php-command',
+      '--php-command-name=http-client',
+      '--shell',
     ]];
+  }
+
+  /**
+   * An update reads back every option that the project was installed with.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to the install.
+   */
+  #[DataProvider('dataProviderUpdateReadsInstallOptions')]
+  public function testUpdateReadsInstallOptions(array $arguments): void {
+    $this->createArchive(self::FROM);
+    $this->createProject(self::FROM, $this->project, $arguments);
+
+    // The update prints the options before the first download, so a version
+    // without an archive stops it there.
+    $this->runUpdate(['--from=6.0.0', '--dry-run']);
+    $this->assertProcessFailed();
+
+    foreach (array_merge(['--namespace=Acme', '--name=http-client', '--author=Jane Doe', '--license=MIT'], $arguments) as $option) {
+      $this->assertProcessOutputContains("\n  " . $option . "\n");
+    }
+  }
+
+  public static function dataProviderUpdateReadsInstallOptions(): \Iterator {
+    yield 'PHP command, custom names, Docker on GHCR' => [['--php-namespace=Other\Deep\App', '--php-command-name=run', '--no-phar', '--shell-command-name=tool', '--docker', '--docker-registry=ghcr', '--docker-image-name=acme/api', '--test-actions']];
+    yield 'PHP library, Node.js library in TypeScript' => [['--php', '--no-php-command', '--no-php-script', '--nodejs', '--nodejs-typescript', '--nodejs-library', '--no-shell', '--no-docker', '--windows', '--no-schedule']];
+    yield 'Node.js only' => [['--no-php', '--nodejs', '--no-nodejs-typescript', '--no-nodejs-library', '--no-shell', '--schedule', '--no-windows']];
+    yield 'PHP script, no features' => [['--php-script-name=run', '--no-nodejs', '--no-shell', '--no-release-drafter', '--no-pr-autoassign', '--no-funding', '--no-pr-template', '--no-renovate', '--no-docs', '--no-test-actions', '--no-audit', '--no-ai', '--keep']];
   }
 
   /**
@@ -286,6 +323,7 @@ CURL);
 
     File::dump(self::$sut . '/.editorconfig', file_get_contents(self::$sut . '/.editorconfig') . "# Template change.\n");
     File::dump(self::$sut . '/renovate.json', str_replace('{', "{\n  \"description\": \"Template change.\",", substr((string) file_get_contents(self::$sut . '/renovate.json'), 0, 1)) . substr((string) file_get_contents(self::$sut . '/renovate.json'), 1));
+    File::dump(self::$sut . '/phpcs.xml', file_get_contents(self::$sut . '/phpcs.xml') . "<!-- Template change. -->\n");
     File::dump(self::$sut . '/composer.json', str_replace('"mikey179/vfsstream": "^1.6.13"', '"mikey179/vfsstream": "^1.6.12"', (string) file_get_contents(self::$sut . '/composer.json')));
     File::dump(self::$sut . '/src/Command/RollDiceCommand.php', file_get_contents(self::$sut . '/src/Command/RollDiceCommand.php') . "// Template change.\n");
     File::dump(self::$sut . '/.github/new.yml', "new: true\n");
@@ -299,7 +337,6 @@ CURL);
    * Archive the SUT as a version of the template.
    */
   protected function createArchive(string $version): void {
-    File::dump(self::$sut . '/.scaffold/archive.txt', sprintf("version=%s\ncommit=%s\n", $version, str_repeat('a', 40)));
     $this->processCwd = self::$tmp;
     $this->processRun('tar', ['-czf', self::$tmp . '/archives/' . $version . '.tar.gz', '--exclude=node_modules', '--exclude=vendor', '--exclude=.git', '-C', dirname(self::$sut), basename(self::$sut)]);
     $this->assertProcessSuccessful();
@@ -374,7 +411,7 @@ CURL);
    * @param list<string> $arguments
    *   Command-line arguments passed to the command.
    */
-  protected function runUpdate(array $arguments = []): void {
+  protected function runUpdate(array $arguments = ['--from=' . self::FROM]): void {
     $this->processCwd = $this->project;
     $script = sprintf('cat %s | bash -s -- update %s', escapeshellarg(self::$sut . '/install.sh'), implode(' ', array_map(escapeshellarg(...), $arguments)));
     $this->processRun('bash', ['-c', $script], [], ['PATH' => self::$tmp . '/bin:' . getenv('PATH')]);

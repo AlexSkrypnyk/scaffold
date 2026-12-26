@@ -10,6 +10,7 @@ use AlexSkrypnyk\PhpunitHelpers\Traits\SerializableClosureTrait;
 use AlexSkrypnyk\PhpunitHelpers\Traits\TuiTrait;
 use AlexSkrypnyk\PhpunitHelpers\UnitTestCase as UpstreamUnitTestCase;
 use AlexSkrypnyk\Snapshot\Testing\SnapshotTrait;
+use Symfony\Component\Finder\Finder;
 
 abstract class UnitTestCase extends UpstreamUnitTestCase {
 
@@ -87,6 +88,15 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
    */
   public static function locationsFixturesDir(): string {
     return 'fixtures';
+  }
+
+  /**
+   * Assert that a generated project holds no file that belongs to Scaffold.
+   */
+  protected function assertNoScaffoldFiles(string $directory): void {
+    $finder = Finder::create()->in($directory)->ignoreDotFiles(FALSE)->ignoreVCS(TRUE)->exclude(['vendor', 'node_modules'])->name('/scaffold/i');
+
+    $this->assertSame([], array_keys(iterator_to_array($finder)), 'A generated project must hold no Scaffold file.');
   }
 
 }

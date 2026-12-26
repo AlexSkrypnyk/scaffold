@@ -1,2 +1,0 @@
-version=$Format:%(describe:tags)$
-commit=$Format:%H$

@@ -1,9 +1,0 @@
-@@ -14,7 +14,7 @@
-     "php-script-name": "",
-     "php-mutation": false,
-     "nodejs": true,
--    "nodejs-typescript": false,
-+    "nodejs-typescript": true,
-     "nodejs-library": false,
-     "shell": true,
-     "shell-command-name": "force-crystal",

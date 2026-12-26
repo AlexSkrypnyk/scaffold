@@ -157,7 +157,7 @@ curl -fsSL https://getscaffold.dev/install.sh | \
   bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
 ```
 
-To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To repeat an install, pass the `.scaffold.json` it saved, for example `--answers=../acme-app/.scaffold.json`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
+To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
 
 </details>
 
@@ -205,10 +205,10 @@ The [GitHub repository setup](https://getscaffold.dev/github) page lists the tok
 To merge the changes of the latest Scaffold release into a generated project, create a branch with no uncommitted changes. Then run the following command in the project's root directory:
 
 ```bash
-curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=VERSION
 ```
 
-The command keeps your own code and edits, and never commits. It marks a clash with git conflict markers, and its summary lists the files to compare by hand. To list the changes first, add `--dry-run`. For a project created before Scaffold 2.0, add its version, such as `--from=1.10.0`.
+Replace `VERSION` with the Scaffold version that the project was created with or last updated to, such as `1.10.0`. The command keeps your own code and edits, and never commits. It marks a clash with git conflict markers, and its summary lists the files to compare by hand. To list the changes first, add `--dry-run`.
 
 Or ask your AI agent to "update scaffold". The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill, which runs the command, resolves the conflicts and opens a pull request. [Update a project](https://getscaffold.dev/update) covers both ways.
 

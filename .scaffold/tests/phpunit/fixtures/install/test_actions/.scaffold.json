@@ -1,9 +1,0 @@
-@@ -27,7 +27,7 @@
-     "pr-template": true,
-     "renovate": true,
-     "docs": true,
--    "test-actions": false,
-+    "test-actions": true,
-     "audit": true,
-     "schedule": true,
-     "windows": false,

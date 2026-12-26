@@ -36,7 +36,6 @@ commit_project() {
 #
 create_update() {
   create_project
-  update_project="${PWD}"
   update_dir="${BATS_TEST_TMPDIR}/update"
   update_from="1.0.0"
   update_to="2.0.0"
@@ -150,38 +149,14 @@ write_versions() {
   assert_output_contains "a detached HEAD"
 }
 
-@test "update_resolve_from reads a release from the answers file" {
-  cd "${BATS_TEST_TMPDIR}" || return 1
-  answers_path=".scaffold.json"
-
+@test "update_resolve_from needs the version of the project" {
   run update_resolve_from
   assert_failure
-  assert_output_contains ".scaffold.json not found. Pass the Scaffold version"
+  assert_output_contains "Error: pass the Scaffold version that the project was created with or last updated to"
 
-  printf '{\n    "version": "2.1.0",\n    "commit": ""\n}\n' >.scaffold.json
+  archive_from="2.1.0"
   update_resolve_from
   assert_equal "${update_from}" "2.1.0"
-
-  archive_from="main"
-  update_resolve_from
-  assert_equal "${update_from}" "main"
-}
-
-@test "update_resolve_from never takes a commit from the answers file" {
-  cd "${BATS_TEST_TMPDIR}" || return 1
-  answers_path=".scaffold.json"
-  local sha="0123456789abcdef0123456789abcdef01234567"
-
-  printf '{\n    "version": "dev",\n    "commit": "%s"\n}\n' "${sha}" >.scaffold.json
-  run update_resolve_from
-  assert_failure
-  assert_output_contains "names no Scaffold release"
-  assert_output_contains "The file names commit ${sha}. Check that it is on the 'main' branch"
-
-  printf '{\n    "version": "../../../evil/repo",\n    "commit": ""\n}\n' >.scaffold.json
-  run update_resolve_from
-  assert_failure
-  assert_output_not_contains "The file names commit"
 }
 
 @test "update_resolve_to picks the target version" {
@@ -341,40 +316,61 @@ JSON
   assert_equal "${use_docker}${use_shell}${use_windows}${remove_self}" "yyyy"
 }
 
-@test "update_resolve_answers refuses to change a saved answer" {
+@test "update_resolve_answers lists 1 option per answer of the project" {
   cd "${BATS_TEST_TMPDIR}" || return 1
-  (
-    parse_args --namespace=Acme --name=app --author="Jane Doe" --license=MIT --no-docker
-    collect_noninteractive >/dev/null
-    write_answers
-  )
-  sed -i.bak '/"windows"/d' .scaffold.json
-  answers_path=".scaffold.json"
+  printf '{\n    "name": "acme/app",\n    "license": "MIT",\n    "autoload": {\n        "psr-4": {\n            "Acme\\\\App\\\\": "src/"\n        }\n    },\n    "bin": [\n        "bin/run"\n    ]\n}\n' >composer.json
+  parse_args --author="Jane O'Doe" --keep --windows
 
-  run update_resolve_answers --no-windows --docker --name=other
-  assert_failure
-  assert_output_contains "Error: an update can't change an answer saved in .scaffold.json:"
-  assert_output_contains "--docker: y"
-  assert_output_contains "--name: other"
+  update_resolve_answers >output.txt
+  assert_equal "$(printf '%s\n' "${update_options[@]}")" "--namespace=Acme
+--name=app
+--author=Jane O'Doe
+--license=MIT
+--php
+--php-namespace=Acme\\App
+--php-command
+--php-command-name=run
+--no-phar
+--no-php-script
+--no-nodejs
+--no-nodejs-typescript
+--no-nodejs-library
+--no-shell
+--no-docker
+--no-release-drafter
+--no-pr-autoassign
+--no-funding
+--no-pr-template
+--no-renovate
+--no-docs
+--no-test-actions
+--no-audit
+--no-schedule
+--windows
+--no-ai
+--keep"
 
-  run update_resolve_answers
-  assert_failure
-  assert_output_contains "has no answer for: --windows"
-
-  update_resolve_answers --windows --no-docker
-  assert_equal "${use_windows}" "y"
-  assert_equal "${project}" "app"
+  assert_file_contains output.txt "Answers read from the project's files (27):"
+  assert_file_contains output.txt "  --php-command-name=run"
+  assert_file_contains output.txt "To correct an answer, run the command again with the right option."
 }
 
-@test "update_resolve_answers prints the detected answers" {
-  cd "${BATS_TEST_TMPDIR}" || return 1
-  answers_path=".scaffold.json"
-  printf '{\n    "name": "acme/app",\n    "license": "MIT"\n}\n' >composer.json
-  author="Jane Doe"
+@test "every answer is an option of parse_args" {
+  local entry key variable type parent
 
-  run update_resolve_answers
-  assert_success
-  assert_output_contains "Project                          : app"
+  for entry in "${ANSWERS[@]}"; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+
+    case "${type}" in
+      flag | not)
+        run parse_args "--${key}"
+        assert_success
+        run parse_args "--no-${key}"
+        assert_success
+        ;;
+      *) assert_file_contains "${BATS_TEST_DIRNAME}/../../../install.sh" "      --${key}=" ;;
+    esac
+  done
 }
 
 @test "arch_docs_option repeats the architecture docs of the project" {
@@ -606,7 +602,6 @@ create_version() {
 
   mkdir -p "${dir}/pkg/.scaffold/migrations"
   echo "Notes of ${1}" >"${dir}/pkg/.scaffold/migrations/${1}.md"
-  printf 'version=%s\ncommit=0123456789abcdef0123456789abcdef01234567\n' "${1}" >"${dir}/pkg/.scaffold/archive.txt"
   echo "version ${1}" >"${dir}/pkg/config.txt"
   printf '%s\nrm -Rf .scaffold install.sh\n' "${3}" >"${dir}/pkg/${2}"
   tar -czf "${BATS_TEST_TMPDIR}/${1}.tar.gz" -C "${dir}" pkg
@@ -626,7 +621,7 @@ create_updatable_project() {
   # shellcheck disable=SC2016
   create_version 1.0.0 init.sh 'case x in --namespace=*) ;; --no-docker) ;; esac; echo "$*" >"${BATS_TEST_TMPDIR}/args.txt"'
   # shellcheck disable=SC2016
-  create_version 2.0.0 install.sh 'case x in --answers=*) ;; --github-owner=*) ;; esac; echo "$1 $2" | sed "s/=.*json/=FILE/" >args.txt'
+  create_version 2.0.0 install.sh 'case x in --name=*) ;; --github-owner=*) ;; esac; echo "$*" >args.txt'
   create_updatable_project
 
   run main update --from=1.0.0 --ref=2.0.0
@@ -635,16 +630,36 @@ create_updatable_project() {
   assert_output_contains "Notes of 2.0.0"
   assert_output_not_contains "Notes of 1.0.0"
   assert_equal "$(cat config.txt)" "version 2.0.0"
-  assert_equal "$(cat args.txt)" "--answers=FILE --github-owner=acme-org"
+  assert_equal "$(cat args.txt)" "--name=app --github-owner=acme-org"
   assert_equal "$(cat "${BATS_TEST_TMPDIR}/args.txt")" "--namespace=Acme --no-docker"
-  assert_file_contains .scaffold.json '"version": "2.0.0"'
-  assert_file_contains .scaffold.json '"name": "app"'
+  assert_output_contains "Name 2.0.0 in the commit message"
+  assert_equal "$(git status --porcelain | tr '\n' ' ')" " A args.txt  M config.txt "
   assert_equal "$(find .git -maxdepth 1 -name "scaffold-update*")" ""
 
   commit_project
-  run main update --ref=2.0.0
+  run main update --from=2.0.0 --ref=2.0.0
   assert_success
   assert_output "The project is already on Scaffold 2.0.0."
+}
+
+@test "main update names a target that is not a release by its ref" {
+  create_version 1.0.0 install.sh ':'
+  create_version main install.sh ':'
+  create_updatable_project
+
+  run main update --from=1.0.0 --ref=main --dry-run
+  assert_success
+  assert_output_contains "Dry run: Scaffold 1.0.0 -> main. No file was changed."
+  assert_output_not_contains "in the commit message"
+  assert_equal "$(git status --porcelain)" ""
+}
+
+@test "main update needs --from" {
+  create_updatable_project
+
+  run main update --ref=2.0.0
+  assert_equal "${status}" "1"
+  assert_output_contains "such as --from=1.10.0"
 }
 
 @test "main update exits with 2 on a conflict" {
@@ -691,46 +706,6 @@ create_updatable_project() {
   create_version 1.0.0 install.sh 'case x in --author=*) ;; esac; : "s/[\\&!]/"'
   run main update --from=1.0.0 --ref=2.0.0 --author='A!e;id'
   assert_success
-}
-
-@test "update_read_target names a target without a version record" {
-  create_update
-  mkdir -p "${update_dir}/target/.scaffold"
-  SCAFFOLD_VERSION="dev"
-
-  update_to="1.9.0"
-  update_read_target "${update_dir}/target"
-  assert_equal "${update_to}" "1.9.0"
-  assert_equal "${template_version}" "1.9.0"
-
-  update_to=""
-  archive_ref="main"
-  update_read_target "${update_dir}/target"
-  assert_equal "${update_to}" "main"
-  assert_equal "${template_version}" "dev"
-}
-
-@test "update_read_target ignores the release of the running installer" {
-  create_update
-  mkdir -p "${update_dir}/target/.scaffold"
-  SCAFFOLD_VERSION="2.0.0"
-  archive_ref="1.10.0"
-  update_to="1.10.0"
-
-  update_read_target "${update_dir}/target"
-  assert_equal "${update_to}" "1.10.0"
-  assert_equal "${template_version}" "1.10.0"
-  assert_equal "${SCAFFOLD_VERSION}" "2.0.0"
-}
-
-@test "main update rejects --answers" {
-  create_project
-  echo "{}" >"${BATS_TEST_TMPDIR}/answers.json"
-
-  run main update --answers="${BATS_TEST_TMPDIR}/answers.json"
-  assert_failure
-  assert_output_contains "Error: --answers doesn't work with the 'update' command"
-  assert_equal "$(cat "${BATS_TEST_TMPDIR}/answers.json")" "{}"
 }
 
 @test "main rejects --from without the update command" {

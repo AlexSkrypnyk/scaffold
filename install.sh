@@ -43,9 +43,6 @@
 # Merge the changes of the latest Scaffold release into an existing project:
 # curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
 #
-# Repeat an install from the answers it saved:
-# ./install.sh --answers=.scaffold.json
-#
 # Run "./install.sh --help" for the full list of options.
 #
 # shellcheck disable=SC2162,SC2015
@@ -167,17 +164,12 @@ GITHUB_ACTIONS_APP_ID=15368
 # Licenses a generated project can use: SPDX identifiers and "proprietary".
 LICENSES="GPL-3.0-or-later MIT Apache-2.0 BSD-3-Clause proprietary"
 
-# File in a generated project that holds the Scaffold version and the answers.
-ANSWERS_FILE=".scaffold.json"
-
-# Answers saved in ANSWERS_FILE as "key|variable|type|parent". A key is the
-# name of the option that sets the answer. Types:
+# Answers that change the project files, as "key|variable|type|parent". A key
+# is the name of the option that sets the answer. Types:
 #   text: a string
-#   flag: "y" or "n", saved as true or false
-#   not:  a flag saved as its opposite
-# An answer with a parent variable is saved as an empty string unless the
-# parent is "y".
-# Only the listed variables are saved, so never list one that holds a secret.
+#   flag: "y" or "n"
+#   not:  a flag whose option means the opposite
+# An answer with a parent variable applies only when the parent is "y".
 #
 # kcov cannot trace the rows of a multi-line array.
 # LCOV_EXCL_START
@@ -216,20 +208,6 @@ ANSWERS=(
   "keep|remove_self|not|"
 )
 # LCOV_EXCL_STOP
-
-# File to read the answers from, passed as --answers.
-answers_path=""
-
-# Options built from the answers file, and the options it has no answer for.
-answers_args=()
-answers_missing=()
-
-# File in the template that names the version and commit of its archive.
-ARCHIVE_INFO_FILE=".scaffold/archive.txt"
-
-# Version and commit of the template that this run installs.
-template_version=""
-template_commit=""
 
 # Labels applied to the GitHub repository as "name|colour|description".
 GITHUB_LABELS=(
@@ -299,20 +277,20 @@ GITHUB_CANARY_WORKFLOW=".github/workflows/test-docker.yml"
 # release of SCAFFOLD_VERSION", or the default branch for "dev".
 archive_ref=""
 
-# Ref of the Scaffold version that a project is on, passed as --from. Empty
-# means "the version in the answers file".
+# Ref of the Scaffold version that a project is on, passed as --from.
 archive_from=""
 
 # Sub-command: "install" initialises the template, "github" only configures
 # the GitHub repository, "update" merges template changes into a project.
 subcommand="install"
 
-# Versions of an update, the project directory, and the directory that holds
-# the 2 generated versions.
+# Versions of an update, and the directory that holds the 2 generated versions.
 update_from=""
 update_to=""
-update_project=""
 update_dir=""
+
+# Options that repeat the project's answers in the installer of a version.
+update_options=()
 
 # Files of an update by outcome, and the lock files that need a refresh.
 update_changed=()
@@ -863,188 +841,6 @@ validate_identity_value() {
 
   echo "Error: ${label} derived from ${source} is invalid: '${value}'. Pass ${option} explicitly." >&2
   exit 1
-}
-
-#-------------------------------------------------------------------------------
-# SAVED ANSWERS
-#-------------------------------------------------------------------------------
-
-##
-# Resolve the version and commit of the template in the current directory.
-#
-# The archive's own record wins, because the script in an archive carries no
-# version. A git commit counts only in a clone of the template: any other
-# repository has a history of its own.
-#
-# Sets template_version to a release or "dev", and template_commit to the
-# commit of a "dev" template when it is known.
-#
-resolve_template_source() {
-  local version=""
-  local commit=""
-
-  if [ -f "${ARCHIVE_INFO_FILE}" ]; then
-    version="$(sed -n 's/^version=//p' "${ARCHIVE_INFO_FILE}")"
-    commit="$(sed -n 's/^commit=//p' "${ARCHIVE_INFO_FILE}")"
-  fi
-
-  # Outside an archive, the file holds the placeholders that git expands.
-  if [[ ! ${commit} =~ ^[0-9a-f]{40}$ ]]; then
-    version="${SCAFFOLD_VERSION}"
-    commit=""
-
-    if [ "${version}" = "dev" ] && [ "$(to_lowercase "$(origin_slug)")" = "alexskrypnyk/scaffold" ]; then
-      version="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
-      commit="$(git rev-parse HEAD 2>/dev/null || true)"
-    fi
-  fi
-
-  # 'git describe' appends the distance and the hash to the tag of an ancestor.
-  if ! is_release_version "${version}" || [[ ${version} =~ -[0-9]+-g[0-9a-f]+$ ]]; then
-    version="dev"
-  fi
-
-  template_version="${version}"
-  template_commit=""
-  [ "${version}" != "dev" ] || template_commit="${commit}"
-}
-
-##
-# Record the version of a release installer in the template it downloaded.
-#
-# A template chosen by --ref or SCAFFOLD_ARCHIVE_URL is not the one of the
-# installer's release, so it keeps the record of its archive.
-#
-stamp_template_source() {
-  [ "${SCAFFOLD_VERSION}" != "dev" ] || return 0
-  [ -n "${SCAFFOLD_COMMIT}" ] || return 0
-  [ -z "${archive_ref}" ] || return 0
-  [ -z "${SCAFFOLD_ARCHIVE_URL:-}" ] || return 0
-
-  printf 'version=%s\ncommit=%s\n' "${SCAFFOLD_VERSION}" "${SCAFFOLD_COMMIT}" >"${ARCHIVE_INFO_FILE}"
-}
-
-##
-# Print a string as a JSON string.
-#
-# @param $1 string Value
-#
-json_string() {
-  printf '"%s"' "$(printf '%s' "${1}" | sed 's/[\\"]/\\&/g')"
-}
-
-##
-# Write the template version and every answer to ANSWERS_FILE.
-#
-# Each key takes 1 line, so load_answers() can read the file without a JSON
-# parser.
-#
-write_answers() {
-  local entry key variable type parent value
-  local json
-
-  json="{"$'\n'"    \"version\": $(json_string "${template_version}")"
-  json="${json},"$'\n'"    \"commit\": $(json_string "${template_commit}")"
-
-  for entry in "${ANSWERS[@]}"; do
-    IFS='|' read -r key variable type parent <<<"${entry}"
-    value="${!variable:-}"
-
-    case "${type}" in
-      flag) [ "${value}" = "y" ] && value="true" || value="false" ;;
-      not) [ "${value}" = "n" ] && value="true" || value="false" ;;
-      *)
-        [ -z "${parent}" ] || [ "${!parent:-}" = "y" ] || value=""
-        value="$(json_string "${value}")"
-        ;;
-    esac
-
-    json="${json},"$'\n'"    \"${key}\": ${value}"
-  done
-
-  printf '%s\n}\n' "${json}" >"${ANSWERS_FILE}"
-}
-
-##
-# Convert the answers file to the options that repeat its answers.
-#
-# Fills answers_args with the options, and answers_missing with the entries of
-# ANSWERS that the file does not hold. An empty string is an answer that did
-# not apply, so it adds no option.
-#
-# @param $1 string Path to the answers file
-#
-# @return int 1 when a value has the wrong type.
-#
-load_answers() {
-  local file="${1}"
-  local entry key variable type parent value
-
-  answers_args=()
-  answers_missing=()
-
-  for entry in "${ANSWERS[@]}"; do
-    IFS='|' read -r key variable type parent <<<"${entry}"
-    value="$(sed -n "s/^[[:space:]]*\"${key}\"[[:space:]]*:[[:space:]]*\(.*[^,[:space:]]\)[[:space:]]*,\{0,1\}[[:space:]]*\$/\1/p" "${file}" | head -n 1)"
-
-    if [ -z "${value}" ]; then
-      answers_missing+=("${entry}")
-      continue
-    fi
-
-    case "${type}:${value}" in
-      flag:true | not:true) answers_args+=("--${key}") ;;
-      flag:false | not:false) answers_args+=("--no-${key}") ;;
-      text:\"*\")
-        value="${value#\"}"
-        value="$(printf '%s' "${value%\"}" | sed 's/\\\(["\\/]\)/\1/g')"
-        [ -n "${value}" ] || continue
-
-        answers_args+=("--${key}=${value}")
-        ;;
-      *)
-        echo "Error: Invalid value for '${key}' in ${file}: ${value}." >&2
-        return 1
-        ;;
-    esac
-  done
-}
-
-##
-# Check that an option supplies each answer missing from the answers file.
-#
-# A file saved by an earlier version has no answer for a newer option. The
-# option's default could change the project, so the user has to choose.
-#
-# @return int 1 when an answer is still missing.
-#
-require_answers() {
-  local entry key variable type parent
-  local unanswered=""
-
-  for entry in ${answers_missing[@]+"${answers_missing[@]}"}; do
-    IFS='|' read -r key variable type parent <<<"${entry}"
-    [ -n "${!variable:-}" ] || unanswered="${unanswered:+${unanswered} }--${key}"
-  done
-
-  [ -n "${unanswered}" ] || return 0
-
-  echo "Error: ${answers_path} has no answer for: ${unanswered}" >&2
-  echo "Pass each option, or its --no- form, to match what the project does today." >&2
-  return 1
-}
-
-##
-# Apply the answers file, with the command-line options taking precedence.
-#
-# @param $@ string Command-line options
-#
-apply_answers() {
-  [ -n "${answers_path}" ] || return 0
-
-  load_answers "${answers_path}" || exit 1
-  parse_args ${answers_args[@]+"${answers_args[@]}"} "$@"
-  require_answers || exit 1
 }
 
 #-------------------------------------------------------------------------------
@@ -1950,7 +1746,6 @@ process_internal() {
   uncomment_line ".gitattributes" "\/.editorconfig"
   uncomment_line ".gitattributes" "\/.gitattributes"
   uncomment_line ".gitattributes" "\/.gitignore"
-  uncomment_line ".gitattributes" "\/.scaffold.json"
   uncomment_line ".gitattributes" "\/docs"
   uncomment_line ".gitattributes" "\/logo.svg"
   uncomment_line ".gitattributes" "\/logo-dark.svg"
@@ -2087,10 +1882,10 @@ github_prerequisites() {
 ##
 # Print the GitHub "owner/repo" of the 'origin' remote.
 #
-# Prints nothing outside a repository root, without an 'origin' remote and for
-# a remote not on GitHub.
+# Prints nothing outside a repository root, without an 'origin' remote, for a
+# remote not on GitHub, and for a plain clone of the template itself.
 #
-origin_slug() {
+github_origin() {
   [ -e .git ] || return 0
   has_command git || return 0
 
@@ -2101,17 +1896,7 @@ origin_slug() {
 
   [[ ${url} =~ github\.com[:/]([^/]+)/([^/]+)$ ]] || return 0
 
-  echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
-}
-
-##
-# Print the GitHub "owner/repo" of the project's 'origin' remote.
-#
-# Prints nothing for a plain clone of the template itself.
-#
-github_origin() {
-  local slug
-  slug="$(origin_slug)"
+  local slug="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
 
   [ "$(to_lowercase "${slug}")" != "alexskrypnyk/scaffold" ] || return 0
 
@@ -4318,12 +4103,6 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --ai, --no-ai                  AI agents configuration (default: on).
   --keep, --no-keep              Keep this install script (default: removed).
 
-Saved answers:
-  --answers=FILE                 Read the answers from the .scaffold.json that
-                                 an earlier install wrote. Other options
-                                 override the file. An option the file has no
-                                 answer for is required.
-
 Update a project:
   update                         Command: merge the changes between the project's
                                  Scaffold version and a newer one into the
@@ -4335,10 +4114,9 @@ Update a project:
   --ref=VALUE                    Version to update to (default: the release of
                                  this install script, or the latest release for
                                  'dev').
-  --from=VALUE                   Version the project is on. Required when the
-                                 project has no .scaffold.json: the answers are
-                                 then read from the project's files, and any
-                                 option above overrides them.
+  --from=VALUE                   Version the project is on (required). The
+                                 answers are read from the project's files, and
+                                 any option above overrides them.
   --dry-run                      List the changes without making them.
 
 GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
@@ -4534,14 +4312,6 @@ parse_args() {
 
       --keep) remove_self="n" ;;
       --no-keep) remove_self="y" ;;
-
-      --answers=*)
-        answers_path="${1#*=}"
-        if [ ! -f "${answers_path}" ] || [ ! -r "${answers_path}" ]; then
-          echo "Error: Cannot read the answers file: ${answers_path}" >&2
-          exit 1
-        fi
-        ;;
 
       --github) use_github="y" ;;
       --no-github) use_github="n" ;;
@@ -5249,8 +5019,6 @@ bootstrap_template() {
     exit 1
   fi
 
-  stamp_template_source
-
   # A piped stdin is already at EOF, so interactive mode reads from the terminal
   # when it can be opened. Other modes keep the inherited stdin, so
   # non-interactive and CI runs, where /dev/tty exists but cannot be opened, are
@@ -5338,33 +5106,13 @@ update_check_project() {
 ##
 # Resolve the ref of the Scaffold version that the project is on.
 #
-# GitHub serves the commits of forks under the template's own URL, so a commit
-# that a changed answers file names could hold any code. Only a release version
-# is taken from the file.
-#
-# Sets update_from to a version, or to the ref passed as --from.
+# The project holds no record of it, so the user has to name it.
 #
 update_resolve_from() {
-  local version="" commit=""
-
   update_from="${archive_from}"
   [ -z "${update_from}" ] || return 0
 
-  if [ ! -f "${answers_path}" ]; then
-    echo "Error: ${answers_path} not found. Pass the Scaffold version that the project was created with or last updated to, such as --from=1.10.0." >&2
-    return 1
-  fi
-
-  version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*$/\1/p' "${answers_path}" | head -n 1)"
-
-  if is_release_version "${version}"; then
-    update_from="${version}"
-    return 0
-  fi
-
-  commit="$(sed -n 's/^[[:space:]]*"commit"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*$/\1/p' "${answers_path}" | head -n 1)"
-  echo "Error: ${answers_path} names no Scaffold release. Pass the version or commit that the project is on as --from." >&2
-  [ -z "${commit}" ] || echo "The file names commit ${commit}. Check that it is on the 'main' branch of AlexSkrypnyk/scaffold before you pass it." >&2
+  echo "Error: pass the Scaffold version that the project was created with or last updated to, such as --from=1.10.0." >&2
   return 1
 }
 
@@ -5447,7 +5195,7 @@ workflows_contain() {
 }
 
 ##
-# Work out the answers of a project that has no answers file.
+# Work out the answers of a project from its files.
 #
 # An answer given as an option wins. A wrong guess is harmless to the merge:
 # both versions are generated with it, so it only leaves out changes to files
@@ -5565,54 +5313,33 @@ detect_answers() {
 }
 
 ##
-# Print the answers that the answers file holds, 1 per line.
-#
-print_saved_answers() {
-  local entry key variable type parent
-  local missing
-
-  missing="$(printf '%s\n' ${answers_missing[@]+"${answers_missing[@]}"})"
-
-  for entry in "${ANSWERS[@]}"; do
-    ! grep -qxF -- "${entry}" <<<"${missing}" || continue
-    IFS='|' read -r key variable type parent <<<"${entry}"
-    echo "--${key}: ${!variable:-}"
-  done
-}
-
-##
 # Resolve the answers that both generated versions use.
 #
-# The options can only supply answers that the file does not hold. A changed
-# answer would apply to both versions, so its files would look like files that
-# the project deleted.
-#
-# @param $@ string Command-line options
+# Sets update_options to 1 option per answer. An answer that doesn't apply adds
+# none.
 #
 update_resolve_answers() {
-  if [ ! -f "${answers_path}" ]; then
-    detect_answers
-    collect_noninteractive
-    return 0
-  fi
+  local entry key variable type parent value
 
-  local saved changed
-
-  load_answers "${answers_path}" || exit 1
-  parse_args ${answers_args[@]+"${answers_args[@]}"}
-  saved="$(print_saved_answers)"
-  parse_args "$@"
-  changed="$(print_saved_answers | grep -vxF -- "${saved}" || true)"
-
-  if [ -n "${changed}" ]; then
-    echo "Error: an update can't change an answer saved in ${answers_path}:" >&2
-    echo "${changed}" >&2
-    return 1
-  fi
-
-  require_answers || return 1
-
+  detect_answers
   collect_noninteractive >/dev/null
+
+  update_options=()
+
+  for entry in "${ANSWERS[@]}"; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+    value="${!variable:-}"
+
+    case "${type}:${value}" in
+      flag:y | not:n) update_options+=("--${key}") ;;
+      flag:* | not:*) update_options+=("--no-${key}") ;;
+      text:?*) [ -n "${parent}" ] && [ "${!parent:-}" != "y" ] || update_options+=("--${key}=${value}") ;;
+    esac
+  done
+
+  print_list "Answers read from the project's files" "${update_options[@]}"
+  echo "To correct an answer, run the command again with the right option."
+  echo
 }
 
 ##
@@ -5676,8 +5403,8 @@ update_keep_license() {
 ##
 # Create a project from a Scaffold version in a directory of its own.
 #
-# Every version runs its own installer. An installer without --answers gets
-# the answers as options, without the options that it does not have.
+# Every version runs its own installer, without the options that it does not
+# have.
 #
 # @param $1 string Name of the directory in update_dir
 # @param $2 string URL of the archive
@@ -5693,19 +5420,14 @@ update_generate() {
   echo "Downloading Scaffold from ${url}"
   (cd "${dir}" && fetch_and_stage_template "${url}" init.sh) || return 1
 
-  if [ "${1}" = "target" ]; then
-    (cd "${dir}" && stamp_template_source)
-    update_read_target "${dir}"
+  # The installer deletes the notes with the rest of '.scaffold'.
+  if [ "${1}" = "target" ] && [ -d "${dir}/.scaffold/migrations" ]; then
+    cp -R "${dir}/.scaffold/migrations" "${update_dir}/migrations"
   fi
 
-  if installer_supports "${installer}" "--answers="; then
-    options=("--answers=${update_dir}/${ANSWERS_FILE}")
-  else
-    load_answers "${update_dir}/${ANSWERS_FILE}" || return 1
-    for option in "${answers_args[@]}"; do
-      ! installer_supports "${installer}" "${option}" || options+=("${option}")
-    done
-  fi
+  for option in "${update_options[@]}"; do
+    ! installer_supports "${installer}" "${option}" || options+=("${option}")
+  done
 
   # The first installers put a value into a sed command without escaping it. A
   # '!' ends the value there, and the rest runs as sed code.
@@ -5725,33 +5447,6 @@ update_generate() {
     tail -n 20 "${dir}.log" >&2
     return 1
   fi
-}
-
-##
-# Read what the target template says about itself before its installer runs.
-#
-# Sets update_to to the version, or to "dev", and keeps the migration notes.
-#
-# @param $1 string Directory of the target template
-#
-update_read_target() {
-  # The release of this script says nothing about a target chosen by --ref.
-  local SCAFFOLD_VERSION="dev"
-
-  cd "${1}"
-  resolve_template_source
-  cd "${update_project}"
-
-  # An archive of a version before 2.0 holds no record of its version.
-  if [ "${template_version}" = "dev" ] && [ -n "${update_to}" ]; then
-    template_version="${update_to}"
-    template_commit=""
-  fi
-
-  update_to="${template_version}"
-  [ "${update_to}" != "dev" ] || update_to="${archive_ref:-dev}"
-
-  [ ! -d "${1}/.scaffold/migrations" ] || cp -R "${1}/.scaffold/migrations" "${update_dir}/migrations"
 }
 
 ##
@@ -5961,26 +5656,11 @@ update_merge() {
 
   while IFS= read -r file; do
     case "${file}" in
-      "${ANSWERS_FILE}" | composer.lock | package-lock.json | */package-lock.json) continue ;;
+      composer.lock | package-lock.json | */package-lock.json) continue ;;
     esac
 
     update_is_project_file "${file}" || update_file "${file}"
   done < <(for file in base target; do (cd "${update_dir}/${file}" && find . -type f | sed 's/^\.\///'); done | LC_ALL=C sort -u)
-}
-
-##
-# Save the answers and the new version.
-#
-update_save_answers() {
-  local saved="${update_dir}/target/${ANSWERS_FILE}"
-
-  # An installer of a version before 2.0 saves no answers.
-  if [ ! -f "${saved}" ]; then
-    (cd "${update_dir}" && write_answers)
-    saved="${update_dir}/${ANSWERS_FILE}"
-  fi
-
-  [ -f "${answers_path}" ] && update_write "${answers_path}" "${saved}" "${answers_path}" || update_write "${answers_path}" "${saved}" "${saved}"
 }
 
 ##
@@ -6026,6 +5706,7 @@ update_print_summary() {
     echo "Dry run: Scaffold ${update_from} -> ${update_to}. No file was changed."
   else
     echo "Updated Scaffold ${update_from} -> ${update_to}. Nothing was committed: review the changes with 'git diff'."
+    echo "Name ${update_to} in the commit message, because the next update needs it as --from."
   fi
 
   print_list "Changed" ${update_changed[@]+"${update_changed[@]}"}
@@ -6044,19 +5725,9 @@ update_print_summary() {
 # Both versions are generated in the git directory, so the working tree holds
 # nothing but the result.
 #
-# @param $@ string Command-line options
-#
 # @return int 2 when the project has conflicts to resolve.
 #
 update_main() {
-  if [ -n "${answers_path}" ]; then
-    echo "Error: --answers doesn't work with the 'update' command, which reads ${ANSWERS_FILE}." >&2
-    exit 1
-  fi
-
-  answers_path="${ANSWERS_FILE}"
-  update_project="${PWD}"
-
   update_check_project || exit 1
   update_resolve_from || exit 1
   update_resolve_to || exit 1
@@ -6066,20 +5737,21 @@ update_main() {
     return 0
   fi
 
-  update_resolve_answers "$@" || exit 1
+  # A target that is not a release is named by its ref.
+  : "${update_to:=${archive_ref:-dev}}"
+
+  update_resolve_answers
 
   update_dir="$(git rev-parse --absolute-git-dir)/scaffold-update-$$"
   trap 'rm -Rf "${update_dir}"' EXIT
   rm -Rf "${update_dir}"
   mkdir -p "${update_dir}"
-  (cd "${update_dir}" && write_answers)
 
   update_generate base "$(archive_url_for_ref "${update_from}")" || exit 1
   update_generate target "$(resolve_archive_url)" || exit 1
 
   update_keep_license
   update_merge
-  update_save_answers
   update_print_summary
 
   [ "${#update_conflicts[@]}" -eq 0 ] || exit 2
@@ -6097,9 +5769,6 @@ process_project() {
   : "${project:?Project is required}"
   : "${author:?Author is required}"
   : "${license:?License is required}"
-
-  # Reads '.scaffold', which process_internal() removes.
-  resolve_template_source
 
   if [ "${use_php}" = "y" ]; then
     # Runs before the renames, so it never deletes a file with a custom name.
@@ -6205,10 +5874,6 @@ process_project() {
 
   process_composer_lock
 
-  # After the bulk replacements, so an answer that contains a placeholder is
-  # saved as given.
-  write_answers
-
   echo
   echo "Initialization complete."
 }
@@ -6226,7 +5891,7 @@ main() {
   check_dependencies || exit 1
 
   if [ "${subcommand}" = "update" ]; then
-    update_main "$@"
+    update_main
     return 0
   fi
 
@@ -6251,8 +5916,6 @@ main() {
   if ! template_present; then
     bootstrap_template "$@"
   fi
-
-  apply_answers "$@"
 
   if [ "${interactive}" = "1" ]; then
     collect_interactive

@@ -1,9 +1,0 @@
-@@ -26,7 +26,7 @@
-     "funding": true,
-     "pr-template": true,
-     "renovate": true,
--    "docs": true,
-+    "docs": false,
-     "test-actions": false,
-     "audit": true,
-     "schedule": true,
