@@ -105,15 +105,21 @@ final class WorkflowPolicyTest extends UnitTestCase {
       $workflow = Yaml::parseFile(sprintf('%s/.github/workflows/test-%s.yml', self::$sut, $stack));
       $this->assertIsArray($workflow);
 
-      $matrix = $workflow['jobs']['test-' . $stack]['strategy']['matrix'];
-      $entries = $matrix['entry'];
+      $matrix = $workflow;
 
-      $this->assertSame([$main], array_values(array_filter($entries, static fn(array $entry): bool => $entry['on-push'] !== FALSE)), $stack);
+      foreach (['jobs', 'test-' . $stack, 'strategy', 'matrix'] as $key) {
+        $matrix = $matrix[$key] ?? NULL;
+        $this->assertIsArray($matrix, $stack);
+      }
+
+      $entries = array_filter(is_array($matrix['entry'] ?? NULL) ? $matrix['entry'] : [], is_array(...));
+
+      $this->assertSame([$main], array_values(array_filter($entries, static fn(array $entry): bool => ($entry['on-push'] ?? NULL) !== FALSE)), $stack);
       $this->assertCount(1 + $others + ($has_windows ? 1 : 0), $entries, $stack);
-      $this->assertCount($has_windows ? 1 : 0, array_filter($entries, static fn(array $entry): bool => $entry['os'] === 'windows-latest'), $stack);
+      $this->assertCount($has_windows ? 1 : 0, array_filter($entries, static fn(array $entry): bool => ($entry['os'] ?? NULL) === 'windows-latest'), $stack);
 
       $exclude = "\${{ (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/')) && 'none' || false }}";
-      $this->assertSame([['entry' => ['on-push' => $exclude]]], $matrix['exclude'], $stack);
+      $this->assertSame([['entry' => ['on-push' => $exclude]]], $matrix['exclude'] ?? NULL, $stack);
     }
   }
 
