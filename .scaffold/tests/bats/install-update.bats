@@ -670,6 +670,24 @@ create_updatable_project() {
   assert_dir_not_exists .git/scaffold-update
 }
 
+@test "main update gives no '!' to an installer that doesn't escape it" {
+  # shellcheck disable=SC2016
+  create_version 1.0.0 install.sh 'case x in --author=*) ;; esac; touch "${BATS_TEST_TMPDIR}/ran"'
+  create_version 2.0.0 install.sh ':'
+  create_updatable_project
+
+  run main update --from=1.0.0 --ref=2.0.0 --author='A!e;id'
+  assert_equal "${status}" "1"
+  assert_output_contains "can't take an answer with '!'"
+  assert_file_not_exists "${BATS_TEST_TMPDIR}/ran"
+  assert_equal "$(git status --porcelain)" ""
+
+  # shellcheck disable=SC2016
+  create_version 1.0.0 install.sh 'case x in --author=*) ;; esac; : "s/[\\&!]/"'
+  run main update --from=1.0.0 --ref=2.0.0 --author='A!e;id'
+  assert_success
+}
+
 @test "update_read_target names a target without a version record" {
   create_update
   mkdir -p "${update_dir}/target/.scaffold"

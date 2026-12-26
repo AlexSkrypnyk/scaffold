@@ -5639,12 +5639,20 @@ update_generate() {
     done
   fi
 
+  # The first installers put a value into a sed command without escaping it. A
+  # '!' ends the value there, and the rest runs as sed code.
+  # shellcheck disable=SC1003
+  if [[ ${options[*]-} == *"!"* ]] && ! grep -qF 's/[\\&!]/' "${installer}"; then
+    echo "Error: the installer in ${url} can't take an answer with '!'." >&2
+    return 1
+  fi
+
   for option in "$(arch_docs_option)" "--github-owner=${github_owner}" "--github-repo=${github_repo}"; do
     [[ ${option} != *= ]] || continue
     ! installer_supports "${installer}" "${option}" || options+=("${option}")
   done
 
-  if ! (cd "${dir}" && env -u SCAFFOLD_ARCHIVE_URL -u SCAFFOLD_GITHUB_TOKEN bash ./install.sh "${options[@]}" </dev/null >"${dir}.log" 2>&1); then
+  if ! (cd "${dir}" && env -u SCAFFOLD_ARCHIVE_URL -u SCAFFOLD_GITHUB_TOKEN bash ./install.sh ${options[@]+"${options[@]}"} </dev/null >"${dir}.log" 2>&1); then
     echo "Error: failed to create a project from ${url}:" >&2
     tail -n 20 "${dir}.log" >&2
     return 1

@@ -101,6 +101,9 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     file that git doesn't track. Enforced: `install.sh` `update_file`, `update_lock`.
   - I37 The installers that an update runs get neither the token nor `SCAFFOLD_ARCHIVE_URL`. Enforced: `install.sh`
     `update_generate`.
+  - I39 An update passes no answer with `!` to an installer that doesn't escape its `sed` values. Older releases are
+    part of this surface, because `update` runs their installers with the project's answers. Enforced: `install.sh`
+    `update_generate`.
   - I38 Migration notes are printed and never run. Enforced: `install.sh` `update_print_migrations`.
 - sinks: `tar` extraction and re-exec, the installers that `update` runs, files of the updated project, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
@@ -180,7 +183,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
   the answers in the project's `.scaffold.json`
 - invariants:
   - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
-  - I14 The update skill grants exact commands and removes them. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 7.
+  - I14 The update skill grants exact commands and removes them. `update` with `--from` or `--ref` always prompts. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 7.
 - sinks: `.claude/settings.local.json`, commands run without approval
 
 ### S7 Example code
