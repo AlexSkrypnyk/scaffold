@@ -45,7 +45,8 @@ jobs:
           [[ "${GITHUB_REF_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Tag '${GITHUB_REF_NAME}' is not a version."; exit 1; }
           # A version branch, such as '1.x', holds the fixes of 1 major version.
           version_branch="${GITHUB_REF_NAME%%.*}.x"
-          git merge-base --is-ancestor "${GITHUB_SHA}" "origin/${DEFAULT_BRANCH}" || git merge-base --is-ancestor "${GITHUB_SHA}" "origin/${version_branch}" || { echo "::error::Tag '${GITHUB_REF_NAME}' is on neither '${DEFAULT_BRANCH}' nor '${version_branch}'."; exit 1; }
+          on_branch() { git merge-base --is-ancestor "${GITHUB_SHA}" "origin/${1}"; }
+          on_branch "${DEFAULT_BRANCH}" || on_branch "${version_branch}" || { echo "::error::Tag '${GITHUB_REF_NAME}' is on neither '${DEFAULT_BRANCH}' nor '${version_branch}'."; exit 1; }
           echo "RELEASE_VERSION=${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
 
       - name: Build installer
@@ -314,7 +315,8 @@ jobs:
             options=()
             if [ -n "${version_branch}" ]; then
               options+=(--target "${version_branch}")
-              previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' | { cat; echo "${TAG}"; } | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+(-|$)" | sort -V | awk -v tag="${TAG}" '$0 == tag { exit } { print }' | tail -n 1 || true)"
+              published="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' || true)"
+              previous="$(printf '%s\n%s\n' "${published}" "${TAG}" | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+(-|$)" | sort -V | awk -v tag="${TAG}" '$0 == tag { exit } { print }' | tail -n 1 || true)"
               if [ -n "${previous}" ]; then
                 options+=(--notes-start-tag "${previous}")
               fi
@@ -322,7 +324,13 @@ jobs:
             gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag "${options[@]}"
             # Authors can edit a merged PR's title, so escape its Markdown and
             # mentions.
-            gh release view "${TAG}" --json body --jq '.body | split("\n") | map(if test("^\\* .* by @[^ ]+ in https://[^ ]+\\s*$") then capture("^\\* (?<title>.*)(?<rest> by @[^ ]+ in https://[^ ]+)\\s*$") | "* " + (.title | gsub("(?<char>[\\\\<*_&\\[\u0060:])"; "\\" + .char) | gsub("@"; "@<!---->")) + .rest else . end) | join("\n")' > "${RUNNER_TEMP}/generated-notes.md"
+            gh release view "${TAG}" --json body --jq '
+              def escape: gsub("(?<char>[\\\\<*_&\\[\u0060:])"; "\\" + .char) | gsub("@"; "@<!---->");
+              .body | split("\n") | map(
+                if test("^\\* .* by @[^ ]+ in https://[^ ]+\\s*$") then
+                  capture("^\\* (?<title>.*)(?<rest> by @[^ ]+ in https://[^ ]+)\\s*$") | "* " + (.title | escape) + .rest
+                else . end
+              ) | join("\n")' > "${RUNNER_TEMP}/generated-notes.md"
             gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/generated-notes.md"
           fi
 
