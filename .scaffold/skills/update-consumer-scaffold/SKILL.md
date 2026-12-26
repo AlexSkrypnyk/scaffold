@@ -238,8 +238,9 @@ in them.
 command you assembled in Step 1, and confirm both with the user before making
 any changes.** For a project with a `.scaffold.json`, also print the answers in
 the file and name each option you add for a missing answer. For a project
-without one, say that the answers are detected and will be saved. This is the single most important checkpoint - the rest of the
-process is destructive to the working tree.
+without one, say that the answers are detected and will be saved. This is the
+single most important checkpoint - the rest of the process is destructive to the
+working tree.
 
 If the repository has no releases, fall back to the default-branch tarball in
 Step 5 (`https://github.com/AlexSkrypnyk/scaffold/archive/refs/heads/main.tar.gz`)
@@ -266,7 +267,8 @@ git switch -c feature/update-scaffold-<version>
 ## Step 4: Clean the project root
 
 Delete everything in the project root **except** `.git/`, `.claude/`,
-`.idea/` and `.scaffold.json`, which Step 6 reads. The project's own code is recovered from git in Step 7.
+`.idea/` and `.scaffold.json`, which Step 6 reads. The project's own code is
+recovered from git in Step 7.
 
 **IMPORTANT:** This command MUST use a relative path (`.`) and be run from the
 project root. Using an absolute path causes `-name '.'` to fail to match the
@@ -315,8 +317,8 @@ one in the project's last commit, with `git diff HEAD --stat` and `git diff HEAD
 then run the command again.
 
 For a project without a `.scaffold.json`, run `install.sh` from the project root,
-non-interactively, passing **every** detected choice explicitly (identity plus each feature's on/off state and any
-custom names). Passing options switches `install.sh` to non-interactive mode.
+non-interactively, passing **every** detected choice explicitly (identity plus
+each feature's on/off state and any custom names). Passing options switches `install.sh` to non-interactive mode.
 Put `--namespace=` first, so the command matches the entry Step 0 added.
 
 Example for a project that uses every default feature:

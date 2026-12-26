@@ -171,8 +171,9 @@ ANSWERS_FILE=".scaffold.json"
 #   text: a string
 #   name: a file name
 #   flag: "y" or "n", saved as true or false
-#   not : a flag saved as its opposite
-# An answer is saved as an empty string unless its parent variable is "y".
+#   not:  a flag saved as its opposite
+# An answer with a parent variable is saved as an empty string unless the
+# parent is "y".
 # Only the listed variables are saved, so never list one that holds a secret.
 ANSWERS=(
   "namespace|namespace|text|"
