@@ -1,5 +1,18 @@
 {
     "extends": ["config:recommended"],
+    "ignorePaths": [
+        "**/node_modules/**",
+        "**/bower_components/**",
+        "**/vendor/**",
+        "**/examples/**",
+        "**/__tests__/**",
+        "**/test/**",
+        "**/__fixtures__/**",
+        "**/fixtures/**",
+        "**/Fixtures/**",
+        "**/.mise/locks/**",
+        "**/.config/mise/locks/**"
+    ],
     "automerge": true,
     "rangeStrategy": "bump",
     "dependencyDashboard": {
