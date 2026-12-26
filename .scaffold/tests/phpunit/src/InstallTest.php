@@ -676,6 +676,11 @@ final class InstallTest extends UnitTestCase {
   public function testInstallLicense(string $license, string $npm_license, array $expected, bool $expected_badge = TRUE): void {
     self::$fixtures = NULL;
 
+    $sources = [];
+    foreach (['package-lock.json', 'tests/bats/package-lock.json'] as $file) {
+      $sources[$file] = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file), TRUE, 512, JSON_THROW_ON_ERROR);
+    }
+
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', [
       '--namespace=AcmeApp',
       '--name=acme-app',
@@ -704,10 +709,8 @@ final class InstallTest extends UnitTestCase {
       $this->assertSame($value, $manifest['license'], $file);
     }
 
-    foreach (['package-lock.json', 'tests/bats/package-lock.json'] as $file) {
-      $path = DIRECTORY_SEPARATOR . $file;
-      $lock = json_decode((string) file_get_contents(self::$sut . $path), TRUE, 512, JSON_THROW_ON_ERROR);
-      $source = json_decode((string) file_get_contents(self::locationsRealpath('../../../') . $path), TRUE, 512, JSON_THROW_ON_ERROR);
+    foreach ($sources as $file => $source) {
+      $lock = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file), TRUE, 512, JSON_THROW_ON_ERROR);
       $this->assertIsArray($lock);
       $this->assertIsArray($source);
       $this->assertIsArray($lock['packages']);
