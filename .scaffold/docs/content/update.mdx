@@ -1,0 +1,101 @@
+---
+title: Update a project
+sidebar_position: 9.5
+cspell: ignore getscaffold
+---
+
+# Update a project
+
+Follow this page to bring the changes of a newer Scaffold release into a project that you created from Scaffold. It's for developers who maintain such a project. You can run the update yourself or [ask an AI agent](#update-with-an-ai-agent) to do it.
+
+The `install.sh update` command creates your project's current Scaffold version and the new one in a temporary directory, both with your project's answers. It then merges the difference between them into your project:
+
+- A file that didn't change between the 2 versions stays as it is.
+- A change that clashes with your own edit gets git conflict markers.
+- A file you deleted stays deleted.
+- Your source code, your own tests, your documentation pages and `LICENSE` stay as they are.
+
+The command never commits, so `git diff` shows everything it did.
+
+## Before you begin
+
+Make sure you have the following:
+
+- `git`, `tar` and `curl`
+- A clone of the project with no uncommitted changes
+- For a project without a `.scaffold.json` file, the Scaffold version it was created with or last updated to
+
+## Update without an agent
+
+To update your project to the latest release:
+
+1. In the project's root directory, create a branch:
+
+   ```bash
+   git switch -c feature/update-scaffold
+   ```
+
+2. List the changes without making them:
+
+   ```bash
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --dry-run
+   ```
+
+   When the project has no `.scaffold.json`, the command asks for the version. Follow [Update a project created before 2.0](#update-a-project-created-before-20) for this step and the next one.
+
+3. Update the project:
+
+   ```bash
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+   ```
+
+   The summary lists the changed, added and removed files, the conflicts and the lock files to refresh. For some releases, it also prints steps to do by hand.
+
+4. Resolve each conflict that the summary lists. In a file with conflict markers, `Project` marks your lines and `Scaffold` marks the lines of the new version. The summary gives the reason for each file it left as is.
+5. Run the command that the summary prints for each lock file.
+6. Do the steps that the summary prints for the releases in between.
+7. Review the changes with `git diff`.
+8. Run your project's linters and tests. Confirm that they pass, then commit the changes with `.scaffold.json`.
+
+To undo the update before you commit it, run `git reset --hard`. This command deletes every uncommitted change.
+
+When the update adds, renames or removes a CI job, refresh the required checks after you merge it. [Default branch ruleset](./github.mdx#default-branch-ruleset) describes them.
+
+## Update a project created before 2.0
+
+Scaffold saves a project's answers in [`.scaffold.json`](./README.mdx#repeat-an-install) from version 2.0. For an older project, pass its Scaffold version as `--from`. The command then reads the answers from the project's files and prints them:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=1.10.0 --dry-run
+```
+
+Check the printed answers. To correct one, add its option, such as `--no-docs` or `--php-script-name=run`. Then run the command again without `--dry-run`. It saves the answers in `.scaffold.json`, so the next update needs neither `--from` nor the options.
+
+If you don't know the version, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project. A wrong version only brings more conflicts.
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--dry-run` | Lists the changes and the conflicts without changing a file. Works on any branch. |
+| `--ref=VALUE` | Sets the version to update to. The default is the latest release. |
+| `--from=VALUE` | Sets the version the project is on. The default is the `version` in `.scaffold.json`. Required without that file, or when its `version` is `dev`. |
+
+An update can't change an answer that `.scaffold.json` holds. When a new version adds an option that the file has no answer for, the command names it and stops. Pass the option with the value that matches your project.
+
+The command exits with one of the following codes:
+
+| Code | Meaning |
+|---|---|
+| `0` | The update is done, or the project is already on that version. |
+| `1` | An error stopped the command. |
+| `2` | The update is done and has conflicts to resolve. |
+
+## Update with an AI agent
+
+In a project with [AI agents configuration](./ai-integration.mdx), ask your agent to "update scaffold". The agent downloads the `update-consumer-scaffold` skill, runs the same command, resolves the conflicts, runs your checks and opens a pull request. It asks you before it moves the project to a new major version.
+
+## What's next
+
+- [AI integration](./ai-integration.mdx)
+- [GitHub repository setup](./github.mdx)

@@ -23,6 +23,8 @@ A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc
 - Release only by pushing the tag. With immutable releases turned on, GitHub accepts no new assets on a published release. Clicking **Publish release** on the draft then makes `Release PHP` and `Release Scaffold installer` fail, and the only fix is a new version.
 - Push 1 version tag at a time. The `Publish Scaffold release` job of `Release Scaffold installer` handles 1 tag at a time, and each newly waiting run cancels the run that waited before it.
 
+When a change of the release needs a step that `install.sh update` can't merge into a project, confirm that `.scaffold/migrations/` holds a file named after the version.
+
 To release a version:
 
 1. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then, on the **Releases** page, click **Edit** on the draft release and edit its notes.

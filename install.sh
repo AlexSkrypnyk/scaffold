@@ -40,6 +40,9 @@
 # SCAFFOLD_GITHUB_TOKEN):
 # curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
 #
+# Merge the changes of the latest Scaffold release into an existing project:
+# curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+#
 # Repeat an install from the answers it saved:
 # ./install.sh --answers=.scaffold.json
 #
@@ -294,9 +297,28 @@ GITHUB_CANARY_WORKFLOW=".github/workflows/test-docker.yml"
 # release of SCAFFOLD_VERSION", or the default branch for "dev".
 archive_ref=""
 
+# Ref of the Scaffold version that a project is on, passed as --from. Empty
+# means "the version in the answers file".
+archive_from=""
+
 # Sub-command: "install" initialises the template, "github" only configures
-# the GitHub repository.
+# the GitHub repository, "update" merges template changes into a project.
 subcommand="install"
+
+# Versions of an update, the project directory, and the directory that holds
+# the 2 generated versions.
+update_from=""
+update_to=""
+update_project=""
+update_dir=""
+
+# Files of an update by outcome, and the lock files that need a refresh.
+update_changed=()
+update_added=()
+update_removed=()
+update_deleted=()
+update_conflicts=()
+update_locks=()
 
 # Whether to run interactively. Disabled as soon as any option is passed.
 interactive=1
@@ -876,7 +898,7 @@ resolve_template_source() {
   fi
 
   # 'git describe' appends the distance and the hash to the tag of an ancestor.
-  if [[ ! ${version} =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || [[ ${version} =~ -[0-9]+-g[0-9a-f]+$ ]]; then
+  if ! is_release_version "${version}" || [[ ${version} =~ -[0-9]+-g[0-9a-f]+$ ]]; then
     version="dev"
   fi
 
@@ -4159,10 +4181,12 @@ github_main() {
 usage() {
   cat <<'USAGE'
 Usage: ./install.sh [OPTIONS]
+       ./install.sh update [OPTIONS]
        ./install.sh github [OPTIONS]
 
-Initialise a new project from the Scaffold template, or with the 'github'
-command configure the GitHub repository of an existing project.
+Initialise a new project from the Scaffold template. The 'update' command merges
+template changes into an existing project, and the 'github' command configures
+the GitHub repository of an existing project.
 
 With no options the script runs interactively and prompts for every choice.
 Passing any option switches to non-interactive mode: prompts are skipped,
@@ -4244,6 +4268,23 @@ Saved answers:
                                  an earlier install wrote. Other options
                                  override the file. An option the file has no
                                  answer for is required.
+
+Update a project:
+  update                         Command: merge the changes between the project's
+                                 Scaffold version and a newer one into the
+                                 project. Run it on a new branch with a clean
+                                 working tree. It never commits, and it leaves
+                                 the project's own code alone. A clash with a
+                                 local edit gets git conflict markers, and the
+                                 command then exits with code 2.
+  --ref=VALUE                    Version to update to (default: the release of
+                                 this install script, or the latest release for
+                                 'dev').
+  --from=VALUE                   Version the project is on. Required when the
+                                 project has no .scaffold.json: the answers are
+                                 then read from the project's files, and any
+                                 option above overrides them.
+  --dry-run                      List the changes without making them.
 
 GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
   github                         Command: configure the GitHub repository of an
@@ -4528,6 +4569,7 @@ parse_args() {
       --dry-run) dry_run=1 ;;
 
       --ref=*) archive_ref="${1#*=}" ;;
+      --from=*) archive_from="${1#*=}" ;;
 
       --yes | -y) interactive=0 ;;
       --help | -h)
@@ -4994,6 +5036,25 @@ dir_is_empty() {
   [ -z "$(ls -A)" ]
 }
 
+is_release_version() {
+  [[ ${1} =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+}
+
+##
+# Print the URL of the template archive of a tag, branch or commit.
+#
+# A bare name can match a branch as well as a tag, so a version-shaped ref
+# names the tag explicitly.
+#
+# @param $1 string Ref
+#
+archive_url_for_ref() {
+  local ref="${1}"
+  ! is_release_version "${ref}" || ref="refs/tags/${ref}"
+
+  echo "https://github.com/AlexSkrypnyk/scaffold/archive/${ref}.tar.gz"
+}
+
 ##
 # Resolve the URL of the template archive to download.
 #
@@ -5011,25 +5072,18 @@ resolve_archive_url() {
     return 0
   fi
 
-  # A bare name can match a branch as well as a tag, so a version-shaped ref
-  # names the tag explicitly.
-  if [[ ${archive_ref} =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-    echo "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/${archive_ref}.tar.gz"
-    return 0
-  fi
-
   if [ -n "${archive_ref}" ]; then
-    echo "https://github.com/AlexSkrypnyk/scaffold/archive/${archive_ref}.tar.gz"
+    archive_url_for_ref "${archive_ref}"
     return 0
   fi
 
   if [ -n "${SCAFFOLD_COMMIT}" ]; then
-    echo "https://github.com/AlexSkrypnyk/scaffold/archive/${SCAFFOLD_COMMIT}.tar.gz"
+    archive_url_for_ref "${SCAFFOLD_COMMIT}"
     return 0
   fi
 
   if [ "${SCAFFOLD_VERSION}" != "dev" ]; then
-    echo "https://github.com/AlexSkrypnyk/scaffold/archive/refs/tags/${SCAFFOLD_VERSION}.tar.gz"
+    archive_url_for_ref "${SCAFFOLD_VERSION}"
     return 0
   fi
 
@@ -5046,10 +5100,14 @@ resolve_archive_url() {
 # attempt.
 #
 # @param $1 string Archive URL to download.
+# @param $2 string Other name of the installer to accept and rename to
+#                  'install.sh' (optional). Versions before 1.5.0 ship
+#                  'init.sh'.
 # @return int 0 when the template was promoted, non-zero on any failure.
 #
 fetch_and_stage_template() {
   local url="${1}"
+  local alias="${2:-}"
   local staging=".scaffold-bootstrap"
 
   rm -Rf "${staging}"
@@ -5073,6 +5131,10 @@ fetch_and_stage_template() {
     echo "Error: the downloaded archive is not a Scaffold template." >&2
     rm -Rf "${staging}"
     return 1
+  fi
+
+  if [ -n "${alias}" ] && [ ! -f "${staging}/install.sh" ] && [ -f "${staging}/${alias}" ]; then
+    mv "${staging}/${alias}" "${staging}/install.sh"
   fi
 
   if [ ! -f "${staging}/install.sh" ]; then
@@ -5133,6 +5195,805 @@ bootstrap_template() {
   fi
 
   exec bash ./install.sh "$@"
+}
+
+#-------------------------------------------------------------------------------
+# PROJECT UPDATE
+#-------------------------------------------------------------------------------
+
+##
+# Check whether a release version is lower than another.
+#
+# A pre-release suffix is ignored, so '2.0.0-rc.1' equals '2.0.0'.
+#
+# @param $1 string Version
+# @param $2 string Version to compare with
+#
+version_lt() {
+  local left right i
+
+  IFS=. read -r -a left <<<"${1%%-*}"
+  IFS=. read -r -a right <<<"${2%%-*}"
+
+  for i in 0 1 2; do
+    [ "${left[i]}" -eq "${right[i]}" ] || break
+  done
+
+  [ "${left[i]}" -lt "${right[i]}" ]
+}
+
+##
+# Check that the current directory holds a project that can be updated.
+#
+# A dry run changes nothing, so it needs neither a clean working tree nor a
+# feature branch.
+#
+update_check_project() {
+  local cmd
+
+  for cmd in git tar; do
+    has_command "${cmd}" || {
+      echo "Error: '${cmd}' is required to update a project." >&2
+      return 1
+    }
+  done
+
+  if template_present; then
+    echo "Error: this directory holds the Scaffold template. Run ./install.sh to create a project first." >&2
+    return 1
+  fi
+
+  if [ ! -e .git ] || ! git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+    echo "Error: run the update in the root directory of the project's git repository." >&2
+    return 1
+  fi
+
+  [ "${dry_run}" != "1" ] || return 0
+
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "Error: the working tree has uncommitted changes. Commit or stash them first." >&2
+    return 1
+  fi
+
+  local branch default
+  branch="$(git symbolic-ref --quiet --short HEAD || true)"
+  default="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD || true)"
+  default="${default#origin/}"
+
+  # Without a record of the remote's default branch, both usual names count.
+  if [ -z "${branch}" ] || [ "${branch}" = "${default}" ] || { [ -z "${default}" ] && [[ ${branch} =~ ^(main|master)$ ]]; }; then
+    echo "Error: the update needs a branch of its own, not '${branch:-a detached HEAD}'. Create one with 'git switch -c feature/update-scaffold'." >&2
+    return 1
+  fi
+}
+
+##
+# Resolve the ref of the Scaffold version that the project is on.
+#
+# GitHub serves the commits of forks under the template's own URL, so a commit
+# that a changed answers file names could hold any code. Only a release version
+# is taken from the file.
+#
+# Sets update_from to a version, or to the ref passed as --from.
+#
+update_resolve_from() {
+  local version="" commit=""
+
+  update_from="${archive_from}"
+  [ -z "${update_from}" ] || return 0
+
+  if [ ! -f "${answers_path}" ]; then
+    echo "Error: ${answers_path} not found. Pass the Scaffold version that the project was created with or last updated to, such as --from=1.10.0." >&2
+    return 1
+  fi
+
+  version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*$/\1/p' "${answers_path}" | head -n 1)"
+
+  if is_release_version "${version}"; then
+    update_from="${version}"
+    return 0
+  fi
+
+  commit="$(sed -n 's/^[[:space:]]*"commit"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*$/\1/p' "${answers_path}" | head -n 1)"
+  echo "Error: ${answers_path} names no Scaffold release. Pass the version or commit that the project is on as --from." >&2
+  [ -z "${commit}" ] || echo "The file names commit ${commit}. Check that it is on the 'main' branch of AlexSkrypnyk/scaffold before you pass it." >&2
+  return 1
+}
+
+##
+# Resolve the Scaffold version to update to.
+#
+# A release installer updates to its own release. The development installer
+# has none, so it takes the latest release.
+#
+# Sets update_to to a version, or to an empty string when it is not known
+# before the download.
+#
+update_resolve_to() {
+  local url
+
+  update_to=""
+
+  if [ -n "${archive_ref}" ]; then
+    ! is_release_version "${archive_ref}" || update_to="${archive_ref}"
+    return 0
+  fi
+
+  [ -z "${SCAFFOLD_ARCHIVE_URL:-}" ] || return 0
+
+  if [ "${SCAFFOLD_VERSION}" != "dev" ]; then
+    update_to="${SCAFFOLD_VERSION}"
+  else
+    url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/AlexSkrypnyk/scaffold/releases/latest" || true)"
+
+    if ! is_release_version "${url##*/}"; then
+      echo "Error: failed to find the latest Scaffold release. Pass the version as --ref." >&2
+      return 1
+    fi
+
+    update_to="${url##*/}"
+    archive_ref="${update_to}"
+  fi
+
+  if is_release_version "${update_from}" && version_lt "${update_to}" "${update_from}"; then
+    echo "Error: the project is on Scaffold ${update_from}, which is newer than ${update_to}. To move to an older version, pass it as --ref." >&2
+    return 1
+  fi
+}
+
+##
+# Print the first value of a string key in a JSON file with 1 key per line.
+#
+# @param $1 string File path
+# @param $2 string Key
+#
+json_value() {
+  [ -f "${1}" ] || return 0
+
+  sed -n "s/^[[:space:]]*\"${2}\": *\"\(.*\)\",\{0,1\}\$/\1/p" "${1}" | head -n 1
+}
+
+##
+# Print "y" when a file or directory exists, or "n".
+#
+exists_yesno() {
+  [ -e "${1}" ] && echo "y" || echo "n"
+}
+
+##
+# Print "y" when a test workflow of the template contains a string, or "n".
+#
+# @param $1 string String to find
+#
+workflows_contain() {
+  local name
+
+  for name in php nodejs shell docs docker actions; do
+    if grep -qsF -- "${1}" ".github/workflows/test-${name}.yml"; then
+      echo "y"
+      return 0
+    fi
+  done
+
+  echo "n"
+}
+
+##
+# Work out the answers of a project that has no answers file.
+#
+# An answer given as an option wins. A wrong guess is harmless to the merge:
+# both versions are generated with it, so it only leaves out changes to files
+# that the project does not have.
+#
+detect_answers() {
+  local manifest="composer.json"
+  local full vendor package value file
+
+  [ -f "${manifest}" ] || manifest="package.json"
+  full="$(json_value "${manifest}" name)"
+  full="${full#@}"
+  vendor="${full%%/*}"
+  package="${full#*/}"
+
+  # The PHP namespace keeps the case that the package name lost.
+  value="$(sed -n 's/^ *"\([A-Za-z0-9]*\)\\\\.*": *"src\/\{0,1\}",\{0,1\}$/\1/p' composer.json 2>/dev/null | head -n 1 || true)"
+  [ "$(to_lowercase "${value}")" = "$(to_lowercase "${vendor}")" ] || value="$(to_pascalcase "${vendor}")"
+  : "${namespace:=${value}}"
+  : "${project:=${package}}"
+
+  if [ -z "${author}" ]; then
+    [ ! -f "${manifest}" ] || author="$(sed -n '/^ *"authors\{0,1\}": *[[{]/,/}/s/^ *"name": *"\(.*\)",\{0,1\}$/\1/p' "${manifest}" | head -n 1)"
+    : "${author:=$(git config user.name || true)}"
+  fi
+
+  if [ -z "${license}" ]; then
+    value="$(json_value "${manifest}" license)"
+    [ "${value}" != "UNLICENSED" ] || value="proprietary"
+
+    if [ -n "${value}" ] && ! license="$(match_choice "${value}" "${LICENSES}")"; then
+      license="proprietary"
+      echo "Scaffold doesn't offer the ${value} license, so the answers name it 'proprietary'. The update keeps the project's license."
+    fi
+  fi
+
+  : "${use_php:=$(exists_yesno composer.json)}"
+
+  if [ "${use_php}" = "y" ]; then
+    if [ -z "${php_namespace}" ] && [ -f composer.json ]; then
+      # JSON writes each separator as 2 backslashes.
+      php_namespace="$(sed -n 's/^ *"\(.*\)\\\\": *"src\/\{0,1\}",\{0,1\}$/\1/p' composer.json | head -n 1 | sed 's/\\\\/\\/g')"
+      [ -n "${php_namespace}" ] || php_namespace="$(sed -n 's/^ *"\(.*\)\\\\Tests\\\\": .*$/\1/p' composer.json | head -n 1 | sed 's/\\\\/\\/g')"
+    fi
+
+    # The first path of the "bin" array names the entry point.
+    value=""
+    [ ! -f composer.json ] || value="$(sed -n '/^ *"bin": *\[/,/\]/s/^ *"\([^"]*\)",\{0,1\}$/\1/p' composer.json | head -n 1)"
+
+    if [ -z "${use_php_command}${use_php_script}" ]; then
+      use_php_command="n"
+      use_php_script="n"
+
+      # Before 1.4.0, the command app had its entry point in the root directory.
+      if [[ ${value} == bin/* ]] || { [ -n "${value}" ] && [ -d src/Command ]; }; then
+        use_php_command="y"
+      elif [ -n "${value}" ]; then
+        use_php_script="y"
+      fi
+    fi
+
+    value="${value##*/}"
+
+    [ "${use_php_command}" != "y" ] || : "${php_command_name:=${value}}"
+    [ "${use_php_script}" != "y" ] || : "${php_script_name:=${value}}"
+    : "${use_php_command_build:=$(exists_yesno box.json)}"
+  fi
+
+  : "${use_nodejs:=$(exists_yesno package.json)}"
+  : "${use_nodejs_typescript:=$(exists_yesno tsconfig.json)}"
+  if [ -z "${use_nodejs_library}" ]; then
+    grep -qsx '/package-lock.json' .gitignore && use_nodejs_library="y" || use_nodejs_library="n"
+  fi
+
+  if [ -z "${shell_command_name}" ]; then
+    for file in "${project}.sh" *.sh; do
+      [ -f "${file}" ] || continue
+      case "${file}" in
+        install.sh | init.sh | entrypoint.sh) continue ;;
+      esac
+      shell_command_name="${file%.sh}"
+      break
+    done
+  fi
+  if [ -z "${use_shell}" ]; then
+    [ -n "${shell_command_name}" ] && [ -d tests/bats ] && use_shell="y" || use_shell="n"
+  fi
+
+  : "${use_docker:=$(exists_yesno Dockerfile)}"
+  if [ "${use_docker}" = "y" ]; then
+    if [ -z "${docker_registry}" ]; then
+      grep -qsF 'secrets.DOCKER_USER' .github/workflows/test-docker.yml && docker_registry="dockerhub" || docker_registry="ghcr"
+    fi
+    if [ -z "${docker_image_name}" ] && [ -f .github/workflows/test-docker.yml ]; then
+      docker_image_name="$(sed -n "s/^ *tags: \([^ :]*\):test\$/\1/p" .github/workflows/test-docker.yml | head -n 1)"
+      docker_image_name="${docker_image_name#ghcr.io/}"
+    fi
+  fi
+
+  : "${use_release_drafter:=$(exists_yesno .github/workflows/draft-release-notes.yml)}"
+  : "${use_pr_autoassign:=$(exists_yesno .github/workflows/assign-author.yml)}"
+  : "${use_funding:=$(exists_yesno .github/FUNDING.yml)}"
+  : "${use_pr_template:=$(exists_yesno .github/PULL_REQUEST_TEMPLATE.md)}"
+  : "${use_renovate:=$(exists_yesno renovate.json)}"
+  : "${use_docs:=$(exists_yesno docs/docusaurus.config.js)}"
+  : "${use_test_actions:=$(exists_yesno .github/workflows/test-actions.yml)}"
+  : "${use_audit:=$(exists_yesno .github/workflows/audit.yml)}"
+  : "${use_schedule:=$(workflows_contain 'schedule:')}"
+  : "${use_windows:=$(workflows_contain 'windows-latest')}"
+  : "${use_ai:=$(exists_yesno AGENTS.md)}"
+
+  if [ -z "${remove_self}" ]; then
+    [ -f install.sh ] || [ -f init.sh ] && remove_self="n" || remove_self="y"
+  fi
+}
+
+##
+# Print the answers that the answers file holds, 1 per line.
+#
+print_saved_answers() {
+  local entry key variable type parent
+  local missing
+
+  missing="$(printf '%s\n' ${answers_missing[@]+"${answers_missing[@]}"})"
+
+  for entry in "${ANSWERS[@]}"; do
+    ! grep -qxF -- "${entry}" <<<"${missing}" || continue
+    IFS='|' read -r key variable type parent <<<"${entry}"
+    echo "--${key}: ${!variable:-}"
+  done
+}
+
+##
+# Resolve the answers that both generated versions use.
+#
+# The options can only supply answers that the file does not hold. A changed
+# answer would apply to both versions, so its files would look like files that
+# the project deleted.
+#
+# @param $@ string Command-line options
+#
+update_resolve_answers() {
+  if [ ! -f "${answers_path}" ]; then
+    detect_answers
+    collect_noninteractive
+    return 0
+  fi
+
+  local saved changed
+
+  load_answers "${answers_path}" || exit 1
+  parse_args ${answers_args[@]+"${answers_args[@]}"}
+  saved="$(print_saved_answers)"
+  parse_args "$@"
+  changed="$(print_saved_answers | grep -vxF -- "${saved}" || true)"
+
+  if [ -n "${changed}" ]; then
+    echo "Error: an update can't change an answer saved in ${answers_path}:" >&2
+    echo "${changed}" >&2
+    return 1
+  fi
+
+  require_answers || return 1
+
+  collect_noninteractive >/dev/null
+}
+
+##
+# Check whether an installer has an option.
+#
+# @param $1 string Path to the installer
+# @param $2 string Option, with a value when it takes one
+#
+installer_supports() {
+  if [[ ${2} == *=* ]]; then
+    grep -qF -- "${2%%=*}=*)" "${1}"
+  else
+    grep -qF -- "${2})" "${1}"
+  fi
+}
+
+##
+# Print the option of a 1.x installer that repeats the project's choice of
+# architecture docs.
+#
+arch_docs_option() {
+  local skill=".claude/skills/update-architecture-docs/SKILL.md"
+
+  if [ ! -f "${skill}" ]; then
+    echo "--no-ai-arch-docs"
+  elif grep -qF 'plantuml -tsvg' "${skill}"; then
+    echo "--ai-arch-docs=plantuml"
+  else
+    echo "--ai-arch-docs=mermaid"
+  fi
+}
+
+##
+# Give the project's license to both generated versions.
+#
+# The project can use a license that Scaffold does not offer. With the same
+# value on both sides, the merge never changes it.
+#
+update_keep_license() {
+  local file range value dir
+  local sed_opts
+  sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
+
+  for file in composer.json package.json tests/bats/package.json package-lock.json tests/bats/package-lock.json; do
+    [ -f "${file}" ] || continue
+
+    # A lock file lists the license of every dependency too. The project itself
+    # is the entry with the empty key.
+    range='1,$'
+    [[ ${file} != *-lock.json ]] || range='/^ *"": {$/,/^ *"license": /'
+
+    value="$(sed -n "${range}s/^ *\"license\": \"\([^\"]*\)\".*\$/\1/p" "${file}" | head -n 1 | sed 's/[\\&!]/\\&/g')"
+    [ -n "${value}" ] || continue
+
+    for dir in base target; do
+      [ ! -f "${update_dir}/${dir}/${file}" ] || sed "${sed_opts[@]}" "${range}s!^\( *\"license\": \)\"[^\"]*\"!\1\"${value}\"!" "${update_dir}/${dir}/${file}"
+    done
+  done
+}
+
+##
+# Create a project from a Scaffold version in a directory of its own.
+#
+# Every version runs its own installer. An installer without --answers gets
+# the answers as options, without the options that it does not have.
+#
+# @param $1 string Name of the directory in update_dir
+# @param $2 string URL of the archive
+#
+update_generate() {
+  local dir="${update_dir}/${1}"
+  local url="${2}"
+  local installer="${dir}/install.sh"
+  local option
+  local options=()
+
+  mkdir -p "${dir}"
+  echo "Downloading Scaffold from ${url}"
+  (cd "${dir}" && fetch_and_stage_template "${url}" init.sh) || return 1
+
+  if [ "${1}" = "target" ]; then
+    (cd "${dir}" && stamp_template_source)
+    update_read_target "${dir}"
+  fi
+
+  if installer_supports "${installer}" "--answers="; then
+    options=("--answers=${update_dir}/${ANSWERS_FILE}")
+  else
+    load_answers "${update_dir}/${ANSWERS_FILE}" || return 1
+    for option in "${answers_args[@]}"; do
+      ! installer_supports "${installer}" "${option}" || options+=("${option}")
+    done
+  fi
+
+  for option in "$(arch_docs_option)" "--github-owner=${github_owner}" "--github-repo=${github_repo}"; do
+    [[ ${option} != *= ]] || continue
+    ! installer_supports "${installer}" "${option}" || options+=("${option}")
+  done
+
+  if ! (cd "${dir}" && env -u SCAFFOLD_ARCHIVE_URL -u SCAFFOLD_GITHUB_TOKEN bash ./install.sh "${options[@]}" </dev/null >"${dir}.log" 2>&1); then
+    echo "Error: failed to create a project from ${url}:" >&2
+    tail -n 20 "${dir}.log" >&2
+    return 1
+  fi
+}
+
+##
+# Read what the target template says about itself before its installer runs.
+#
+# Sets update_to to the version, or to "dev", and keeps the migration notes.
+#
+# @param $1 string Directory of the target template
+#
+update_read_target() {
+  cd "${1}"
+  resolve_template_source
+  cd "${update_project}"
+
+  # An archive of a version before 2.0 holds no record of its version.
+  if [ "${template_version}" = "dev" ] && [ -n "${update_to}" ]; then
+    template_version="${update_to}"
+    template_commit=""
+  fi
+
+  update_to="${template_version}"
+  [ "${update_to}" != "dev" ] || update_to="${archive_ref:-dev}"
+
+  [ ! -d "${1}/.scaffold/migrations" ] || cp -R "${1}/.scaffold/migrations" "${update_dir}/migrations"
+}
+
+##
+# Check whether a file belongs to the project and not to the template.
+#
+# The template ships an example of the project's code and its tests. The
+# listed test files are shared tooling, so they follow the template.
+#
+# @param $1 string File path
+#
+update_is_project_file() {
+  case "${1}" in
+    tests/bats/_helper.bash | tests/bats/.gitignore | tests/bats/package.json | tests/nodejs/_helper.js) return 1 ;;
+    LICENSE | bin/* | src/* | tests/* | docs/content/* | entrypoint.sh | nodejs-script | nodejs-script.ts) return 0 ;;
+    "${php_command_name}" | "${php_script_name}" | "${shell_command_name}.sh") return 0 ;;
+    # A 1.x project owns the architecture docs that it was created with.
+    docs/architecture/* | .claude/skills/update-architecture-docs/*) return 0 ;;
+  esac
+
+  return 1
+}
+
+same_mode() {
+  [ "$([ -x "${1}" ] && echo 1)" = "$([ -x "${2}" ] && echo 1)" ]
+}
+
+##
+# Check whether 2 files match, or are both absent.
+#
+same_file() {
+  [ -e "${1}" ] || [ -e "${2}" ] || return 0
+
+  cmp -s "${1}" "${2}" && same_mode "${1}" "${2}"
+}
+
+##
+# Check whether a path is, or lies under, a symbolic link.
+#
+is_symlinked() {
+  local path="${1}"
+
+  while [ "${path}" != "." ]; do
+    [ ! -L "${path}" ] || return 0
+    path="$(dirname "${path}")"
+  done
+
+  return 1
+}
+
+##
+# Write a file of the project, unless this is a dry run.
+#
+# The file is replaced and not written in place, because bash could still be
+# reading a project's own copy of this script.
+#
+# @param $1 string File path
+# @param $2 string File with the new content
+# @param $3 string File with the new permissions
+#
+update_write() {
+  [ "${dry_run}" != "1" ] || return 0
+
+  local is_new=0
+  [ -e "${1}" ] || is_new=1
+
+  mkdir -p "$(dirname "${1}")"
+  cp -p "${3}" "${update_dir}/new"
+  cat "${2}" >"${update_dir}/new"
+  mv -f "${update_dir}/new" "${1}"
+
+  # 'git diff' shows a new file only when git knows of it. A file that the
+  # project ignores stays ignored.
+  [ "${is_new}" = "0" ] || git add --intent-to-add -- "${1}" 2>/dev/null || true
+}
+
+##
+# Merge the template's change of 1 file into the project.
+#
+# @param $1 string File path
+#
+update_file() {
+  local file="${1}"
+  local base="${update_dir}/base/${file}"
+  local target="${update_dir}/target/${file}"
+  local mode="${file}"
+  local status=0
+
+  ! same_file "${base}" "${target}" || return 0
+
+  if is_symlinked "${file}" || { [ -e "${file}" ] && [ ! -f "${file}" ]; }; then
+    update_conflicts+=("${file} (not a regular file, so it was left as is)")
+    return 0
+  fi
+
+  if [ ! -e "${file}" ]; then
+    if [ ! -e "${base}" ]; then
+      update_added+=("${file}")
+      update_write "${file}" "${target}" "${target}"
+    elif [ -e "${target}" ]; then
+      update_deleted+=("${file}")
+    fi
+
+    return 0
+  fi
+
+  ! same_file "${file}" "${target}" || return 0
+
+  # Git can't bring back a file that it doesn't track.
+  if ! git ls-files --error-unmatch -- "${file}" >/dev/null 2>&1; then
+    update_conflicts+=("${file} (not tracked by git, so it was left as is)")
+    return 0
+  fi
+
+  if [ ! -e "${target}" ]; then
+    if ! cmp -s "${file}" "${base}"; then
+      update_conflicts+=("${file} (removed from the template, but changed in the project, so it was kept)")
+      return 0
+    fi
+
+    update_removed+=("${file}")
+    if [ "${dry_run}" != "1" ]; then
+      rm -f -- "${file}"
+      rmdir -p "$(dirname "${file}")" 2>/dev/null || true
+    fi
+
+    return 0
+  fi
+
+  if [ ! -e "${base}" ]; then
+    base="${update_dir}/empty"
+    : >"${base}"
+  elif ! same_mode "${base}" "${target}"; then
+    mode="${target}"
+  fi
+
+  git merge-file -p -L "Project" -L "Scaffold ${update_from}" -L "Scaffold ${update_to}" "${file}" "${base}" "${target}" >"${update_dir}/merged" 2>/dev/null || status=$?
+
+  # The status is the number of conflicts, up to 127, or an error.
+  if [ "${status}" -gt 127 ]; then
+    update_conflicts+=("${file} (binary file, so it was left as is)")
+    return 0
+  fi
+
+  if [ "${status}" -gt 0 ]; then
+    update_conflicts+=("${file}")
+  elif cmp -s "${update_dir}/merged" "${file}" && same_mode "${file}" "${mode}"; then
+    return 0
+  else
+    update_changed+=("${file}")
+  fi
+
+  update_write "${file}" "${update_dir}/merged" "${mode}"
+}
+
+##
+# Update a lock file, or report that it needs a refresh.
+#
+# A text merge of a lock file gives a broken one. The template's lock file fits
+# only a manifest that the project did not change.
+#
+# @param $1 string Path to the lock file
+# @param $2 string Path to its manifest
+# @param $3 string Command that refreshes the lock file
+#
+update_lock() {
+  local lock="${1}"
+  local manifest="${2}"
+  local base="${update_dir}/base"
+  local target="${update_dir}/target"
+
+  [ -f "${manifest}" ] || return 0
+  ! same_file "${base}/${lock}" "${target}/${lock}" || ! same_file "${base}/${manifest}" "${target}/${manifest}" || return 0
+
+  if [ ! -e "${lock}" ]; then
+    # A lock file that only the target has is one the project should start to
+    # commit.
+    [ ! -e "${base}/${lock}" ] && [ -e "${target}/${lock}" ] || return 0
+  elif cmp -s "${lock}" "${target}/${lock}"; then
+    return 0
+  elif cmp -s "${lock}" "${base}/${lock}" && [ -e "${target}/${lock}" ] && ! is_symlinked "${lock}" && git ls-files --error-unmatch -- "${lock}" >/dev/null 2>&1; then
+    if cmp -s "${manifest}" "${base}/${manifest}" || cmp -s "${manifest}" "${target}/${manifest}"; then
+      update_changed+=("${lock}")
+      update_write "${lock}" "${target}/${lock}" "${lock}"
+      return 0
+    fi
+  fi
+
+  update_locks+=("${lock}: ${3}")
+}
+
+##
+# Merge the difference between the 2 generated versions into the project.
+#
+update_merge() {
+  local file
+
+  # Before the manifests change, because their state decides what happens.
+  update_lock composer.lock composer.json "composer update --no-install --no-scripts"
+  update_lock package-lock.json package.json "npm install --package-lock-only --ignore-scripts"
+  update_lock docs/package-lock.json docs/package.json "npm --prefix docs install --package-lock-only --ignore-scripts"
+  update_lock tests/bats/package-lock.json tests/bats/package.json "npm --prefix tests/bats install --package-lock-only --ignore-scripts"
+
+  while IFS= read -r file; do
+    case "${file}" in
+      "${ANSWERS_FILE}" | composer.lock | package-lock.json | */package-lock.json) continue ;;
+    esac
+
+    update_is_project_file "${file}" || update_file "${file}"
+  done < <(for file in base target; do (cd "${update_dir}/${file}" && find . -type f | sed 's/^\.\///'); done | LC_ALL=C sort -u)
+}
+
+##
+# Save the answers and the new version.
+#
+update_save_answers() {
+  local saved="${update_dir}/target/${ANSWERS_FILE}"
+
+  # An installer of a version before 2.0 saves no answers.
+  if [ ! -f "${saved}" ]; then
+    (cd "${update_dir}" && write_answers)
+    saved="${update_dir}/${ANSWERS_FILE}"
+  fi
+
+  [ -f "${answers_path}" ] && update_write "${answers_path}" "${saved}" "${answers_path}" || update_write "${answers_path}" "${saved}" "${saved}"
+}
+
+##
+# Print a list with a title, or nothing for an empty list.
+#
+# @param $1 string Title
+# @param $@ string List items
+#
+print_list() {
+  local title="${1}"
+  shift
+
+  [ "$#" -gt 0 ] || return 0
+
+  echo
+  echo "${title} ($#):"
+  printf '  %s\n' "$@"
+}
+
+##
+# Print the notes of every version between the project's and the target.
+#
+# Each note describes the steps that a merge can't make. A version that is not
+# a release has no place in the order, so it sets no limit.
+#
+update_print_migrations() {
+  local file version
+
+  while IFS= read -r version; do
+    ! is_release_version "${update_from}" || version_lt "${update_from}" "${version}" || continue
+    ! is_release_version "${update_to}" || ! version_lt "${update_to}" "${version}" || continue
+
+    echo
+    cat "${update_dir}/migrations/${version}.md"
+  done < <(for file in "${update_dir}"/migrations/[0-9]*.md; do
+    [ ! -f "${file}" ] || basename "${file}" .md
+  done | sort -t . -k 1,1n -k 2,2n -k 3,3n)
+}
+
+update_print_summary() {
+  echo
+  if [ "${dry_run}" = "1" ]; then
+    echo "Dry run: Scaffold ${update_from} -> ${update_to}. No file was changed."
+  else
+    echo "Updated Scaffold ${update_from} -> ${update_to}. Nothing was committed: review the changes with 'git diff'."
+  fi
+
+  print_list "Changed" ${update_changed[@]+"${update_changed[@]}"}
+  print_list "Added" ${update_added[@]+"${update_added[@]}"}
+  print_list "Removed" ${update_removed[@]+"${update_removed[@]}"}
+  print_list "Deleted by the project and not brought back" ${update_deleted[@]+"${update_deleted[@]}"}
+  print_list "Conflicts to resolve" ${update_conflicts[@]+"${update_conflicts[@]}"}
+  print_list "Lock files to refresh after the conflicts" ${update_locks[@]+"${update_locks[@]}"}
+
+  update_print_migrations
+}
+
+##
+# Merge the changes of a newer Scaffold version into an existing project.
+#
+# Both versions are generated in the git directory, so the working tree holds
+# nothing but the result.
+#
+# @param $@ string Command-line options
+#
+# @return int 2 when the project has conflicts to resolve.
+#
+update_main() {
+  : "${answers_path:=${ANSWERS_FILE}}"
+  update_project="${PWD}"
+
+  update_check_project || exit 1
+  update_resolve_from || exit 1
+  update_resolve_to || exit 1
+
+  if [ "${update_from}" = "${update_to}" ]; then
+    echo "The project is already on Scaffold ${update_to}."
+    return 0
+  fi
+
+  update_resolve_answers "$@" || exit 1
+
+  update_dir="$(git rev-parse --absolute-git-dir)/scaffold-update"
+  trap 'rm -Rf "${update_dir}"' EXIT
+  rm -Rf "${update_dir}"
+  mkdir -p "${update_dir}"
+  (cd "${update_dir}" && write_answers)
+
+  update_generate base "$(archive_url_for_ref "${update_from}")" || exit 1
+  update_generate target "$(resolve_archive_url)" || exit 1
+
+  update_keep_license
+  update_merge
+  update_save_answers
+  update_print_summary
+
+  [ "${#update_conflicts[@]}" -eq 0 ] || exit 2
 }
 
 #-------------------------------------------------------------------------------
@@ -5260,14 +6121,26 @@ process_project() {
 }
 
 main() {
-  if [ "${1:-}" = "github" ]; then
-    subcommand="github"
-    shift
-  fi
+  case "${1:-}" in
+    github | update)
+      subcommand="${1}"
+      shift
+      ;;
+  esac
 
   parse_args "$@"
 
   check_dependencies || exit 1
+
+  if [ "${subcommand}" = "update" ]; then
+    update_main "$@"
+    return 0
+  fi
+
+  if [ -n "${archive_from}" ]; then
+    echo "Error: --from works only with the 'update' command." >&2
+    exit 1
+  fi
 
   if [ "${subcommand}" = "github" ]; then
     # Piped through 'curl ... | bash', stdin holds the rest of the script, so
