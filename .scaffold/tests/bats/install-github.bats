@@ -2885,6 +2885,7 @@ default_answers() {
   php_command_name="acme-app"
   use_php_command_build="y"
   use_php_script="n"
+  use_php_mutation="n"
   use_nodejs="y"
   use_shell="y"
   shell_command_name="acme-app"
@@ -2912,6 +2913,7 @@ default_answers() {
 
   default_answers
   use_php_command_build="n"
+  use_php_mutation="y"
   php_command_name="acme"
   use_nodejs="n"
   shell_command_name="acme-sh"
@@ -2930,7 +2932,7 @@ default_answers() {
   use_ai="n"
   remove_self="n"
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-command-name=acme --no-phar --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --no-ai --keep'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-command-name=acme --no-phar --php-mutation --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --no-ai --keep'
 }
 
 @test "print_reproduce_command covers the PHP modes, Docker image and AI options" {
@@ -4009,6 +4011,8 @@ git push https://github.com/acme/app.git HEAD:refs/heads/main [token=test-token 
     "--php" "use_php" "y"
     "--phar" "use_php_command_build" "y"
     "--no-phar" "use_php_command_build" "n"
+    "--php-mutation" "use_php_mutation" "y"
+    "--no-php-mutation" "use_php_mutation" "n"
     "--nodejs" "use_nodejs" "y"
     "--no-nodejs" "use_nodejs" "n"
     "--shell" "use_shell" "y"

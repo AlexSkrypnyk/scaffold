@@ -48,7 +48,7 @@ In the generated project, `git archive` leaves out the following paths:
 
 - `.editorconfig`, `.gitattributes`, `.gitignore`, `.scaffold.json`, `logo.svg` and `logo-dark.svg`
 - `docs`, when the project has a `docs` directory
-- On a PHP project, `tests`, `phpcs.xml`, `phpstan.neon`, `phpunit.xml` and `rector.php`
+- On a PHP project, `tests`, `phpcs.xml`, `phpstan.neon`, `phpunit.xml` and `rector.php`, plus `infection.json5` with [mutation testing](./php/testing.mdx#mutation-testing)
 - On a Node.js project, `.npmignore` and `.npmrc`
 
 The archive keeps `.github` and `renovate.json`, because [OpenSSF Scorecard](./ci/audit.mdx) can read them from it. When you add property-based or fuzz tests to `tests`, delete the `/tests` line from `.gitattributes` so the archive keeps them too.

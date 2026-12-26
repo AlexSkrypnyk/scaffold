@@ -72,7 +72,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
 
   public static function dataProviderWorkflowPolicy(): \Iterator {
     yield 'template' => [NULL];
-    yield 'generated project with every workflow' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--docker', '--test-actions']];
+    yield 'generated project with every workflow' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--php-mutation', '--docker', '--test-actions']];
     yield 'generated project publishing to Docker Hub' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--docker', '--docker-registry=dockerhub']];
     yield 'generated Node.js project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell']];
     yield 'generated Node.js library' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell', '--nodejs-library', '--test-actions']];

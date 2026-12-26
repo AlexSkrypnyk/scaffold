@@ -51,6 +51,7 @@ The following table lists the Composer scripts. Run a script by its name, for ex
 | `lint-fix` | Fixes the code with Rector, then with `phpcbf`, the PHP_CodeSniffer fixer. PHPStan has no fixer. |
 | `test` | Runs the PHPUnit tests without a coverage report. |
 | `test-coverage` | Runs the PHPUnit tests and writes the coverage reports. |
+| `test-mutation` | Runs the mutation tests with Infection. `install.sh` keeps this script only when you turn on [mutation testing](./testing.mdx#mutation-testing). |
 | `build` | Builds a PHAR file with Box. Only a CLI command app has this script, and `install.sh` keeps it unless you pass `--no-phar`. See [PHP packaging](../ci/php-packaging.mdx). |
 | `reset` | Deletes `vendor` and `composer.lock`. In a project that builds a PHAR, it also deletes `vendor-bin`. |
 
@@ -66,7 +67,7 @@ The following table lists the settings in the `config` section, apart from `poli
 
 | Setting | Value | Effect |
 |---------|-------|--------|
-| `allow-plugins` | 3 plugins | Lets `dealerdirect/phpcodesniffer-composer-installer`, `ergebnis/composer-normalize` and `bamarni/composer-bin-plugin` run. In a project that doesn't build a PHAR, `install.sh` removes `bamarni/composer-bin-plugin` from this list and from `require-dev`. |
+| `allow-plugins` | Up to 4 plugins | Lets `dealerdirect/phpcodesniffer-composer-installer`, `ergebnis/composer-normalize`, `bamarni/composer-bin-plugin` and `infection/extension-installer` run. `install.sh` keeps `bamarni/composer-bin-plugin` only in a project that builds a PHAR, and `infection/extension-installer` only in a project with [mutation testing](./testing.mdx#mutation-testing). |
 | `discard-changes` | `true` | In a non-interactive update, Composer discards local changes to installed dependencies. |
 | `platform.php` | `"8.3"` | Composer resolves dependencies for PHP 8.3, so `composer.lock` installs on every PHP version the project supports. `install.sh` removes this setting from a class library. |
 | `sort-packages` | `true` | `composer require` keeps the packages in `composer.json` sorted by name. |

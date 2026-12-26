@@ -78,6 +78,7 @@ php_command_name=""
 use_php_command_build=""
 use_php_script=""
 php_script_name=""
+use_php_mutation=""
 use_nodejs=""
 use_nodejs_typescript=""
 use_nodejs_library=""
@@ -192,6 +193,7 @@ ANSWERS=(
   "phar|use_php_command_build|flag|"
   "php-script|use_php_script|flag|"
   "php-script-name|php_script_name|text|use_php_script"
+  "php-mutation|use_php_mutation|flag|"
   "nodejs|use_nodejs|flag|"
   "nodejs-typescript|use_nodejs_typescript|flag|"
   "nodejs-library|use_nodejs_library|flag|"
@@ -1052,6 +1054,7 @@ apply_answers() {
 remove_php() {
   remove_php_command
   remove_php_command_build
+  remove_php_mutation
   remove_php_script
   remove_php_classes
   remove_php_library
@@ -1115,6 +1118,30 @@ remove_php_command_build() {
     -e '/^ *"bamarni\/composer-bin-plugin": /d' \
     -e '/^ *"build": \[$/,/^ *\],\{0,1\}$/d' \
     -e 's/^\( *"reset": "rm -Rf vendor\) vendor-bin /\1 /' \
+    composer.json
+}
+
+##
+# Remove mutation testing with Infection.
+#
+remove_php_mutation() {
+  rm -f infection.json5 || true
+  remove_tokens_with_content "PHP_MUTATION"
+
+  remove_string_content_line "\/infection.json5" ".gitattributes"
+
+  [ -f composer.json ] || return 0
+
+  local sed_opts
+  sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
+  # The plugin and the script are the last entries of their sections, so the
+  # entry before each one loses its trailing comma.
+  sed "${sed_opts[@]}" \
+    -e '/^ *"infection\/infection": /d' \
+    -e '/^ *"infection\/extension-installer": /d' \
+    -e '/^ *"test-mutation": /d' \
+    -e 's/^\( *"ergebnis\/composer-normalize": true\),$/\1/' \
+    -e 's/^\( *"test-coverage": "phpunit"\),$/\1/' \
     composer.json
 }
 
@@ -1674,6 +1701,7 @@ process_claude_settings() {
   sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
 
   [ "${use_php:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(composer /d' -e '/phpcs:/d' -e '/phpcbf:/d' -e '/phpstan:/d' -e '/rector:/d' -e '/phpunit:/d' "${file}"
+  [ "${use_php_mutation:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(composer test-mutation)"/d' "${file}"
   [ "${use_shell:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/bats:/d' "${file}"
   [ "${use_nodejs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm run lint/d' -e '/"Bash(npm run test/d' "${file}"
   [ "${use_docs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm start)"/d' -e '/"Bash(npm run spellcheck)"/d' "${file}"
@@ -1931,6 +1959,7 @@ process_internal() {
   uncomment_line ".gitattributes" "\/phpstan.neon"
   uncomment_line ".gitattributes" "\/phpunit.xml"
   uncomment_line ".gitattributes" "\/rector.php"
+  uncomment_line ".gitattributes" "\/infection.json5"
   uncomment_line ".gitattributes" "\/.npmignore"
   uncomment_line ".gitattributes" "\/.npmrc"
 
@@ -4255,6 +4284,9 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --php-command-name=VALUE       CLI command file name (default: project name).
   --php-script-name=VALUE        Script file name (default: project name).
   --phar, --no-phar              Build a PHAR (default: on).
+  --php-mutation, --no-php-mutation
+                                 Mutation testing with Infection. Not available
+                                 for a single-file script (default: off).
   --nodejs, --no-nodejs          NodeJS support.
   --nodejs-typescript, --no-nodejs-typescript
                                  Write the NodeJS script in TypeScript and
@@ -4440,6 +4472,8 @@ parse_args() {
         ;;
       --phar) use_php_command_build="y" ;;
       --no-phar) use_php_command_build="n" ;;
+      --php-mutation) use_php_mutation="y" ;;
+      --no-php-mutation) use_php_mutation="n" ;;
 
       --nodejs) use_nodejs="y" ;;
       --no-nodejs) use_nodejs="n" ;;
@@ -4709,9 +4743,14 @@ apply_noninteractive_defaults() {
         php_script_name="<unset>"
       fi
     fi
+
+    # Infection mutates only '.php' files, and the script has no extension.
+    [ "${use_php_script}" != "y" ] || use_php_mutation="n"
+    : "${use_php_mutation:=n}"
   else
     use_php_command="n"
     use_php_command_build="n"
+    use_php_mutation="n"
     use_php_script="n"
     php_command_name="<unset>"
     php_script_name="<unset>"
@@ -4746,6 +4785,7 @@ print_summary() {
   echo "    Build PHAR                   : ${use_php_command_build}"
   echo "  Use simple script              : ${use_php_script}"
   [ "${use_php_script}" = "y" ] && echo "    Simple script name           : ${php_script_name}"
+  echo "  Use mutation testing           : ${use_php_mutation}"
   echo "Use NodeJS                       : ${use_nodejs}"
   echo "  Use TypeScript                 : ${use_nodejs_typescript}"
   echo "  Is it a library                : ${use_nodejs_library}"
@@ -4823,6 +4863,8 @@ print_reproduce_command() {
       args+=("--php-script-name=${php_script_name}")
     fi
   fi
+
+  [ "${use_php_mutation}" != "y" ] || args+=("--php-mutation")
 
   if [ "${use_nodejs}" != "y" ]; then
     args+=("--no-nodejs")
@@ -4937,6 +4979,7 @@ collect_interactive() {
   use_php_command="n"
   use_php_command_build="n"
   use_php_script="n"
+  use_php_mutation="n"
   php_command_name="<unset>"
   if [ "${use_php}" = "y" ]; then
     use_php_command="$(ask_yesno "  Use CLI command app")"
@@ -4955,6 +4998,8 @@ collect_interactive() {
         php_script_name=$(ask "    CLI script name" "${project}")
       fi
     fi
+
+    [ "${use_php_script}" = "y" ] || use_php_mutation="$(ask_yesno "  Use mutation testing" "N")"
   fi
 
   use_nodejs="$(ask_yesno "Use NodeJS")"
@@ -6077,6 +6122,8 @@ process_project() {
     else
       process_php_library
     fi
+
+    [ "${use_php_mutation:-n}" = "y" ] || remove_php_mutation
   else
     remove_php
   fi

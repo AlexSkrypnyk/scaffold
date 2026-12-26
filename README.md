@@ -43,6 +43,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - [Single-file script](php-script) with [unit](tests/phpunit/Unit) and [functional](tests/phpunit/Functional) tests and coverage
   - Class library with the PHP tooling and no entry point, for packages that ship only classes
   - Code quality configuration for [PHP_CodeSniffer](phpcs.xml), [PHPStan](phpstan.neon) and [Rector](rector.php)
+  - Mutation testing with [Infection](infection.json5), off by default
   - CI workflows to [lint and test](.github/workflows/test-php.yml) and to [publish](.github/workflows/release-php.yml) a release, packaging the command app as a [PHAR](box.json)
 - **NodeJS**
   - [`package.json`](package.json)

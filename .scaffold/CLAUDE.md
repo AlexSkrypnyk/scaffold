@@ -104,6 +104,13 @@ Content blocks can be conditionally included/excluded using special tokens:
   `remove_php_command_build()` also deletes the Box `build` script, the
   `bamarni/composer-bin-plugin` requirement and its `allow-plugins` entry, and
   `vendor-bin` from the `reset` script
+- `PHP_MUTATION` - Mutation testing with Infection (`--php-mutation`, off by
+  default), for the 2 modes with `src/`. Infection mutates only `.php` files, so
+  the script can't use it. `remove_php_mutation()` deletes `infection.json5`,
+  its `.gitattributes` line and its 3 entries in `composer.json`. 2 of those are
+  the last entry of their section, so it also strips the comma from the entry
+  before: update both patterns when an entry is added after `ergebnis/composer-normalize`
+  in `allow-plugins` or after `test-coverage` in `scripts`
 - `PHP_RELEASE` - Documentation of `release-php.yml`, which exists only to attach
   an asset to a tag. `remove_php_release()` deletes the workflow, its `zizmor.yml`
   suppression entries and these blocks for the 2 modes that release no asset: a
@@ -583,7 +590,7 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
 - `no_languages` - No languages selected
 - `docker`, `docker_custom_image_name`, `docker_dockerhub` - Docker enabled,
   with the default and a custom image name on GHCR, and on Docker Hub
-- Feature toggles: `no_release_drafter`, `no_pr_autoassign`, `no_funding`,
+- Feature toggles: `php_mutation`, `no_release_drafter`, `no_pr_autoassign`, `no_funding`,
   `no_pr_template`, `no_renovate`, `no_docs`, `no_schedule`, `no_phar`,
   `windows`, `no_audit`, `no_ai`, `test_actions`
 

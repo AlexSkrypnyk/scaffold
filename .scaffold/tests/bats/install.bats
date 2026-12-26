@@ -947,6 +947,75 @@ COMPOSER
   assert_file_contains "${tmpdir}/composer.json" '"kept": true'
 }
 
+@test "remove_php_mutation strips Infection from the project" {
+  local tmpdir="${BATS_TEST_TMPDIR}/php_mutation"
+  mkdir -p "${tmpdir}"
+  echo '{}' >"${tmpdir}/infection.json5"
+  printf '# /tests           export-ignore\n# /infection.json5 export-ignore\n' >"${tmpdir}/.gitattributes"
+  printf 'Before\n# #;< PHP_MUTATION\nMutation\n# #;> PHP_MUTATION\nAfter\n' >"${tmpdir}/workflow.yml"
+  cat >"${tmpdir}/composer.json" <<'COMPOSER'
+{
+    "require-dev": {
+        "ergebnis/composer-normalize": "^2.59.0",
+        "infection/infection": "^0.35.16",
+        "phpunit/phpunit": "^12.5.50"
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true
+        }
+    },
+    "scripts": {
+        "test": "phpunit --no-coverage",
+        "test-coverage": "phpunit",
+        "test-mutation": "infection"
+    }
+}
+COMPOSER
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_php_mutation
+  popd >/dev/null || return 1
+
+  assert_file_not_exists "${tmpdir}/infection.json5"
+  assert_file_contains "${tmpdir}/.gitattributes" '/tests'
+  assert_file_not_contains "${tmpdir}/.gitattributes" 'infection'
+
+  run cat "${tmpdir}/workflow.yml"
+  assert_output $'Before\nAfter'
+
+  run cat "${tmpdir}/composer.json"
+  assert_output '{
+    "require-dev": {
+        "ergebnis/composer-normalize": "^2.59.0",
+        "phpunit/phpunit": "^12.5.50"
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true
+        }
+    },
+    "scripts": {
+        "test": "phpunit --no-coverage",
+        "test-coverage": "phpunit"
+    }
+}'
+}
+
+@test "remove_php_mutation removes the config without a composer.json" {
+  local tmpdir="${BATS_TEST_TMPDIR}/php_mutation_no_composer"
+  mkdir -p "${tmpdir}"
+  echo '{}' >"${tmpdir}/infection.json5"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_php_mutation
+  popd >/dev/null || return 1
+
+  assert_file_not_exists "${tmpdir}/infection.json5"
+  assert_file_not_exists "${tmpdir}/composer.json"
+}
+
 @test "remove_php_command_build removes box.json without a composer.json" {
   local tmpdir="${BATS_TEST_TMPDIR}/command_build_no_composer"
   mkdir -p "${tmpdir}"
@@ -1862,6 +1931,38 @@ GITIGNORE
   assert_output_contains "Use simple script              : n"
 }
 
+@test "collect_noninteractive keeps mutation testing off by default" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use mutation testing           : n"
+}
+
+@test "collect_noninteractive enables mutation testing for the command app and the library" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --php-mutation
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use mutation testing           : y"
+
+  parse_args --no-php-command --no-php-script
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use mutation testing           : y"
+}
+
+@test "collect_noninteractive drops mutation testing without PHP classes" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --php-mutation --php-script
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "Use simple script              : y"
+  assert_output_contains "  Use mutation testing           : n"
+
+  parse_args --no-php
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use mutation testing           : n"
+}
+
 @test "collect_noninteractive disables features on request" {
   parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-php --docker
   run collect_noninteractive
@@ -1953,6 +2054,7 @@ create_claude_settings() {
       "Bash(composer lint-fix)",
       "Bash(composer test)",
       "Bash(composer test-coverage)",
+      "Bash(composer test-mutation)",
       "Bash(./vendor/bin/phpcs:*)",
       "Bash(./vendor/bin/phpcbf:*)",
       "Bash(./vendor/bin/phpstan:*)",
@@ -1982,6 +2084,7 @@ SETTINGS
   create_claude_settings "${tmpdir}"
 
   use_php="y"
+  use_php_mutation="y"
   use_shell="y"
   use_nodejs="y"
   use_docs="y"
@@ -1992,6 +2095,7 @@ SETTINGS
   popd >/dev/null || return 1
 
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(composer test)"'
+  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(composer test-mutation)"'
   assert_file_contains "${tmpdir}/.claude/settings.json" "bats:"
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(npm install)"'
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run lint)"'
@@ -2040,6 +2144,7 @@ SETTINGS
 
   assert_file_not_contains "${tmpdir}/.claude/settings.json" "bats:"
   assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(composer test)"'
+  assert_file_not_contains "${tmpdir}/.claude/settings.json" 'test-mutation'
 }
 
 @test "process_claude_settings removes Docker rules when Docker is not selected" {
@@ -2952,6 +3057,35 @@ EOF
   assert_output_not_contains "CLI script name"
 }
 
+@test "collect_interactive asks about mutation testing for the command app" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\ny\ny\n\ny\ny\nn\nn\n')"
+
+  assert_success
+  assert_output_contains "  Use CLI command app            : y"
+  assert_output_contains "  Use mutation testing           : y"
+  assert_output_contains "Use NodeJS                       : n"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-mutation --no-nodejs --no-shell'
+}
+
+@test "collect_interactive asks about mutation testing for the library" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\ny\nn\nn\ny\nn\nn\n')"
+
+  assert_success
+  assert_output_contains "  Use mutation testing           : y"
+  assert_output_contains "Use NodeJS                       : n"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --no-php-command --no-php-script --php-mutation --no-nodejs --no-shell'
+}
+
+@test "collect_interactive skips the mutation testing question for the script" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\ny\nn\ny\n\nn\nn\n')"
+
+  assert_success
+  assert_output_contains "  Use simple script              : y"
+  assert_output_contains "  Use mutation testing           : n"
+  assert_output_contains "Use NodeJS                       : n"
+  assert_output_contains "Use Shell                        : n"
+}
+
 @test "collect_interactive shows the PHP features as declined without PHP" {
   run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\nn\nn\n')"
 
@@ -3327,6 +3461,7 @@ resolve_answers() {
     "phar": true,
     "php-script": false,
     "php-script-name": "",
+    "php-mutation": false,
     "nodejs": true,
     "nodejs-typescript": false,
     "nodejs-library": false,
@@ -3379,7 +3514,7 @@ resolve_answers() {
 
   local cases=(
     ""
-    "--no-php-command --no-php-script --nodejs-library --keep"
+    "--no-php-command --no-php-script --php-mutation --nodejs-library --keep"
     "--php-script-name=run --shell-command-name=tool --nodejs-typescript"
     "--no-php --no-nodejs --no-shell --docker-registry=dockerhub --docker-image-name=acme/api"
     "--no-phar --no-docs --no-ai --windows --test-actions --no-audit --no-schedule"

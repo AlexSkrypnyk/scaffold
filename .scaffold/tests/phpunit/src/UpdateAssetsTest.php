@@ -52,6 +52,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Use CLI command app"',
       'reply "CLI command name"',
       'reply "Build PHAR"',
+      'reply "Use mutation testing"',
       'reply "Use NodeJS"',
       'reply "Use TypeScript"',
       'reply "Is it a library"',

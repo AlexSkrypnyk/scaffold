@@ -58,6 +58,22 @@ Both `composer test` and `composer test-coverage` write the test results to `.lo
 
 The `Test PHP` GitHub Actions workflow runs `composer test-coverage`. It checks the Cobertura report against a coverage threshold and posts the text report to the pull request as a comment. See [Code coverage](../ci/test.mdx#code-coverage).
 
+## Mutation testing
+
+Coverage shows which lines the tests run. Mutation testing shows whether the tests notice a bug in those lines. [Infection](https://infection.github.io/) makes a small change to your code, such as turning `>` into `>=`, and runs the tests that cover it. A change that no test catches is an escaped mutant.
+
+`install.sh` leaves mutation testing out of new projects by default, because its run time grows with the project. To add it, answer `y` to **Use mutation testing** or pass `--php-mutation`. It works with a command app and a library. A CLI script can't use it, because Infection reads only `.php` files and the script has no extension.
+
+To run the mutation tests, run the following command:
+
+```bash
+XDEBUG_MODE=coverage composer test-mutation
+```
+
+Infection prints the first 20 escaped mutants, lists all of them in `.logs/infection.log` and calculates the score: the percentage of mutants that the tests catch. The command fails when the score is less than 80. To change the minimum, edit `minMsi` in [`infection.json5`](https://github.com/AlexSkrypnyk/scaffold/blob/main/infection.json5).
+
+The main job of the `Test PHP` workflow runs the same command and marks each escaped mutant on the pull request. To set another minimum for CI, use the [`CI_MUTATION_SCORE_THRESHOLD`](../ci/test.mdx#repository-variables) repository variable.
+
 ## PHPUnit settings
 
 With the settings in [`phpunit.xml`](https://github.com/AlexSkrypnyk/scaffold/blob/main/phpunit.xml), PHPUnit fails the whole run when any test is risky or triggers a warning. PHPUnit marks a test as risky in 2 cases:
