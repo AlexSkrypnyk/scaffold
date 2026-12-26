@@ -5,7 +5,8 @@
 # 'gh' and 'has_command' are replaced with functions. Calls that pass '--jq',
 # and 'api' calls without '--method', are reads and land in GH_READS; every
 # other call is a write and lands in GH_WRITES together with any request body,
-# so the tests assert the exact writes of each section. 'git push' is replaced
+# so the tests assert the exact writes of each section. An 'api graphql' call is
+# a write when it sends a mutation. 'git push' is replaced
 # too and logs to GH_WRITES; every other git command runs for real.
 #
 # Variables under test are assigned by the sourced install.sh, which shellcheck
@@ -22,7 +23,15 @@ gh() {
 
   local body=""
 
-  if [[ " $* " == *" --jq "* ]] || { [ "${1:-}" = "api" ] && [[ " $* " != *" --method "* ]]; }; then
+  local is_read=0
+
+  if [[ $* == "api graphql "* ]]; then
+    [[ $* == *"query=mutation"* || " $* " == *" --input - "* ]] || is_read=1
+  elif [[ " $* " == *" --jq "* ]] || { [ "${1:-}" = "api" ] && [[ " $* " != *" --method "* ]]; }; then
+    is_read=1
+  fi
+
+  if [ "${is_read}" = "1" ]; then
     echo "gh $*" >>"${GH_READS}"
   else
     echo "gh $*" >>"${GH_WRITES}"
@@ -57,6 +66,7 @@ gh() {
       fi
       echo "${GH_STATE}"
       ;;
+    "api graphql "*) project_api "${body}" "$@" ;;
     "repo create "*)
       touch "${GH_CREATED}"
       echo "https://github.com/acme/app"
@@ -139,6 +149,82 @@ gh() {
       [ "${count}" -lt 0 ] || printf '%s' "${GH_RUN_LISTS[count]}"
       ;;
   esac
+}
+
+# Answer a GraphQL call from the projects in GH_PROJECTS, and apply mutations to
+# them. A read runs the real '--jq' filter.
+#
+# @param $1 string Request body
+# @param $@ Arguments of 'gh'
+# shellcheck disable=SC2016
+project_api() {
+  local body="${1}"
+  local vars="{}"
+  local query=""
+  local filter="empty"
+  shift
+
+  while [ "$#" -gt 0 ]; do
+    case "${1}" in
+      -f | -F)
+        if [ "${2%%=*}" = "query" ]; then
+          query="${2#*=}"
+        else
+          vars="$(jq -c --arg key "${2%%=*}" --arg value "${2#*=}" '. + {($key): $value}' <<<"${vars}")"
+        fi
+        shift
+        ;;
+      --jq)
+        filter="${2}"
+        shift
+        ;;
+    esac
+    shift
+  done
+
+  if [ -n "${body}" ]; then
+    query="$(jq -r '.query' <<<"${body}")"
+    vars="$(jq -c '.variables' <<<"${body}")"
+  fi
+
+  local update=""
+  local response="{}"
+
+  case "${query}" in
+    *createProjectV2Field*)
+      update='(.projects[] | select(.id == $v.id) | .fields) += [{id: ("F_" + $v.name), name: $v.name, options: [$v.options[] | {id: ("new_" + .name)} + .]}]'
+      ;;
+    *updateProjectV2Field*)
+      update='(.projects[].fields[] | select(.id == $v.id) | .options) = [$v.options[] | {id: ("new_" + .name)} + .]'
+      ;;
+    *linkProjectV2ToRepository*) update='.linked += [$v.projectId]' ;;
+    *createProjectV2\(*)
+      update='.linked += ["P_new"] | .projects += [{id: "P_new", number: 9, url: "https://github.com/users/acme/projects/9", title: $v.title, closed: false, fields: [{id: "F_title", name: "Title"}, {id: "F_status", name: "Status", options: [{id: "o1", name: "Todo", color: "GREEN", description: "d1"}, {id: "o2", name: "In Progress", color: "YELLOW", description: "d2"}, {id: "o3", name: "Done", color: "PURPLE", description: "d3"}]}]}]'
+      response='{data: {createProjectV2: {projectV2: .projects[-1]}}}'
+      ;;
+    *"projectV2(number:"*)
+      response='{data: {repositoryOwner: {projectV2: ([.projects[] | select((.number | tostring) == $v.number)][0])}}}'
+      ;;
+    *"node(id:"*)
+      response='{data: {node: {fields: {nodes: [.projects[] | select(.id == $v.id) | .fields[]]}}}}'
+      ;;
+    *"repository(name:"*)
+      response='.linked as $linked | {data: {repositoryOwner: {__typename: .owner, id: "O_1", repository: {id: "R_1", projectsV2: {nodes: [.projects[] | select(.id as $id | any($linked[]; . == $id))]}}}}}'
+      ;;
+    *) response='{data: {repositoryOwner: {__typename: .owner, id: "O_1"}}}' ;;
+  esac
+
+  if [ -n "${update}" ]; then
+    jq --argjson v "${vars}" "${update}" "${GH_PROJECTS}" >"${GH_PROJECTS}.new" || return 1
+    mv "${GH_PROJECTS}.new" "${GH_PROJECTS}"
+  fi
+
+  jq --argjson v "${vars}" "${response}" "${GH_PROJECTS}" | jq -r "${filter}"
+}
+
+# Set the owner type, the linked project IDs and the projects.
+projects_setup() {
+  jq -n --arg owner "${1}" --argjson linked "${2}" --argjson projects "${3}" '{owner: $owner, linked: $linked, projects: $projects}' >"${GH_PROJECTS}"
 }
 
 git() {
@@ -237,6 +323,8 @@ github_setup() {
   GH_MISSING=0
   GH_CREATED="${BATS_TEST_TMPDIR}/gh.created"
   GH_RULESET_CREATED="${BATS_TEST_TMPDIR}/gh.ruleset-created"
+  GH_PROJECTS="${BATS_TEST_TMPDIR}/gh.projects.json"
+  projects_setup "Organization" "[]" "[]"
   GH_CHECK_RUNS=""
   GH_SUITE_PATHS=""
   GH_WORKFLOWS="${BATS_TEST_TMPDIR}/workflows"
@@ -1882,6 +1970,404 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   assert_status 1
   assert_output "  Ruleset: failed (gh: Server Error (HTTP 500))"
   assert_no_writes
+}
+
+#-------------------------------------------------------------------------------
+# Project
+#-------------------------------------------------------------------------------
+
+# Project of the maintainer with its own options, colors and a custom field.
+project_existing() {
+  cat <<'JSON'
+[{"id": "P_4", "number": 4, "url": "https://github.com/orgs/acme/projects/4", "title": "Roadmap", "closed": false, "fields": [
+  {"id": "F_title", "name": "Title"},
+  {"id": "F_status", "name": "status", "options": [
+    {"id": "s1", "name": "Icebox", "color": "GRAY", "description": "Say \"no\"\tfor now"},
+    {"id": "s2", "name": "In Progress", "color": "PINK", "description": ""},
+    {"id": "s3", "name": "Done", "color": "RED", "description": "Shipped"}
+  ]},
+  {"id": "F_team", "name": "Team", "options": [{"id": "t1", "name": "Red", "color": "RED", "description": ""}]},
+  {"id": "F_size", "name": "Size"}
+]}]
+JSON
+}
+
+# Print the options of a field in GH_PROJECTS as "ID name color" lines.
+project_options() {
+  jq -r --arg name "${1}" '.projects[-1].fields[] | select(.name == $name) | .options[] | "\(.id) \(.name) \(.color)"' "${GH_PROJECTS}"
+}
+
+@test "github_apply_project creates a linked project, and a second run changes nothing" {
+  github_setup
+
+  run github_apply_project
+  assert_success
+  assert_output "  Project: created app (https://github.com/users/acme/projects/9)
+  Project: to add new issues automatically, turn on 'Auto-add to project' at https://github.com/users/acme/projects/9/workflows
+  Project fields: added Status (Backlog, Ready, In review), Priority (P0, P1, P2), Size (XS, S, M, L, XL)"
+  assert_file_contains "${GH_WRITES}" "-f ownerId=O_1 -f repositoryId=R_1 -f title=app"
+
+  # The options GitHub created keep their IDs.
+  run project_options "Status"
+  assert_output "o1 Backlog GREEN
+new_Ready Ready BLUE
+o2 In progress YELLOW
+new_In review In review PURPLE
+o3 Done ORANGE"
+
+  : >"${GH_WRITES}"
+  run github_apply_project
+  assert_success
+  assert_output "  Project: unchanged
+  Project fields: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_project links the given project and keeps its fields and options" {
+  github_setup
+  projects_setup "Organization" "[]" "$(project_existing)"
+  github_project_number="4"
+
+  run github_apply_project
+  assert_success
+  assert_output "  Project: linked Roadmap
+  Project fields: skipped Size (a field of another type has this name)
+  Project fields: added Status (Backlog, Ready, In review), Priority (P0, P1, P2)"
+  assert_file_contains "${GH_WRITES}" "-f projectId=P_4 -f repositoryId=R_1"
+
+  run project_options "status"
+  assert_output "s1 Icebox GRAY
+s2 In Progress PINK
+s3 Done RED
+new_Backlog Backlog GREEN
+new_Ready Ready BLUE
+new_In review In review PURPLE"
+
+  run jq -r '.projects[0].fields[1].options[0].description' "${GH_PROJECTS}"
+  assert_output $'Say "no"\tfor now'
+
+  run project_options "Team"
+  assert_output "t1 Red RED"
+
+  : >"${GH_WRITES}"
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Project: unchanged"
+  assert_output_contains "  Project fields: unchanged"
+  assert_no_writes
+}
+
+@test "github_apply_project finds the linked project by name" {
+  github_setup
+  projects_setup "Organization" '["P_4"]' "$(project_existing)"
+  github_project_name="ROADMAP"
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Project: unchanged"
+  assert_file_not_contains "${GH_WRITES}" "createProjectV2("
+}
+
+@test "github_apply_project creates no second project unless a name is given" {
+  github_setup
+  projects_setup "Organization" '["P_4"]' "$(project_existing)"
+
+  run github_apply_project
+  assert_status 2
+  assert_output "  Project: skipped (the repository is linked to Roadmap. Pass --github-project-number to use a project, or --github-project-name to create another)"
+  assert_no_writes
+
+  github_project_name="Support"
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Project: created Support ("
+}
+
+@test "github_apply_project ignores a closed project" {
+  github_setup
+  projects_setup "Organization" '["P_4"]' "$(project_existing | jq '.[0] += {title: "app", closed: true}')"
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Project: created app ("
+}
+
+@test "github_apply_project skips when several linked projects have the name" {
+  github_setup
+  projects_setup "Organization" '["P_4", "P_5"]' "$(project_existing | jq '[.[0], (.[0] | .id = "P_5")]')"
+  github_project_name="Roadmap"
+
+  run github_apply_project
+  assert_status 2
+  assert_output "  Project: skipped (several projects named Roadmap are linked to the repository. Pass --github-project-number)"
+  assert_no_writes
+}
+
+@test "github_apply_project skips a personal account with a fine-grained token" {
+  github_setup
+  projects_setup "User" "[]" "[]"
+  SCAFFOLD_GITHUB_TOKEN="github_pat_test"
+
+  run github_apply_project
+  assert_status 2
+  assert_output "  Project: skipped (a fine-grained token cannot access the projects of a personal account; use a classic token with the project scope)"
+  assert_no_writes
+
+  # A classic token works on a personal account, a fine-grained one on an
+  # organization.
+  SCAFFOLD_GITHUB_TOKEN="ghp_test"
+  run github_apply_project
+  assert_success
+
+  projects_setup "Organization" "[]" "[]"
+  SCAFFOLD_GITHUB_TOKEN="github_pat_test"
+  run github_apply_project
+  assert_success
+}
+
+@test "github_apply_project skips on a missing permission in every call and names it" {
+  # Failing call, label, project number.
+  local cases=(
+    "*repository(name:*" "Project" ""
+    "*projectV2(number:*" "Project" "4"
+    "*createProjectV2(*" "Project" ""
+    "*linkProjectV2ToRepository*" "Project" "4"
+    "*node(id:*" "Project fields" ""
+    "*--input -*" "Project fields" ""
+  )
+  local messages=(
+    "gh: Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project']."
+    "gh: Resource not accessible by personal access token"
+  )
+  local message
+  local i
+
+  for message in "${messages[@]}"; do
+    for ((i = 0; i < ${#cases[@]}; i += 3)); do
+      github_setup
+      projects_setup "Organization" "[]" "$(project_existing)"
+      GH_FAIL_MATCH="${cases[i]}"
+      GH_FAIL_OUTPUT="${message}"
+      github_project_number="${cases[i + 2]}"
+
+      run github_apply_project
+      assert_status 2
+      assert_output_contains "  ${cases[i + 1]}: skipped (token lacks the project scope, or Projects: write on the organization)"
+    done
+  done
+}
+
+@test "github_apply_project reports any other failure" {
+  github_setup
+  github_project_number="99"
+  GH_FAIL_MATCH="*projectV2(number:*"
+  GH_FAIL_OUTPUT='{"data":{"repositoryOwner":{"projectV2":null}},"errors":[{"type":"NOT_FOUND"}]}gh: Could not resolve to a ProjectV2 with the number 99.'
+
+  run github_apply_project
+  assert_status 1
+  assert_output "  Project: failed (gh: Could not resolve to a ProjectV2 with the number 99.)"
+  assert_no_writes
+}
+
+@test "github_apply_project prints the changes under --dry-run" {
+  github_setup
+  dry_run=1
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "  [dry-run] gh api graphql -f ownerId=O_1 -f repositoryId=R_1 -f title=app"
+  assert_output_contains "  Project: would create app"
+  assert_output_contains "  Project fields: would add Status, Priority, Size"
+  assert_output_not_contains "Auto-add"
+  assert_no_writes
+
+  projects_setup "Organization" "[]" "$(project_existing)"
+  github_project_number="4"
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Project: would link Roadmap"
+  assert_output_contains '    {"query": "mutation('
+  assert_output_contains "  Project fields: would add Status (Backlog, Ready, In review), Priority (P0, P1, P2)"
+  assert_no_writes
+}
+
+@test "github_apply_project previews a project for a repository a dry run would create" {
+  github_setup
+  github_repo_exists="n"
+  github_settings="n"
+  dry_run=1
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "-f ownerId=O_1 -f repositoryId=REPOSITORY_ID -f title=app"
+  assert_output_contains "  Project: would create app"
+  assert_output_not_contains "Projects setting"
+  assert_no_writes
+
+  run cat "${GH_READS}"
+  assert_output_not_contains "repository(name:"
+}
+
+@test "github_apply_project turns on the Projects setting when the general settings are off" {
+  github_setup
+  github_load_repo
+  github_settings="n"
+
+  run github_apply_project
+  assert_success
+  assert_output_contains "  Projects setting: enabled"
+  assert_file_contains "${GH_WRITES}" "gh api --method PATCH repos/acme/app --silent -F has_projects=true"
+
+  : >"${GH_WRITES}"
+  GH_STATE="$(state_new)"
+  github_load_repo
+  run github_apply_project
+  assert_success
+  assert_output_not_contains "Projects setting"
+  assert_no_writes
+}
+
+@test "github_desired_settings keeps the Projects setting on for a project" {
+  github_setup
+  GH_STATE="$(state_new)"
+  github_load_repo
+
+  # No linked project.
+  run github_desired_settings
+  assert_output_contains "has_projects=false"
+
+  # A linked project, which the setting would hide.
+  projects_setup "Organization" '["P_4"]' "$(project_existing)"
+  run github_desired_settings
+  assert_output_not_contains "has_projects"
+
+  # A closed project does not count.
+  projects_setup "Organization" '["P_4"]' "$(project_existing | jq '.[0].closed = true')"
+  run github_desired_settings
+  assert_output_contains "has_projects=false"
+
+  # Projects that the token cannot read.
+  GH_FAIL_MATCH="api graphql *"
+  GH_FAIL_OUTPUT="gh: Resource not accessible by personal access token"
+  run github_desired_settings
+  assert_success
+  assert_output_not_contains "has_projects"
+
+  github_project="y"
+  run github_desired_settings
+  assert_output_contains "has_projects=true"
+}
+
+@test "configure_github applies the project only on request" {
+  github_setup
+
+  run configure_github
+  assert_success
+  assert_output_not_contains "  Project"
+
+  github_project="y"
+  run configure_github
+  assert_success
+  assert_output_contains "  General settings: updated has_projects"
+  assert_output_contains "  Project: created app ("
+
+  GH_FAIL_MATCH="*query=query*"
+  GH_FAIL_OUTPUT="gh: Resource not accessible by personal access token"
+  run configure_github
+  assert_success
+  assert_output_contains "  Project: skipped (token lacks"
+
+  GH_FAIL_OUTPUT="gh: Server Error (HTTP 500)"
+  run configure_github
+  assert_failure
+  assert_output_contains "  Project: failed (gh: Server Error (HTTP 500))"
+}
+
+@test "github_collect_interactive asks for the project" {
+  github_setup
+
+  # Owner, repository, settings, labels, security, immutable releases, ruleset,
+  # project, an invalid number, a valid number.
+  github_collect_interactive <<<"$(printf 'acme\napp\nn\nn\nn\nn\nn\ny\n#4\n4\n')" 2>"${BATS_TEST_TMPDIR}/err"
+
+  assert_equal "${github_project}" "y"
+  assert_equal "${github_project_number}" "4"
+  assert_equal "${github_project_name}" ""
+  assert_file_contains "${BATS_TEST_TMPDIR}/err" "Error: Invalid value for --github-project-number: #4."
+
+  # The last answer is the name, and the default name is left empty.
+  github_collect_interactive <<<"$(printf 'acme\napp\nn\nn\nn\nn\nn\ny\n\nRoadmap\n')"
+  assert_equal "${github_project_number}" ""
+  assert_equal "${github_project_name}" "Roadmap"
+
+  github_collect_interactive <<<"$(printf 'acme\napp\nn\nn\nn\nn\nn\ny\n\n\n')"
+  assert_equal "${github_project_name}" ""
+
+  github_collect_interactive <<<"$(printf 'acme\napp\nn\nn\nn\nn\nn\n\n')"
+  assert_equal "${github_project}" "n"
+}
+
+@test "parse_args sets the project options" {
+  parse_args --github-project
+  assert_equal "${github_project}" "y"
+
+  parse_args --no-github-project
+  assert_equal "${github_project}" "n"
+
+  parse_args --github-project-name="Acme board"
+  assert_equal "${github_project}" "y"
+  assert_equal "${github_project_name}" "Acme board"
+
+  github_project_name=""
+  github_project=""
+  parse_args --github-project-number=4
+  assert_equal "${github_project}" "y"
+  assert_equal "${github_project_number}" "4"
+}
+
+@test "parse_args rejects invalid project options" {
+  local value
+
+  for value in "" "0" "4a" "https://github.com/users/acme/projects/4"; do
+    run parse_args --github-project-number="${value}"
+    assert_failure
+    assert_output_contains "Error: Invalid value for --github-project-number: ${value}. Pass the number from the project's URL."
+  done
+
+  run parse_args --github-project-name=Roadmap --github-project-number=4
+  assert_failure
+  assert_output_contains "Error: --github-project-name and --github-project-number cannot be used together."
+}
+
+@test "print_summary and print_reproduce_command show the project" {
+  github_setup
+  default_answers
+  use_github="y"
+  github_owner_default="acme"
+  github_repo_default="app"
+
+  run print_summary
+  assert_output_contains "  GitHub project                 : n"
+  run print_reproduce_command
+  assert_output_not_contains "--github-project"
+
+  github_project="y"
+  run print_summary
+  assert_output_contains "    Project name                 : app"
+  run print_reproduce_command
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --github --github-project'
+
+  github_project_name="Acme board"
+  run print_reproduce_command
+  assert_output_contains ' --github-project-name=Acme\ board'
+
+  github_project_name=""
+  github_project_number="4"
+  run print_summary
+  assert_output_contains "    Project number               : 4"
+  run print_reproduce_command
+  assert_output_contains " --github-project-number=4"
 }
 
 #-------------------------------------------------------------------------------

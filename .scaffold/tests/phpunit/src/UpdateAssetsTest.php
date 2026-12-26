@@ -97,6 +97,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Make published releases immutable"',
       'reply "Protect the default branch with a ruleset"',
       'reply "Wait for the first CI run and require its checks"',
+      'reply "Create or update a GitHub project"',
       'reply "Proceed with project init"',
     ]);
     $this->assertStringContainsString($session, (string) $script, 'The creation prompts are answered in order.');
@@ -122,6 +123,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Make published releases immutable"',
       'reply "Protect the default branch with a ruleset"',
       'reply "Require checks from the latest CI run"',
+      'reply "Create or update a GitHub project"',
       'expect "\$ " { answer "exit" }',
       'expect eof',
     ]);

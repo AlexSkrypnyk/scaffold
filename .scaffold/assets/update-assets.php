@@ -174,6 +174,7 @@ function buildInitExpectScript(string $workspace_dir, string $namespace, string 
     'reply "Make published releases immutable"',
     'reply "Protect the default branch with a ruleset"',
     'reply "Wait for the first CI run and require its checks"',
+    'reply "Create or update a GitHub project"',
   ]) : 'reply "Create a GitHub repository"';
 
   $session = <<<EXPECT
@@ -215,7 +216,7 @@ EXPECT;
  * Build the expect script that drives the 'github' command's prompts.
  *
  * Accepts the default for every prompt, so the owner and the repository come
- * from the 'origin' remote and every section is applied.
+ * from the 'origin' remote and every section but the project is applied.
  *
  * @param string $workspace_dir
  *   Directory holding the existing project.
@@ -238,6 +239,7 @@ function buildGithubExpectScript(string $workspace_dir, array $env = []): string
     'reply "Make published releases immutable"',
     'reply "Protect the default branch with a ruleset"',
     'reply "Require checks from the latest CI run"',
+    'reply "Create or update a GitHub project"',
   ]);
 
   return buildExpectScript($workspace_dir, $env, $session);

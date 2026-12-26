@@ -660,7 +660,7 @@ are 3 asciinema recordings, each rendered 2 ways by
   settings and the CI wait.
 - `github` runs `./install.sh github` in an existing project, a git repository
   whose `origin` remote names a repository the `gh` stand-in reports as
-  existing, and applies every section.
+  existing, and applies every section but the project.
 
 Each recording produces:
 

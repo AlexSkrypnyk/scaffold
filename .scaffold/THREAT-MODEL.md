@@ -71,10 +71,12 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S1 Installer
 - paths: `install.sh`, `.scaffold/installer/**`
 - reached by: P3, P5
-- input: the template archive, options and prompt answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`
+- input: the template archive, options and prompt answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`, and the
+  titles, fields and options of GitHub projects linked to the repository, which P2 can edit
 - invariants:
   - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
-  - I2 The token stays out of xtrace and the command line. Enforced: `install.sh` `xtrace_suspend`, `github_token_set`.
+  - I2 The token stays out of xtrace and the command line. Enforced: `install.sh` `xtrace_suspend`, `github_token_set`,
+    `github_token_fine_grained`.
   - I3 Release signatures come from the pinned fingerprint. Enforced: `.scaffold/installer/verify-release.sh`.
   - I4 Only Maintain and Admin create, move or delete tags. Enforced: `install.sh` `github_tag_ruleset_body`.
   - I22 A default branch ruleset of another name is updated and renamed only when nobody but the admin role bypasses it.
@@ -85,7 +87,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     Enforced: `install.sh` `match_choice`.
   - I30 A PHP namespace holds only identifier segments joined by single backslashes before it reaches the generated
     files. Enforced: `install.sh` `validate_php_namespace`.
-- sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
+- sinks: `tar` extraction and re-exec, `gh api` writes to repository settings, GraphQL mutations that create, link and
+  update a GitHub project
 
 ### S2 Release workflows
 - paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`, `.scaffold/actions/**`
