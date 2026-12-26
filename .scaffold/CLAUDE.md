@@ -322,9 +322,10 @@ After a dependency change in the root manifests, regenerate the lock files with
 `test-exclude` release still pins vulnerable ranges. Drop the override once
 `npm audit` passes without it.
 
-The install tests copy the whole repository, `.artifacts/` included, into every
-test sandbox. Keep large scratch output out of `.artifacts/` while running
-them, or each install run slows past the `update-snapshots` timeout.
+The install tests copy the repository into every test sandbox, and `install.sh`
+searches every copied file. `UnitTestCase::setUp()` skips `.artifacts/`, so keep
+large scratch output there, or each install run slows past the
+`update-snapshots` timeout.
 
 `php-script` and `bin/php-command` have no `.php` extension, so `phpcs.xml`,
 `phpstan.neon` and `rector.php` list them by name inside `PHP_SCRIPT` and

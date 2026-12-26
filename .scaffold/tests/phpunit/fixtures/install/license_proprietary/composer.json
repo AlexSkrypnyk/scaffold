@@ -1,0 +1,9 @@
+@@ -1,7 +1,7 @@
+ {
+     "name": "yodashut/force-crystal",
+     "description": "Provides force-crystal functionality.",
+-    "license": "GPL-3.0-or-later",
++    "license": "proprietary",
+     "type": "library",
+     "authors": [
+         {

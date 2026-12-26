@@ -1,0 +1,9 @@
+@@ -2,7 +2,7 @@
+     "name": "custom-tests",
+     "version": "__VERSION__",
+     "description": "Packages used for testing",
+-    "license": "GPL-3.0-or-later",
++    "license": "MIT",
+     "devDependencies": {
+         "bats-helpers": "npm:@drevops/bats-helpers@__VERSION__"
+     }

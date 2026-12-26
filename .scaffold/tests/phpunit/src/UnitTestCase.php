@@ -31,6 +31,7 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
 
     static::locationsCopy('../../../', static::$sut, [], [
       '*.png',
+      '.artifacts',
       '.idea',
       '.logs',
       '.phpunit.cache',
