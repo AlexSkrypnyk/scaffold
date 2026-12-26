@@ -16,7 +16,7 @@
  3. Add functional test in `tests/phpunit/Functional/YourCommandTest.php`
  
  
-@@ -74,64 +74,6 @@
+@@ -74,63 +74,6 @@
  ```
  
  
@@ -27,13 +27,14 @@
 -Single-file CLI script structure:
 -
 -- **Location:** `nodejs-script` file (or custom name)
+-- **Modules:** ES modules - use `import` and `export`, not `require()`
 -- **Dependencies:** None - self-contained
 -- **Use for:** Simple utilities, deployment scripts, one-off tasks
 -
 -### Environment Variables
 -
 -- `SCRIPT_QUIET=1` - Suppress output (useful in tests)
--- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when requiring file)
+-- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when importing file)
 -
 -### Testing Standalone Scripts
 -
@@ -46,13 +47,11 @@
 -Example test:
 -
 -```js
--const assert = require('node:assert');
+-import assert from 'node:assert';
+-import { runMain } from './_helper.js';
 -
--process.env.SCRIPT_QUIET = '1';
--process.env.SCRIPT_RUN_SKIP = '1';
--const { main, verbose } = require('./nodejs-script');
--main(['nodejs-script', 'arg1'], 2);
--assert.ok(verbose('').some((line) => line.includes('expected')));
+-const output = await runMain('arg1');
+-assert.ok(output.some((line) => line.includes('expected')));
 -```
 -
 -### Commands
@@ -81,7 +80,7 @@
  ### Building
  
  
-@@ -193,15 +135,6 @@
+@@ -192,15 +135,6 @@
  - Data providers: `#[DataProvider('providerMethodName')]`
  
  
@@ -97,7 +96,7 @@
  ## CI/CD
  
  `test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
-@@ -213,14 +146,6 @@
+@@ -212,14 +146,6 @@
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published
    - Builds the PHAR to attach

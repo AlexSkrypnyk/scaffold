@@ -1,16 +1,35 @@
-'use strict';
-
 /**
  * @file
  * Functional tests for nodejs-script.
  */
 
-const { test } = require('node:test');
-const assert = require('node:assert');
-const { runScript } = require('./_helper');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { SCRIPT, runScript } from './_helper.js';
 
 const EXIT_SUCCESS = 0;
 const EXIT_ERROR = 1;
+
+const TMP = path.join(import.meta.dirname, '..', '..', '.artifacts', 'tmp');
+
+/**
+ * Create a temporary directory and remove it after the test.
+ *
+ * @param {import('node:test').TestContext} t
+ *   Test context.
+ *
+ * @return {string}
+ *   Path to the directory.
+ */
+function createTmpDir(t) {
+  fs.mkdirSync(TMP, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(TMP, 'nodejs-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  return dir;
+}
 
 const cases = [
   { args: 'help', code: EXIT_SUCCESS, expected: 'NodeJS CLI script template.' },
@@ -53,3 +72,36 @@ for (const item of cases) {
     );
   });
 }
+
+test('nodejs-script runs on its own outside the project', (t) => {
+  const dir = createTmpDir(t);
+  const script = path.join(dir, 'nodejs-script');
+
+  fs.copyFileSync(SCRIPT, script);
+  // Node.js treats a manifest without a "type" like a missing one, so this file
+  // hides the project manifest that declares ES modules.
+  fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+
+  const result = runScript('testarg1', { script });
+  assert.strictEqual(result.code, EXIT_SUCCESS);
+  assert.ok(result.output.includes('with argument testarg1.'));
+});
+
+test(
+  'nodejs-script runs through a symbolic link',
+  { skip: process.platform === 'win32' },
+  (t) => {
+    const script = path.join(createTmpDir(t), 'linked-script');
+    fs.symlinkSync(SCRIPT, script);
+
+    const result = runScript('testarg1', { script });
+    assert.strictEqual(result.code, EXIT_SUCCESS);
+    assert.ok(result.output.includes('with argument testarg1.'));
+  },
+);
+
+test('nodejs-script does not run with SCRIPT_RUN_SKIP', () => {
+  const result = runScript('testarg1', { env: { SCRIPT_RUN_SKIP: '1' } });
+  assert.strictEqual(result.code, EXIT_SUCCESS);
+  assert.strictEqual(result.output, '');
+});

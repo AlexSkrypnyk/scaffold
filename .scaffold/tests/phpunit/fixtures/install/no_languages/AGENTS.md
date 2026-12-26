@@ -1,4 +1,4 @@
-@@ -9,219 +9,6 @@
+@@ -9,218 +9,6 @@
  This project was created from the Scaffold template. It holds Shell, PHP or
  NodeJS code with tests, code quality tools and CI/CD workflows.
  
@@ -74,13 +74,14 @@
 -Single-file CLI script structure:
 -
 -- **Location:** `nodejs-script` file (or custom name)
+-- **Modules:** ES modules - use `import` and `export`, not `require()`
 -- **Dependencies:** None - self-contained
 -- **Use for:** Simple utilities, deployment scripts, one-off tasks
 -
 -### Environment Variables
 -
 -- `SCRIPT_QUIET=1` - Suppress output (useful in tests)
--- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when requiring file)
+-- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when importing file)
 -
 -### Testing Standalone Scripts
 -
@@ -93,13 +94,11 @@
 -Example test:
 -
 -```js
--const assert = require('node:assert');
+-import assert from 'node:assert';
+-import { runMain } from './_helper.js';
 -
--process.env.SCRIPT_QUIET = '1';
--process.env.SCRIPT_RUN_SKIP = '1';
--const { main, verbose } = require('./nodejs-script');
--main(['nodejs-script', 'arg1'], 2);
--assert.ok(verbose('').some((line) => line.includes('expected')));
+-const output = await runMain('arg1');
+-assert.ok(output.some((line) => line.includes('expected')));
 -```
 -
 -### Commands
@@ -218,7 +217,7 @@
  ## Releasing
  
  `RELEASING.md` describes how to release the project: where a release starts,
-@@ -228,10 +15,6 @@
+@@ -227,10 +15,6 @@
  what each release workflow publishes and the setup it needs. When asked to
  release a version, follow it. Update it in the same change as any release
  workflow.

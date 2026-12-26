@@ -1,4 +1,4 @@
-@@ -136,15 +136,6 @@
+@@ -135,15 +135,6 @@
  
  
  ```bash
@@ -14,7 +14,7 @@
  # Clean and reinstall dependencies
  composer reset # removes installed dependencies and composer.lock
  composer install
-@@ -211,8 +202,6 @@
+@@ -210,8 +201,6 @@
  Key workflows:
  
  - `.github/workflows/test-php.yml` - PHP testing

@@ -34,7 +34,7 @@
 -
 -## NodeJS script
 -
--The NodeJS stack is a self-contained single-file CLI script, `nodejs-script`, with no runtime dependencies. The business logic lives in `main()` and the help text in `printHelp()`. Output goes through `verbose()`, which records every message in an internal buffer. `SCRIPT_QUIET=1` suppresses the printed output while the buffer keeps recording. `SCRIPT_RUN_SKIP=1` skips the run, so tests can load the file.
+-The NodeJS stack is a self-contained single-file CLI script, `nodejs-script`, written as an ES module with no runtime dependencies. The business logic lives in `main()` and the help text in `printHelp()`. Output goes through `verbose()`, which records every message in an internal buffer. `SCRIPT_QUIET=1` suppresses the printed output while the buffer keeps recording. `SCRIPT_RUN_SKIP=1` skips the run, so tests can load the file.
 -
 -```mermaid
 -%% Traced from: nodejs-script.

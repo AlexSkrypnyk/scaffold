@@ -9,6 +9,7 @@
         "url": "https://yodashut.com"
     },
     "contributors": [],
+    "type": "module",
     "repository": "github:yodashut/force-crystal",
     "bugs": "https://github.com/yodashut/force-crystal/issues",
     "directories": {
