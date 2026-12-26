@@ -41,7 +41,7 @@ exist) and add each of the following entries that's missing from
   "Bash(git push -u origin feature/update-scaffold-*)",
   "Bash(gh release list --repo AlexSkrypnyk/scaffold --limit 30)",
   "Bash(gh release view --repo AlexSkrypnyk/scaffold:*)",
-  "Bash(git log -1 --format=%s --grep=*)",
+  "Bash(git log -1 --format=%s --grep=\"Updated scaffold to\")",
   "Bash(gh release download --repo AlexSkrypnyk/scaffold:*)",
   "Bash(curl -fsSL https://github.com/AlexSkrypnyk/scaffold/archive/refs/heads/main.tar.gz -o scaffold.tar.gz)",
   "Bash(find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.claude' ! -name '.idea' -exec rm -rf {} +)",

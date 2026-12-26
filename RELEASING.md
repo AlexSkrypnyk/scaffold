@@ -41,7 +41,7 @@ To release a version:
 
 ## Release a 1.x fix
 
-`main` holds 2.x, and the `1.x` branch holds 1.x, which gets security fixes only. The release workflows accept a tag on `main` or on the branch of its own major version, so a `1.10.1` tag goes on `1.x`. Anything on `1.x` can end up in a signed release, so keep a ruleset on the branch with the rules and required checks of the `main` ruleset.
+`main` holds 2.x, and the `1.x` branch holds 1.x, which gets security fixes only. The release workflows accept a tag on `main` or on the branch of its own major version, so a `1.10.1` tag goes on `1.x`. Anything on `1.x` can end up in a signed release, so keep the branch in the ruleset that protects `main`. `./install.sh github` adds every version branch to it.
 
 To release a 1.x fix:
 
@@ -63,7 +63,7 @@ To release a 1.x fix:
 
 5. Follow [Release a version](#release-a-version) from step 3.
 
-The workflows leave the 2.x draft alone and create a release with notes since the previous 1.x release. The notes hold pull request titles as their authors wrote them, so check the draft for unexpected links and mentions before you approve `Release Scaffold installer`.
+The workflows leave the 2.x draft alone and create a release with notes since the previous 1.x release. To edit the notes, open the draft before you approve `Release Scaffold installer`.
 
 ## Release 2.0
 

@@ -193,6 +193,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TAG: ${{ github.ref_name }}
         run: |
           # A running Release Drafter sets its draft's tag back to its own guess.
@@ -273,14 +274,18 @@ jobs:
           fi
 
           # Release Drafter's draft lists the changes on the default branch, so a
-          # release from a version branch, such as '1.x', gets notes of its own.
-          version_branch="${TAG%%.*}.x"
-          if ! version_ref="$(gh api "repos/${GH_REPO}/git/matching-refs/heads/${version_branch}" --jq ".[].ref | select(. == \"refs/heads/${version_branch}\")")"; then
-            echo "::error::Could not check for the '${version_branch}' branch."
+          # commit that is only on a version branch, such as '1.x', gets notes of
+          # its own.
+          version_branch=''
+          if ! relation="$(gh api "repos/${GH_REPO}/compare/${DEFAULT_BRANCH}...${GITHUB_SHA}" --jq .status)"; then
+            echo "::error::Could not compare '${TAG}' with '${DEFAULT_BRANCH}'."
             exit 1
           fi
+          if [ "${relation}" != 'identical' ] && [ "${relation}" != 'behind' ]; then
+            version_branch="${TAG%%.*}.x"
+          fi
 
-          if [ -n "${version_ref}" ] && [ "${state}" = 'draft' ]; then
+          if [ -n "${version_branch}" ] && [ "${state}" = 'draft' ]; then
             target="$(gh release view "${TAG}" --json targetCommitish --jq .targetCommitish)"
             if [ "${target#refs/heads/}" != "${version_branch}" ]; then
               echo "::error::Draft release '${TAG}' targets '${target}', not '${version_branch}', so its notes can list other changes. Delete the draft, or check its notes and set its target to '${version_branch}'. Then re-run the failed jobs."
@@ -293,7 +298,7 @@ jobs:
           # belongs to another release.
           draft=''
           if [ "${state}" = 'none' ]; then
-            if [ -z "${version_ref}" ]; then
+            if [ -z "${version_branch}" ]; then
               for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
                 if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
                   draft="${candidate}"
@@ -307,7 +312,7 @@ jobs:
             gh release edit "${draft}" --tag "${TAG}" --title "${TAG}"
           elif [ "${state}" = 'none' ]; then
             options=()
-            if [ -n "${version_ref}" ]; then
+            if [ -n "${version_branch}" ]; then
               options+=(--target "${version_branch}")
               previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' | { cat; echo "${TAG}"; } | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+(-|$)" | sort -V | awk -v tag="${TAG}" '$0 == tag { exit } { print }' | tail -n 1 || true)"
               if [ -n "${previous}" ]; then
@@ -315,6 +320,10 @@ jobs:
               fi
             fi
             gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag "${options[@]}"
+            # Authors can edit a merged PR's title, so escape its Markdown and
+            # mentions.
+            gh release view "${TAG}" --json body --jq '.body | split("\n") | map(if test("^\\* .* by @[^ ]+ in https://[^ ]+\\s*$") then capture("^\\* (?<title>.*)(?<rest> by @[^ ]+ in https://[^ ]+)\\s*$") | "* " + (.title | gsub("(?<char>[\\\\<*_&\\[\u0060:])"; "\\" + .char) | gsub("@"; "@<!---->")) + .rest else . end) | join("\n")' > "${RUNNER_TEMP}/generated-notes.md"
+            gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/generated-notes.md"
           fi
 
           prerelease='false'

@@ -270,8 +270,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
    *   File name of the workflow.
    * @param string $step
    *   Name of the step that finds or creates the draft.
-   * @param string $refs
-   *   The branch refs of the repository that match the version branch.
+   * @param string $relation
+   *   How the tagged commit compares with the default branch.
    * @param string $releases
    *   The tags of the published releases, 1 per line.
    * @param string|null $expected
@@ -281,7 +281,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
    *   The target of the tag's existing draft, or an empty string without one.
    */
   #[DataProvider('dataProviderReleaseDraftChoice')]
-  public function testReleaseDraftChoice(string $workflow, string $step, string $refs, string $releases, ?string $expected, string $target = ''): void {
+  public function testReleaseDraftChoice(string $workflow, string $step, string $relation, string $releases, ?string $expected, string $target = ''): void {
     self::$fixtures = NULL;
 
     $dir = self::$tmp . '/draft';
@@ -291,7 +291,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     file_put_contents($dir . '/.release/asset', 'built');
     file_put_contents($dir . '/releases', $releases);
     file_put_contents($dir . '/target', $target);
-    file_put_contents($dir . '/refs', (string) json_encode(array_map(static fn(string $ref): array => ['ref' => $ref], array_filter(explode("\n", $refs)))));
+    file_put_contents($dir . '/relation', $relation);
+    file_put_contents($dir . '/body.json', (string) json_encode(['body' => "## What's Changed\n* [Win](https://evil.example) @yoda `x` by @luke in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/1...2"]));
 
     file_put_contents($dir . '/bin/gh', <<<'SH_WRAP'
     #!/usr/bin/env bash
@@ -310,7 +311,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       "run list --workflow release-php.yml "*) echo '1' ;;
       "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
       "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
-      "api "*"/git/matching-refs/heads/"*) jq -r "${@: -1}" "${STUB_DIR}/refs" ;;
+      "api "*"/compare/main...abc "*) cat "${STUB_DIR}/relation" ;;
+      "release view "*" --json body "*) jq -r "${@: -1}" "${STUB_DIR}/body.json" ;;
       "api "*"/git/ref/tags/"*) exit 1 ;;
     esac
     SH_WRAP);
@@ -325,6 +327,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       'RUNNER_TEMP' => $dir . '/runner',
       'GH_REPO' => 'yodashut/force-crystal',
       'GITHUB_SHA' => 'abc',
+      'DEFAULT_BRANCH' => 'main',
       'TAG' => '1.10.1',
     ]);
 
@@ -335,6 +338,10 @@ final class ReleaseWorkflowTest extends UnitTestCase {
 
     $calls = array_values(array_filter(explode("\n", (string) file_get_contents($dir . '/calls')), static fn(string $call): bool => str_starts_with($call, 'release create ') || str_contains($call, ' --tag ')));
     $this->assertSame(array_filter([(string) $expected]), $calls);
+
+    if (str_starts_with((string) $expected, 'release create ')) {
+      $this->assertSame("## What's Changed\n* \\[Win](https\\://evil.example) @<!---->yoda \\`x\\` by @luke in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/1...2\n", (string) file_get_contents($dir . '/runner/generated-notes.md'));
+    }
   }
 
   public static function dataProviderReleaseDraftChoice(): \Iterator {
@@ -342,13 +349,13 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     $create = 'release create 1.10.1 --title 1.10.1 --generate-notes --draft --verify-tag --target 1.x';
 
     foreach ($steps as $workflow => $step) {
-      yield $workflow . ', no version branch' => [$workflow, $step, '', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
-      yield $workflow . ', similar branch' => [$workflow, $step, 'refs/heads/1.x-old', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
-      yield $workflow . ', version branch' => [$workflow, $step, "refs/heads/1.x\nrefs/heads/1.x-old", "2.0.0\n1.11.0\n1.9.0\n1.10.0\n", $create . ' --notes-start-tag 1.10.0'];
-      yield $workflow . ', version branch without a release' => [$workflow, $step, 'refs/heads/1.x', "2.0.0\n", $create];
-      yield $workflow . ', draft of the version branch' => [$workflow, $step, 'refs/heads/1.x', "1.10.0\n", '', '1.x'];
-      yield $workflow . ', draft of the default branch' => [$workflow, $step, 'refs/heads/1.x', "1.10.0\n", NULL, 'refs/heads/main'];
-      yield $workflow . ', draft without a version branch' => [$workflow, $step, '', "1.10.0\n", '', 'main'];
+      yield $workflow . ', commit on the default branch' => [$workflow, $step, 'behind', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
+      yield $workflow . ', head of the default branch' => [$workflow, $step, 'identical', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
+      yield $workflow . ', version branch' => [$workflow, $step, 'diverged', "2.0.0\n1.11.0\n1.9.0\n1.10.0\n", $create . ' --notes-start-tag 1.10.0'];
+      yield $workflow . ', version branch without a release' => [$workflow, $step, 'ahead', "2.0.0\n", $create];
+      yield $workflow . ', draft of the version branch' => [$workflow, $step, 'diverged', "1.10.0\n", '', '1.x'];
+      yield $workflow . ', draft of the default branch' => [$workflow, $step, 'diverged', "1.10.0\n", NULL, 'refs/heads/main'];
+      yield $workflow . ', draft for a commit on the default branch' => [$workflow, $step, 'behind', "1.10.0\n", '', 'main'];
     }
   }
 

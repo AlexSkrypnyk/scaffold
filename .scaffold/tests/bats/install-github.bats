@@ -1777,7 +1777,7 @@ ruleset_body() {
   "name": "default-branch",
   "target": "branch",
   "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/[0-9]*.x"], "exclude": []}},
   "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}${1:+, ${1}}],
   "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}${2:+, ${2}}]
 }
@@ -2736,7 +2736,7 @@ written_ruleset() {
     assert_file_not_contains "${GH_WRITES}" "--method POST"
 
     run written_ruleset '[.name, .conditions.ref_name.include, .rules[-1].parameters.required_status_checks]'
-    assert_output "[\"default-branch\",[\"~DEFAULT_BRANCH\"],[${other_app_checks}]]"
+    assert_output "[\"default-branch\",[\"~DEFAULT_BRANCH\",\"refs/heads/[0-9]*.x\"],[${other_app_checks}]]"
   done
 }
 

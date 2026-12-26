@@ -2389,6 +2389,9 @@ github_apply_immutable_releases() {
 ##
 # Print the body of the default branch ruleset.
 #
+# The release workflows accept a tag on a version branch, such as '1.x', so the
+# ruleset covers those branches too.
+#
 # The admin repository role (actor 5) bypasses the ruleset, so the owner can
 # still push directly.
 #
@@ -2408,7 +2411,7 @@ github_ruleset_body() {
   "name": "${GITHUB_RULESET_NAME}",
   "target": "branch",
   "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/[0-9]*.x"], "exclude": []}},
   "rules": [${rules}],
   "bypass_actors": [${actors}]
 }

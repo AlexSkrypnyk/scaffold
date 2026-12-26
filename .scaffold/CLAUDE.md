@@ -722,8 +722,8 @@ stripped on init because that workflow is template-only.
   version tag
 
 The release workflows accept a tag on the default branch or on the version branch
-of its major version, such as `1.x`. While that branch exists, a release of its
-major version never takes over Release Drafter's draft. Both checks are inlined
+of its major version, such as `1.x`. A commit that is only on the version branch
+never takes over Release Drafter's draft. Both checks are inlined
 in each workflow, so keep the copies the same. `ReleaseWorkflowTest` runs them.
 
 A `META` condition skips the jobs of `release-nodejs.yml`, `release-shell.yml`
