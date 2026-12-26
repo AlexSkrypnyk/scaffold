@@ -11,6 +11,7 @@
     "start": "docusaurus start",
     "prebuild": "npm run copy-install",
     "build": "docusaurus build",
+    "postbuild": "node scripts/redirects.js",
     "swizzle": "docusaurus swizzle",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",

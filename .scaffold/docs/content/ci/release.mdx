@@ -38,7 +38,9 @@ A tag that fails either check stops the workflow, so nothing gets published from
 
 ### Version branches
 
-To fix an older major version while the default branch holds the next one, create a branch named after the major version, such as `1.x`. The test and audit workflows run on it, and a tag on it starts the release workflows. While that branch exists, a release of its major version leaves the draft of the default branch alone and gets notes since the previous release of that major version.
+To fix an older major version while the default branch holds the next one, create a branch named after the major version, such as `1.x`. The test and audit workflows run on it, and a tag on it starts the release workflows. A tag can release anything on the branch, so protect it first. Under **Settings > Rules > Rulesets**, add a branch ruleset that targets it, with the rules and required checks of the `default-branch` ruleset.
+
+While that branch exists, a release of its major version leaves the draft of the default branch alone and gets notes since the previous release of that major version.
 
 ## Release approval
 

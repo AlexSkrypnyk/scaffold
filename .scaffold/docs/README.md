@@ -39,20 +39,20 @@ Any static hosting service can serve the `build` directory.
 
 ## Build both versions
 
-The site serves 2 major versions: 1 at `/` and the other at `/v1` or `/v2`. Your checkout supplies the pages of its own major version. To add the other one, run the following commands:
+The site serves 2 major versions, at `/v1` and `/v2`. Every address without a version forwards to the default one. Your checkout supplies the pages of its own major version. To add the other one, run the following commands:
 
 ```bash
 $ npm run versions
 $ npm run build
 ```
 
-`npm run versions` fetches the pages, images and imported files of the other major version from its latest release. A major version without a release comes from its branch. The files it writes are git-ignored, and `npm run versions-clean` removes them.
+`npm run versions` fetches the pages, images and imported files of the other major version from its latest release. In a test build, a major version without a release comes from its branch. A release build takes pages from tags only, pre-releases included, and leaves out a major version with no tag. The files it writes are git-ignored, and `npm run versions-clean` removes them.
 
 Set the same variables for both commands:
 
 | Variable | Sets | Default |
 |---|---|---|
-| `DOCS_DEFAULT_MAJOR` | The major version served at `/` | `1` |
+| `DOCS_DEFAULT_MAJOR` | The major version that `/` forwards to | `1` |
 | `DOCS_BRANCH` | The branch the checkout belongs to. On a branch off `1.x`, set it to `1.x`. | 2.x |
 | `RELEASE_VERSION` | The released version. Its major version replaces `DOCS_BRANCH`. | None |
 

@@ -559,7 +559,9 @@ Both sites load `docusaurus-plugin-llms`, which writes `llms.txt` and `llms-full
 
 ### Documentation versions
 
-getscaffold.dev serves 2 major versions from 1 build. `.scaffold/docs/scripts/versions.js` writes the other major version's pages to `versioned_docs/` and its assets to `static/v{N}/`, and gives `docusaurus.config.js` the version settings. `BRANCHES` in that script maps each major version to its branch: `1.x` holds 1.x and `main` holds 2.x. `scaffold-release-docs.yml` and the `test-scaffold-docs` job read the `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable, which sets the version at `/`.
+getscaffold.dev serves 2 major versions from 1 build. `.scaffold/docs/scripts/versions.js` writes the other major version's pages to `versioned_docs/` and its assets to `static/v{N}/`, and gives `docusaurus.config.js` the version settings. `BRANCHES` in that script maps each major version to its branch: `1.x` holds 1.x and `main` holds 2.x. `scaffold-release-docs.yml` and the `test-scaffold-docs` job read the `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable, which sets the version that `/` forwards to.
+
+After each build, `.scaffold/docs/scripts/redirects.js` forwards every unversioned address to the default version, so published links such as `/github` keep working. It also copies that version's `llms.txt` and `llms-full.txt` to the root. A page that the default version lacks forwards to the other version. When a build holds 1 version, the other prefix forwards to the development site.
 
 The checkout's configuration, components and `node_modules` build both versions. A page that needs a new component therefore fails the build of the other branch until that branch has the component too.
 

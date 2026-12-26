@@ -57,6 +57,3 @@ jobs:
           name: ${{ steps.version.outputs.version }}
           version: ${{ steps.version.outputs.version }}
           commitish: main
-          # A release from a version branch, such as '1.x', is not the previous
-          # release of 'main'.
-          filter-by-commitish: true

@@ -5,9 +5,10 @@
  * The checkout supplies the pages of its own major version. This script
  * fetches the pages of the other one from Git and writes them where Docusaurus
  * reads versioned docs. 'docusaurus.config.js' takes its version settings from
- * here too. A build without the generated files holds 1 version.
+ * here too. A build without the generated files holds 1 version. Each version is
+ * served under its own prefix, such as '/v1/'.
  *
- * DOCS_DEFAULT_MAJOR sets the major version served at '/'. RELEASE_VERSION, or
+ * DOCS_DEFAULT_MAJOR sets the major version that '/' forwards to. RELEASE_VERSION, or
  * DOCS_BRANCH when it's unset, sets the major version of the checkout.
  */
 
@@ -20,6 +21,9 @@ const DOCS_DIR = path.resolve(__dirname, '..');
 const DOCS_PATH = '.scaffold/docs';
 
 const REPOSITORY_URL = 'https://github.com/AlexSkrypnyk/scaffold';
+
+// Serves the docs of the branches.
+const DEVELOPMENT_URL = 'https://scaffold-docs.netlify.app';
 
 // The branch that holds the development of each major version.
 const BRANCHES = { 1: '1.x', 2: 'main' };
@@ -60,6 +64,13 @@ const latestTag = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/(
   .filter(([tagMajor]) => tagMajor === major)
   .sort((a, b) => a[1] - b[1] || a[2] - b[2])
   .map((parts) => parts.join('.'))
+  .pop();
+
+// Returns the highest pre-release of a major version in the same output.
+const latestPreRelease = (output, major) => Array.from(output.matchAll(/\trefs\/tags\/((\d+)\.\d+\.\d+-[0-9A-Za-z.-]+)$/gm))
+  .filter((match) => Number(match[2]) === major)
+  .map((match) => match[1])
+  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   .pop();
 
 // Points a page at the assets and the repository files of its own version.
@@ -107,9 +118,15 @@ const generate = (env, docsDir = DOCS_DIR, run = execFileSync) => {
 
   clean(docsDir);
 
-  // Released docs match the version a reader installs. Until a major version
-  // is released, its branch holds the only docs.
-  const tag = latestTag(git('ls-remote', '--tags', 'origin', `refs/tags/${major}.*`), major);
+  // Released docs match the version a reader installs. A release build takes
+  // pages from tags only, because a branch can change without a release.
+  const tags = git('ls-remote', '--tags', 'origin', `refs/tags/${major}.*`);
+  const tag = latestTag(tags, major) || (env.RELEASE_VERSION ? latestPreRelease(tags, major) : undefined);
+
+  if (!tag && env.RELEASE_VERSION) {
+    return null;
+  }
+
   const ref = tag ? `refs/tags/${tag}` : `refs/heads/${BRANCHES[major]}`;
   git('fetch', '--quiet', '--no-tags', 'origin', ref);
   const commit = git('rev-parse', 'FETCH_HEAD^{commit}').trim();
@@ -162,8 +179,27 @@ const versionSettings = (env, docsDir = DOCS_DIR) => {
   const other = otherMajor(own);
   const editUrl = ({ version, docPath }) => `${REPOSITORY_URL}/tree/${BRANCHES[version === 'current' ? own : other]}/${DOCS_PATH}/content/${docPath}`;
 
+  const main = defaultMajor(env);
+
+  const settings = (major) => {
+    const banner = major > main ? 'unreleased' : 'unmaintained';
+
+    return { label: `v${major}`, path: `v${major}`, banner: major === main ? 'none' : banner, badge: major !== main };
+  };
+
   if (!fs.existsSync(path.join(docsDir, 'versions.json'))) {
-    return { docs: { editUrl }, navbarItems: [], llms: {} };
+    // The banner links to the default version, which this build doesn't hold.
+    const current = { ...settings(own), banner: 'none', badge: false };
+    const items = [
+      { label: `v${own}`, to: `/v${own}/` },
+      { label: other > main ? `v${other} (unreleased)` : `v${other}`, href: `${DEVELOPMENT_URL}/v${other}/` },
+    ];
+
+    return {
+      docs: { editUrl, lastVersion: 'current', versions: { current } },
+      homePath: `/v${own}/`,
+      navbarItems: [{ type: 'dropdown', label: `v${own}`, position: 'right', items }],
+    };
   }
 
   const [name] = JSON.parse(fs.readFileSync(path.join(docsDir, 'versions.json'), 'utf8'));
@@ -172,30 +208,18 @@ const versionSettings = (env, docsDir = DOCS_DIR) => {
     throw new Error(`The generated docs hold version ${name}, but this build needs ${other}.x. Run 'npm run versions' with the same variables as the build.`);
   }
 
-  const main = defaultMajor(env);
-
-  const settings = (major) => {
-    if (major === main) {
-      return { label: `v${major}`, path: '/', banner: 'none', badge: false };
-    }
-
-    const isUnreleased = major > main;
-
-    return { label: `v${major}`, path: `v${major}`, banner: isUnreleased ? 'unreleased' : 'unmaintained', badge: true };
-  };
-
   return {
     docs: {
       editUrl,
       lastVersion: main === own ? 'current' : name,
       versions: { current: settings(own), [name]: settings(other) },
     },
+    homePath: `/v${main}/`,
     navbarItems: [{ type: 'docsVersionDropdown', position: 'right' }],
-    llms: { versions: 'auto' },
   };
 };
 
-module.exports = { BRANCHES, GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, latestTag, rewritePage, versionSettings };
+module.exports = { BRANCHES, DEVELOPMENT_URL, GENERATED, SIDEBARS, checkoutMajor, clean, defaultMajor, generate, latestPreRelease, latestTag, rewritePage, versionSettings };
 
 /* istanbul ignore next */
 if (require.main === module) {
@@ -204,7 +228,7 @@ if (require.main === module) {
     console.log('Removed the docs of the other major version.');
   }
   else {
-    const { name, ref, commit, pages } = generate(process.env);
-    console.log(`Added ${pages} files of the ${name} docs from ${ref} (${commit}).`);
+    const added = generate(process.env);
+    console.log(added ? `Added ${added.pages} files of the ${added.name} docs from ${added.ref} (${added.commit}).` : 'The other major version has no release, so the site holds 1 version.');
   }
 }

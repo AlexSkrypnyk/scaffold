@@ -293,19 +293,27 @@ jobs:
             exit 1
           fi
 
+          # Release Drafter's draft lists the changes on the default branch, so a
+          # release from a version branch, such as '1.x', gets notes of its own.
+          version_branch="${TAG%%.*}.x"
+          if ! version_ref="$(gh api "repos/${GH_REPO}/git/matching-refs/heads/${version_branch}" --jq ".[].ref | select(. == \"refs/heads/${version_branch}\")")"; then
+            echo "::error::Could not check for the '${version_branch}' branch."
+            exit 1
+          fi
+
+          if [ -n "${version_ref}" ] && [ "${state}" = 'draft' ]; then
+            target="$(gh release view "${TAG}" --json targetCommitish --jq .targetCommitish)"
+            if [ "${target#refs/heads/}" != "${version_branch}" ]; then
+              echo "::error::Draft release '${TAG}' targets '${target}', not '${version_branch}', so its notes can list other changes. Delete the draft, or check its notes and set its target to '${version_branch}'. Then re-run the failed jobs."
+              exit 1
+            fi
+          fi
+
           # Release Drafter names its draft after the version it guesses, which
           # can differ from the pushed tag. A draft whose tag exists already
           # belongs to another release.
           draft=''
           if [ "${state}" = 'none' ]; then
-            # The draft lists the changes on the default branch, so a release
-            # from a version branch, such as '1.x', gets notes of its own.
-            version_branch="${TAG%%.*}.x"
-            if ! version_ref="$(gh api "repos/${GH_REPO}/git/matching-refs/heads/${version_branch}" --jq ".[].ref | select(. == \"refs/heads/${version_branch}\")")"; then
-              echo "::error::Could not check for the '${version_branch}' branch."
-              exit 1
-            fi
-
             if [ -z "${version_ref}" ]; then
               for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
                 if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
@@ -322,7 +330,7 @@ jobs:
             options=()
             if [ -n "${version_ref}" ]; then
               options+=(--target "${version_branch}")
-              previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1 || true)"
+              previous="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' | { cat; echo "${TAG}"; } | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+(-|$)" | sort -V | awk -v tag="${TAG}" '$0 == tag { exit } { print }' | tail -n 1 || true)"
               if [ -n "${previous}" ]; then
                 options+=(--notes-start-tag "${previous}")
               fi

@@ -41,11 +41,11 @@ To release a version:
 
 ## Release a 1.x fix
 
-`main` holds 2.x, and the `1.x` branch holds 1.x, which gets security fixes only. The release workflows accept a tag on `main` or on the branch of its own major version, so a `1.10.1` tag goes on `1.x`.
+`main` holds 2.x, and the `1.x` branch holds 1.x, which gets security fixes only. The release workflows accept a tag on `main` or on the branch of its own major version, so a `1.10.1` tag goes on `1.x`. Anything on `1.x` can end up in a signed release, so keep a ruleset on the branch with the rules and required checks of the `main` ruleset.
 
 To release a 1.x fix:
 
-1. Merge the fix into `main` first. When the bug exists only in 1.x, skip this step.
+1. Merge the fix into `main` first. For a bug that exists only in 1.x, skip this step. In step 2, commit the fix on the new branch in place of `git cherry-pick`.
 2. Copy the fix to a branch off `1.x`, with `COMMIT` as its commit on `main`:
 
    ```bash
@@ -63,24 +63,30 @@ To release a 1.x fix:
 
 5. Follow [Release a version](#release-a-version) from step 3.
 
-The workflows leave the 2.x draft alone and create a release with notes since the previous 1.x release. To edit the notes, open the draft before you approve `Release Scaffold installer`.
+The workflows leave the 2.x draft alone and create a release with notes since the previous 1.x release. The notes hold pull request titles as their authors wrote them, so check the draft for unexpected links and mentions before you approve `Release Scaffold installer`.
 
 ## Release 2.0
 
-getscaffold.dev serves 1.x at `/` and 2.x at `/v2` until 2.0 is released. The `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable sets the major version at `/`, and an unset variable means `1`.
+getscaffold.dev serves 1.x at `/v1` and 2.x at `/v2`. Every address without a version, such as `/` or `/github`, forwards to the major version in the `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable. An unset variable means `1`. Until the first 2.x tag, `/v2` forwards to the [development site](https://scaffold-docs.netlify.app), which serves 2.x from `main`.
 
-To make 2.x the default:
+To release 2.0 and make it the default:
 
 1. In a pull request, update the table in [`SECURITY.md`](SECURITY.md#supported-versions).
-2. After it merges, set the variable:
+2. Set the variable:
 
    ```bash
    gh variable set SCAFFOLD_DOCS_DEFAULT_MAJOR --body 2 --repo AlexSkrypnyk/scaffold
    ```
 
-3. Follow [Release a version](#release-a-version) with the `2.0.0` tag. Confirm that getscaffold.dev shows v2 at `/` and v1 at `/v1`.
+3. Follow [Release a version](#release-a-version) with the `2.0.0` tag. Confirm that getscaffold.dev opens `/v2/`.
 
-A pre-release, such as `2.0.0-beta.1`, needs no change to the variable. It updates `/v2` only.
+The variable applies when the site is next deployed, and every version tag deploys it. To switch without a release, set the variable and deploy the latest tag again, with `TAG` as its version:
+
+```bash
+gh workflow run scaffold-release-docs.yml --ref TAG --repo AlexSkrypnyk/scaffold
+```
+
+The tag must hold the versioned documentation site, so use a tag later than `1.10.0`.
 
 ## Fix a failed release run
 
@@ -94,7 +100,7 @@ Pushing the tag starts 4 workflows that publish:
 
 - `Release PHP` signs the checksum file of the PHAR and the PHP script, then attaches all of them to the draft release.
 - `Release Scaffold installer` attaches the installer files and publishes the release.
-- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages. The tag supplies the pages of its own major version, and the latest release of the other major version supplies the rest. Until 2.0 is released, `main` supplies the 2.x pages. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
+- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages. The tag supplies the pages of its own major version, and the latest release of the other major version supplies the rest. A major version with pre-releases only supplies the pages of its latest pre-release, and one with no tag is left out. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
 - `Release Docker` builds the example Docker image and pushes it to Docker Hub. The optional `DOCKER_IMAGE` repository variable sets the image name, and the workflow falls back to `yournamespace/yourdockerimage` without it.
 
 `Release Node.js`, `Release Shell` and `Release docs` also start, but they skip their jobs in this repository.

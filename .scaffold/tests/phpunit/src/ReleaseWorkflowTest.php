@@ -274,11 +274,14 @@ final class ReleaseWorkflowTest extends UnitTestCase {
    *   The branch refs of the repository that match the version branch.
    * @param string $releases
    *   The tags of the published releases, 1 per line.
-   * @param string $expected
-   *   The call that prepares the release.
+   * @param string|null $expected
+   *   The call that prepares the release, an empty string when the existing
+   *   draft is used as it is, or NULL when the step fails.
+   * @param string $target
+   *   The target of the tag's existing draft, or an empty string without one.
    */
   #[DataProvider('dataProviderReleaseDraftChoice')]
-  public function testReleaseDraftChoice(string $workflow, string $step, string $refs, string $releases, string $expected): void {
+  public function testReleaseDraftChoice(string $workflow, string $step, string $refs, string $releases, ?string $expected, string $target = ''): void {
     self::$fixtures = NULL;
 
     $dir = self::$tmp . '/draft';
@@ -287,13 +290,21 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     mkdir($dir . '/.release');
     file_put_contents($dir . '/.release/asset', 'built');
     file_put_contents($dir . '/releases', $releases);
+    file_put_contents($dir . '/target', $target);
     file_put_contents($dir . '/refs', (string) json_encode(array_map(static fn(string $ref): array => ['ref' => $ref], array_filter(explode("\n", $refs)))));
 
     file_put_contents($dir . '/bin/gh', <<<'SH_WRAP'
     #!/usr/bin/env bash
     echo "$*" >>"${STUB_DIR}/calls"
     case "$*" in
-      "release view "*" --json isDraft "*) exit 1 ;;
+      "release view "*" --json isDraft "*)
+        if [ ! -s "${STUB_DIR}/target" ]; then
+          echo 'release not found' >&2
+          exit 1
+        fi
+        echo 'draft'
+        ;;
+      "release view "*" --json targetCommitish "*) cat "${STUB_DIR}/target" ;;
       "release list --json tagName,isDraft "*) echo '1.11.0' ;;
       "release list --exclude-drafts "*) cat "${STUB_DIR}/releases" ;;
       "run list --workflow release-php.yml "*) echo '1' ;;
@@ -317,8 +328,13 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       'TAG' => '1.10.1',
     ]);
 
+    if ($expected === NULL) {
+      $this->assertProcessFailed();
+      $this->assertProcessOutputContains("::error::Draft release '1.10.1' targets");
+    }
+
     $calls = array_values(array_filter(explode("\n", (string) file_get_contents($dir . '/calls')), static fn(string $call): bool => str_starts_with($call, 'release create ') || str_contains($call, ' --tag ')));
-    $this->assertSame([$expected], $calls);
+    $this->assertSame(array_filter([(string) $expected]), $calls);
   }
 
   public static function dataProviderReleaseDraftChoice(): \Iterator {
@@ -328,8 +344,11 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     foreach ($steps as $workflow => $step) {
       yield $workflow . ', no version branch' => [$workflow, $step, '', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
       yield $workflow . ', similar branch' => [$workflow, $step, 'refs/heads/1.x-old', "1.10.0\n", 'release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
-      yield $workflow . ', version branch' => [$workflow, $step, "refs/heads/1.x\nrefs/heads/1.x-old", "2.0.0\n1.9.0\n1.10.0\n", $create . ' --notes-start-tag 1.10.0'];
+      yield $workflow . ', version branch' => [$workflow, $step, "refs/heads/1.x\nrefs/heads/1.x-old", "2.0.0\n1.11.0\n1.9.0\n1.10.0\n", $create . ' --notes-start-tag 1.10.0'];
       yield $workflow . ', version branch without a release' => [$workflow, $step, 'refs/heads/1.x', "2.0.0\n", $create];
+      yield $workflow . ', draft of the version branch' => [$workflow, $step, 'refs/heads/1.x', "1.10.0\n", '', '1.x'];
+      yield $workflow . ', draft of the default branch' => [$workflow, $step, 'refs/heads/1.x', "1.10.0\n", NULL, 'refs/heads/main'];
+      yield $workflow . ', draft without a version branch' => [$workflow, $step, '', "1.10.0\n", '', 'main'];
     }
   }
 

@@ -300,6 +300,8 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'GITHUB_TOKEN only' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [['name' => 'Upload', 'uses' => 'a/b@0000000000000000000000000000000000000000', 'with' => ['token' => '${{ secrets.GITHUB_TOKEN }}']]]]]], []];
     yield 'secret in job env' => [['on' => $pull_request, 'jobs' => ['test' => ['env' => ['TOKEN' => '${{ secrets.CODECOV_TOKEN }}'], 'steps' => [['name' => 'Build', 'run' => 'true']]]]], ['test.yml: job "test" reads a secret on a pull request from a fork.']];
     yield 'job on push events only' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push'", 'steps' => [$upload]]]], []];
+    yield 'job on push events to 1 branch' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push' && github.ref_name == 'main'", 'steps' => [$upload]]]], []];
+    yield 'job on push events to 1 branch or another event' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push' && github.ref_name == 'main' || github.actor == 'yoda'", 'steps' => [$upload]]]], [$runs_on_forks]];
     yield 'job on push or another event' => [['on' => $pull_request, 'jobs' => ['test' => ['if' => "github.event_name == 'push' || github.event_name == 'pull_request'", 'steps' => [$upload]]]], [$runs_on_forks]];
     yield 'secret by index' => [['on' => $pull_request, 'jobs' => ['test' => ['steps' => [['name' => 'Upload', 'env' => ['TOKEN' => "\${{ secrets['CODECOV_TOKEN'] }}"], 'run' => 'true']]]]], [$runs_on_forks]];
     yield 'single pull request event' => [['on' => 'pull_request', 'jobs' => ['test' => ['steps' => [$upload]]]], [$runs_on_forks]];
@@ -370,7 +372,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
     }
 
     // A job limited to push events never runs for a pull request.
-    return preg_match("/^(\\$\\{\\{\\s*)?github\\.event_name == 'push'(\\s*\\}\\})?$/", trim($condition)) === 1;
+    return preg_match("/^(\\$\\{\\{\\s*)?github\\.event_name == 'push'( && [^|]+?)?(\\s*\\}\\})?$/", trim($condition)) === 1;
   }
 
   /**
