@@ -1,0 +1,14 @@
+@@ -148,6 +148,13 @@
+         env:
+           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+ 
++      - name: Check mutation score
++        if: matrix.entry.main
++        run: composer test-mutation -- ${CI_MUTATION_SCORE_THRESHOLD:+"--min-msi=$CI_MUTATION_SCORE_THRESHOLD"}
++        env:
++          # Without a value, the 'minMsi' setting in 'infection.json5' applies.
++          CI_MUTATION_SCORE_THRESHOLD: ${{ vars.CI_MUTATION_SCORE_THRESHOLD }}
++
+   build-php:
+     name: Build PHAR
+     runs-on: ubuntu-__VERSION__

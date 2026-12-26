@@ -1,5 +1,5 @@
-@@ -14,7 +14,7 @@
-     "php-script-name": "",
+@@ -15,7 +15,7 @@
+     "php-mutation": false,
      "nodejs": true,
      "nodejs-typescript": false,
 -    "nodejs-library": false,

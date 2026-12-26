@@ -10,4 +10,4 @@
 +    "phar": false,
      "php-script": false,
      "php-script-name": "",
-     "nodejs": true,
+     "php-mutation": false,
