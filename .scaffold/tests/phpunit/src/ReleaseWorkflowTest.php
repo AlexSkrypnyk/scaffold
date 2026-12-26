@@ -266,6 +266,59 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   }
 
   /**
+   * The inline steps run the same commands as the shared actions.
+   *
+   * @param string $workflow
+   *   File name of the workflow.
+   * @param string $step
+   *   Name of the inline step.
+   * @param string $script
+   *   Path to the script of the shared action, relative to '.scaffold/actions'.
+   * @param bool $exact
+   *   FALSE when the step can add statements, such as its asset names.
+   */
+  #[DataProvider('dataProviderReleaseStepsMatchActions')]
+  public function testReleaseStepsMatchActions(string $workflow, string $step, string $script, bool $exact): void {
+    self::$fixtures = NULL;
+
+    $inline = self::shellStatements($this->stepScript($workflow, $step));
+    $shared = array_values(array_diff(self::shellStatements((string) file_get_contents(self::$sut . '/.scaffold/actions/' . $script)), ['set-eopipefail']));
+
+    $this->assertNotSame([], $shared);
+
+    if ($exact) {
+      $this->assertSame($shared, $inline);
+
+      return;
+    }
+
+    $this->assertSame([], array_values(array_diff($shared, $inline)));
+  }
+
+  public static function dataProviderReleaseStepsMatchActions(): \Iterator {
+    foreach (['release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', signing' => [$workflow, 'Sign checksums', 'sign-checksums/sign-checksums.sh', TRUE];
+    }
+
+    foreach (['release-docker.yml', 'release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-docs.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', tag' => [$workflow, 'Check release tag', 'check-release-tag/check-release-tag.sh', FALSE];
+    }
+  }
+
+  /**
+   * Split a script into statements, without comments, spaces and quotes.
+   *
+   * @return list<string>
+   *   The statements, in order.
+   */
+  protected static function shellStatements(string $script): array {
+    $code = (string) preg_replace('/^\s*#.*$/m', '', $script);
+    $statements = preg_split('/[;\n{}]+/', (string) preg_replace('/[ \t"]+/', '', $code)) ?: [];
+
+    return array_values(array_filter($statements, static fn(string $statement): bool => $statement !== ''));
+  }
+
+  /**
    * A release from a version branch leaves the default branch's draft alone.
    *
    * @param string $workflow

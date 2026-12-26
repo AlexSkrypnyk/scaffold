@@ -38,7 +38,7 @@ Scaffold has 2 test suites. The root suite tests the example app: the code at th
 
 Some changes need 1 more suite:
 
-- For a change to `install.sh` or `.scaffold/installer/verify-release.sh`, run the BATS unit tests from the repository root:
+- For a change to `install.sh`, `.scaffold/installer/verify-release.sh` or `.scaffold/actions`, run the BATS unit tests from the repository root:
 
   ```bash
   npm --prefix=.scaffold/tests/bats ci

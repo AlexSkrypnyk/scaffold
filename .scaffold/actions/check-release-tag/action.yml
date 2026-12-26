@@ -1,0 +1,11 @@
+name: Check release tag
+description: Fails unless the pushed tag is a version on the default branch or on the branch of its major version. Needs a checkout with 'fetch-depth' set to 0.
+
+runs:
+  using: composite
+  steps:
+    - name: Check release tag
+      shell: bash
+      env:
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: bash "${GITHUB_ACTION_PATH}/check-release-tag.sh"

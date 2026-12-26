@@ -387,6 +387,8 @@ The repository holds 2 groups of test suites. The template's own suites live in
   - `install.bats` - the `install.sh` functions
   - `install-github.bats` - the GitHub repository configuration in `install.sh`
   - `verify-release.bats` - `.scaffold/installer/verify-release.sh`
+  - `sign-checksums.bats` and `check-release-tag.bats` - the shared actions in
+    `.scaffold/actions`
   - Required for any `install.sh` change, as `CONTRIBUTING.md` states
 
 The example app's suites ship to generated projects:
@@ -801,8 +803,18 @@ getscaffold.dev/install.sh and /init.sh serve the `install.sh` attached to the l
 
 [`RELEASING.md`](../RELEASING.md) describes the release procedure, the steps of `scaffold-release-installer.yml` and the signing key, which keys.openpgp.org publishes. `process_releasing()` replaces `RELEASING.md` with `RELEASING.dist.md`.
 
-The `Sign checksums` step of `release-php.yml`, `release-nodejs.yml`, `release-shell.yml` and `scaffold-release-installer.yml` signs a checksum file after it checks `GPG_PRIVATE_KEY` against the key keys.openpgp.org has confirmed for `RELEASE_GPG_KEY_EMAIL`. The step is inlined in each workflow, because zizmor flags a local `./` action and actionlint rejects the `$/` self-repository form. Keep the key check the same in all 4 copies. Each copy fails without the key, so a project that ships release assets always signs them. A project with no release asset has no copy, and `remove_unused_release_signing()` removes the `RELEASE_SIGNING` blocks from a project with no PHP, Node.js or Shell release workflow.
+The `Sign checksums` step of `release-php.yml`, `release-nodejs.yml`, `release-shell.yml` and `scaffold-release-installer.yml` signs a checksum file after it checks `GPG_PRIVATE_KEY` against the key keys.openpgp.org has confirmed for `RELEASE_GPG_KEY_EMAIL`. The step is inlined in each workflow, because zizmor flags a local `./` action and actionlint rejects the `$/` self-repository form. [Shared release actions](#shared-release-actions) hold the source of these copies. Each copy fails without the key, so a project that ships release assets always signs them. A project with no release asset has no copy, and `remove_unused_release_signing()` removes the `RELEASE_SIGNING` blocks from a project with no PHP, Node.js or Shell release workflow.
 
+### Shared release actions
+
+`.scaffold/actions/` holds composite actions with the release steps that every release workflow repeats:
+
+- `sign-checksums` - checks the signing key against keys.openpgp.org and signs a checksum file
+- `check-release-tag` - checks that the tag is a version on the default branch or on the branch of its major version
+
+They live in this repository so that its immutable releases, protected tags and required reviews cover them. A workflow in any repository can call them as `AlexSkrypnyk/scaffold/.scaffold/actions/<name>@<sha> # <version>`, which passes both zizmor and actionlint. `install.sh` deletes `.scaffold/`, so a generated project never holds a copy. They are composite actions because those run inside the calling job, where the `release` environment guards the signing key.
+
+A workflow can pin only a commit that a version tag holds, because a squash merge drops the commits of a branch and Renovate needs a version to update. Until a tag holds the actions, the workflows carry inline copies. Change the action and its copies together: `testReleaseStepsMatchActions` in `ReleaseWorkflowTest` fails when they differ.
 
 ### Testing `install.sh`
 
@@ -814,8 +826,8 @@ suite checks 2 things:
 - `composer lint`, `composer test` and `composer test-coverage` pass in a copy
   of the template
 
-The workflow also runs `.scaffold/tests/bats` under kcov, limited to `install.sh` and
-`.scaffold/installer`, and posts the per-file summary on a pull request as the
+The workflow also runs `.scaffold/tests/bats` under kcov, limited to `install.sh`,
+`.scaffold/installer` and `.scaffold/actions`, and posts the per-file summary on a pull request as the
 **Scaffold shell code coverage** comment.
 
 ## Adding new template features
