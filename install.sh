@@ -40,6 +40,9 @@
 # SCAFFOLD_GITHUB_TOKEN):
 # curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
 #
+# Repeat an install from the answers it saved:
+# ./install.sh --answers=.scaffold.json
+#
 # Run "./install.sh --help" for the full list of options.
 #
 # shellcheck disable=SC2162,SC2015
@@ -159,6 +162,69 @@ GITHUB_ACTIONS_APP_ID=15368
 
 # Licenses a generated project can use: SPDX identifiers and "proprietary".
 LICENSES="GPL-3.0-or-later MIT Apache-2.0 BSD-3-Clause proprietary"
+
+# File in a generated project that holds the Scaffold version and the answers.
+ANSWERS_FILE=".scaffold.json"
+
+# Answers saved in ANSWERS_FILE as "key|variable|type|parent". A key is the
+# name of the option that sets the answer. Types:
+#   text: a string
+#   flag: "y" or "n", saved as true or false
+#   not:  a flag saved as its opposite
+# An answer with a parent variable is saved as an empty string unless the
+# parent is "y".
+# Only the listed variables are saved, so never list one that holds a secret.
+#
+# kcov cannot trace the rows of a multi-line array.
+# LCOV_EXCL_START
+ANSWERS=(
+  "namespace|namespace|text|"
+  "name|project|text|"
+  "author|author|text|"
+  "license|license|text|"
+  "php|use_php|flag|"
+  "php-namespace|php_namespace|text|use_php"
+  "php-command|use_php_command|flag|"
+  "php-command-name|php_command_name|text|use_php_command"
+  "phar|use_php_command_build|flag|"
+  "php-script|use_php_script|flag|"
+  "php-script-name|php_script_name|text|use_php_script"
+  "nodejs|use_nodejs|flag|"
+  "nodejs-typescript|use_nodejs_typescript|flag|"
+  "nodejs-library|use_nodejs_library|flag|"
+  "shell|use_shell|flag|"
+  "shell-command-name|shell_command_name|text|use_shell"
+  "docker|use_docker|flag|"
+  "docker-registry|docker_registry|text|use_docker"
+  "docker-image-name|docker_image_name|text|use_docker"
+  "release-drafter|use_release_drafter|flag|"
+  "pr-autoassign|use_pr_autoassign|flag|"
+  "funding|use_funding|flag|"
+  "pr-template|use_pr_template|flag|"
+  "renovate|use_renovate|flag|"
+  "docs|use_docs|flag|"
+  "test-actions|use_test_actions|flag|"
+  "audit|use_audit|flag|"
+  "schedule|use_schedule|flag|"
+  "windows|use_windows|flag|"
+  "ai|use_ai|flag|"
+  "keep|remove_self|not|"
+)
+# LCOV_EXCL_STOP
+
+# File to read the answers from, passed as --answers.
+answers_path=""
+
+# Options built from the answers file, and the options it has no answer for.
+answers_args=()
+answers_missing=()
+
+# File in the template that names the version and commit of its archive.
+ARCHIVE_INFO_FILE=".scaffold/archive.txt"
+
+# Version and commit of the template that this run installs.
+template_version=""
+template_commit=""
 
 # Labels applied to the GitHub repository as "name|colour|description".
 GITHUB_LABELS=(
@@ -639,12 +705,58 @@ validate_author() {
     return 1
   }
 
-  # The name is written into JSON strings, a quoted Dockerfile label and a
-  # JavaScript template literal, where these characters are special.
-  [[ ${1} != *[\"\\\`\$]* ]] || {
-    echo "Error: Author name cannot contain double quotes, backslashes, backticks or dollar signs" >&2
+  [[ ${1} != *[[:cntrl:]]* ]] || {
+    echo "Error: Author name cannot contain control characters" >&2
     return 1
   }
+
+  # The name is written into JSON strings, a quoted Dockerfile label and a
+  # JavaScript template literal that the docs site renders as HTML, where these
+  # characters are special.
+  [[ ${1} != *[\"\\\`\$\<\>]* ]] || {
+    echo "Error: Author name cannot contain double quotes, backslashes, backticks, dollar signs or angle brackets" >&2
+    return 1
+  }
+}
+
+##
+# Validate a file name that an option or a prompt sets.
+#
+# The name is the target of a moved file, and it is written into workflow
+# commands and Claude Code permission rules.
+#
+# @param $1 string File name
+# @param $2 string Label, e.g. "Shell command name"
+#
+validate_file_name() {
+  [[ ${1} =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || {
+    echo "Error: ${2} must hold only letters, digits, dots, hyphens and underscores, and start with a letter, a digit or an underscore: '${1}'" >&2
+    return 1
+  }
+}
+
+##
+# Validate a Docker image name.
+#
+# The name is written into workflow commands and Claude Code permission rules.
+#
+# @param $1 string Image name
+#
+validate_docker_image_name() {
+  [[ ${1} =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]] || {
+    echo "Error: Docker image name must be an image name (e.g., acme/my-image): '${1}'" >&2
+    return 1
+  }
+}
+
+##
+# Validate the custom names of the selected features.
+#
+validate_custom_names() {
+  [ "${use_php_command}" != "y" ] || validate_file_name "${php_command_name}" "CLI command name" || return 1
+  [ "${use_php_script}" != "y" ] || validate_file_name "${php_script_name}" "CLI script name" || return 1
+  [ "${use_shell}" != "y" ] || validate_file_name "${shell_command_name}" "Shell command name" || return 1
+  [ "${use_docker}" != "y" ] || validate_docker_image_name "${docker_image_name}" || return 1
 }
 
 validate_php_mode() {
@@ -727,6 +839,188 @@ validate_identity_value() {
 
   echo "Error: ${label} derived from ${source} is invalid: '${value}'. Pass ${option} explicitly." >&2
   exit 1
+}
+
+#-------------------------------------------------------------------------------
+# SAVED ANSWERS
+#-------------------------------------------------------------------------------
+
+##
+# Resolve the version and commit of the template in the current directory.
+#
+# The archive's own record wins, because the script in an archive carries no
+# version. A git commit counts only in a clone of the template: any other
+# repository has a history of its own.
+#
+# Sets template_version to a release or "dev", and template_commit to the
+# commit of a "dev" template when it is known.
+#
+resolve_template_source() {
+  local version=""
+  local commit=""
+
+  if [ -f "${ARCHIVE_INFO_FILE}" ]; then
+    version="$(sed -n 's/^version=//p' "${ARCHIVE_INFO_FILE}")"
+    commit="$(sed -n 's/^commit=//p' "${ARCHIVE_INFO_FILE}")"
+  fi
+
+  # Outside an archive, the file holds the placeholders that git expands.
+  if [[ ! ${commit} =~ ^[0-9a-f]{40}$ ]]; then
+    version="${SCAFFOLD_VERSION}"
+    commit=""
+
+    if [ "${version}" = "dev" ] && [ "$(to_lowercase "$(origin_slug)")" = "alexskrypnyk/scaffold" ]; then
+      version="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
+      commit="$(git rev-parse HEAD 2>/dev/null || true)"
+    fi
+  fi
+
+  # 'git describe' appends the distance and the hash to the tag of an ancestor.
+  if [[ ! ${version} =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || [[ ${version} =~ -[0-9]+-g[0-9a-f]+$ ]]; then
+    version="dev"
+  fi
+
+  template_version="${version}"
+  template_commit=""
+  [ "${version}" != "dev" ] || template_commit="${commit}"
+}
+
+##
+# Record the version of a release installer in the template it downloaded.
+#
+# A template chosen by --ref or SCAFFOLD_ARCHIVE_URL is not the one of the
+# installer's release, so it keeps the record of its archive.
+#
+stamp_template_source() {
+  [ "${SCAFFOLD_VERSION}" != "dev" ] || return 0
+  [ -n "${SCAFFOLD_COMMIT}" ] || return 0
+  [ -z "${archive_ref}" ] || return 0
+  [ -z "${SCAFFOLD_ARCHIVE_URL:-}" ] || return 0
+
+  printf 'version=%s\ncommit=%s\n' "${SCAFFOLD_VERSION}" "${SCAFFOLD_COMMIT}" >"${ARCHIVE_INFO_FILE}"
+}
+
+##
+# Print a string as a JSON string.
+#
+# @param $1 string Value
+#
+json_string() {
+  printf '"%s"' "$(printf '%s' "${1}" | sed 's/[\\"]/\\&/g')"
+}
+
+##
+# Write the template version and every answer to ANSWERS_FILE.
+#
+# Each key takes 1 line, so load_answers() can read the file without a JSON
+# parser.
+#
+write_answers() {
+  local entry key variable type parent value
+  local json
+
+  json="{"$'\n'"    \"version\": $(json_string "${template_version}")"
+  json="${json},"$'\n'"    \"commit\": $(json_string "${template_commit}")"
+
+  for entry in "${ANSWERS[@]}"; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+    value="${!variable:-}"
+
+    case "${type}" in
+      flag) [ "${value}" = "y" ] && value="true" || value="false" ;;
+      not) [ "${value}" = "n" ] && value="true" || value="false" ;;
+      *)
+        [ -z "${parent}" ] || [ "${!parent:-}" = "y" ] || value=""
+        value="$(json_string "${value}")"
+        ;;
+    esac
+
+    json="${json},"$'\n'"    \"${key}\": ${value}"
+  done
+
+  printf '%s\n}\n' "${json}" >"${ANSWERS_FILE}"
+}
+
+##
+# Convert the answers file to the options that repeat its answers.
+#
+# Fills answers_args with the options, and answers_missing with the entries of
+# ANSWERS that the file does not hold. An empty string is an answer that did
+# not apply, so it adds no option.
+#
+# @param $1 string Path to the answers file
+#
+# @return int 1 when a value has the wrong type.
+#
+load_answers() {
+  local file="${1}"
+  local entry key variable type parent value
+
+  answers_args=()
+  answers_missing=()
+
+  for entry in "${ANSWERS[@]}"; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+    value="$(sed -n "s/^[[:space:]]*\"${key}\"[[:space:]]*:[[:space:]]*\(.*[^,[:space:]]\)[[:space:]]*,\{0,1\}[[:space:]]*\$/\1/p" "${file}" | head -n 1)"
+
+    if [ -z "${value}" ]; then
+      answers_missing+=("${entry}")
+      continue
+    fi
+
+    case "${type}:${value}" in
+      flag:true | not:true) answers_args+=("--${key}") ;;
+      flag:false | not:false) answers_args+=("--no-${key}") ;;
+      text:\"*\")
+        value="${value#\"}"
+        value="$(printf '%s' "${value%\"}" | sed 's/\\\(["\\/]\)/\1/g')"
+        [ -n "${value}" ] || continue
+
+        answers_args+=("--${key}=${value}")
+        ;;
+      *)
+        echo "Error: Invalid value for '${key}' in ${file}: ${value}." >&2
+        return 1
+        ;;
+    esac
+  done
+}
+
+##
+# Check that an option supplies each answer missing from the answers file.
+#
+# A file saved by an earlier version has no answer for a newer option. The
+# option's default could change the project, so the user has to choose.
+#
+# @return int 1 when an answer is still missing.
+#
+require_answers() {
+  local entry key variable type parent
+  local unanswered=""
+
+  for entry in ${answers_missing[@]+"${answers_missing[@]}"}; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+    [ -n "${!variable:-}" ] || unanswered="${unanswered:+${unanswered} }--${key}"
+  done
+
+  [ -n "${unanswered}" ] || return 0
+
+  echo "Error: ${answers_path} has no answer for: ${unanswered}" >&2
+  echo "Pass each option, or its --no- form, to match what the project does today." >&2
+  return 1
+}
+
+##
+# Apply the answers file, with the command-line options taking precedence.
+#
+# @param $@ string Command-line options
+#
+apply_answers() {
+  [ -n "${answers_path}" ] || return 0
+
+  load_answers "${answers_path}" || exit 1
+  parse_args ${answers_args[@]+"${answers_args[@]}"} "$@"
+  require_answers || exit 1
 }
 
 #-------------------------------------------------------------------------------
@@ -1592,6 +1886,7 @@ process_internal() {
   uncomment_line ".gitattributes" "\/.editorconfig"
   uncomment_line ".gitattributes" "\/.gitattributes"
   uncomment_line ".gitattributes" "\/.gitignore"
+  uncomment_line ".gitattributes" "\/.scaffold.json"
   uncomment_line ".gitattributes" "\/docs"
   uncomment_line ".gitattributes" "\/logo.svg"
   uncomment_line ".gitattributes" "\/logo-dark.svg"
@@ -1727,10 +2022,10 @@ github_prerequisites() {
 ##
 # Print the GitHub "owner/repo" of the 'origin' remote.
 #
-# Prints nothing outside a repository root, without an 'origin' remote, for a
-# remote not on GitHub, and for a plain clone of the template itself.
+# Prints nothing outside a repository root, without an 'origin' remote and for
+# a remote not on GitHub.
 #
-github_origin() {
+origin_slug() {
   [ -e .git ] || return 0
   has_command git || return 0
 
@@ -1741,7 +2036,17 @@ github_origin() {
 
   [[ ${url} =~ github\.com[:/]([^/]+)/([^/]+)$ ]] || return 0
 
-  local slug="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+  echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+}
+
+##
+# Print the GitHub "owner/repo" of the project's 'origin' remote.
+#
+# Prints nothing for a plain clone of the template itself.
+#
+github_origin() {
+  local slug
+  slug="$(origin_slug)"
 
   [ "$(to_lowercase "${slug}")" != "alexskrypnyk/scaffold" ] || return 0
 
@@ -3932,7 +4237,13 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --windows, --no-windows        Run the test workflows on Windows too
                                  (default: off).
   --ai, --no-ai                  AI agents configuration (default: on).
-  --keep                         Keep this install script (default: removed).
+  --keep, --no-keep              Keep this install script (default: removed).
+
+Saved answers:
+  --answers=FILE                 Read the answers from the .scaffold.json that
+                                 an earlier install wrote. Other options
+                                 override the file. An option the file has no
+                                 answer for is required.
 
 GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
   github                         Command: configure the GitHub repository of an
@@ -4124,6 +4435,15 @@ parse_args() {
       --no-ai) use_ai="n" ;;
 
       --keep) remove_self="n" ;;
+      --no-keep) remove_self="y" ;;
+
+      --answers=*)
+        answers_path="${1#*=}"
+        if [ ! -f "${answers_path}" ] || [ ! -r "${answers_path}" ]; then
+          echo "Error: Cannot read the answers file: ${answers_path}" >&2
+          exit 1
+        fi
+        ;;
 
       --github) use_github="y" ;;
       --no-github) use_github="n" ;;
@@ -4615,6 +4935,8 @@ collect_interactive() {
 
   apply_docker_image_default
 
+  validate_custom_names || exit 1
+
   print_summary
 
   print_reproduce_command
@@ -4645,6 +4967,8 @@ collect_noninteractive() {
   collect_github_noninteractive
 
   apply_docker_image_default
+
+  validate_custom_names || exit 1
 
   print_summary
 }
@@ -4795,6 +5119,8 @@ bootstrap_template() {
     exit 1
   fi
 
+  stamp_template_source
+
   # A piped stdin is already at EOF, so interactive mode reads from the terminal
   # when it can be opened. Other modes keep the inherited stdin, so
   # non-interactive and CI runs, where /dev/tty exists but cannot be opened, are
@@ -4821,6 +5147,9 @@ process_project() {
   : "${project:?Project is required}"
   : "${author:?Author is required}"
   : "${license:?License is required}"
+
+  # Reads '.scaffold', which process_internal() removes.
+  resolve_template_source
 
   if [ "${use_php}" = "y" ]; then
     if [ "${use_php_command}" = "y" ]; then
@@ -4922,6 +5251,10 @@ process_project() {
 
   process_composer_lock
 
+  # After the bulk replacements, so an answer that contains a placeholder is
+  # saved as given.
+  write_answers
+
   echo
   echo "Initialization complete."
 }
@@ -4952,6 +5285,8 @@ main() {
   if ! template_present; then
     bootstrap_template "$@"
   fi
+
+  apply_answers "$@"
 
   if [ "${interactive}" = "1" ]; then
     collect_interactive

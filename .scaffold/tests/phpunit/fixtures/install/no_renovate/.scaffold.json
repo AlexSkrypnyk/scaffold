@@ -1,0 +1,9 @@
+@@ -24,7 +24,7 @@
+     "pr-autoassign": true,
+     "funding": true,
+     "pr-template": true,
+-    "renovate": true,
++    "renovate": false,
+     "docs": true,
+     "test-actions": false,
+     "audit": true,

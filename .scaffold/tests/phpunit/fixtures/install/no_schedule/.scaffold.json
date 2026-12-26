@@ -1,0 +1,9 @@
+@@ -28,7 +28,7 @@
+     "docs": true,
+     "test-actions": false,
+     "audit": true,
+-    "schedule": true,
++    "schedule": false,
+     "windows": false,
+     "ai": true,
+     "keep": false

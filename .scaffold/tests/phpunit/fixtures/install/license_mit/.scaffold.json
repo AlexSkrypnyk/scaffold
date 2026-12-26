@@ -1,0 +1,9 @@
+@@ -4,7 +4,7 @@
+     "namespace": "YodasHut",
+     "name": "force-crystal",
+     "author": "Luke Skywalker",
+-    "license": "GPL-3.0-or-later",
++    "license": "MIT",
+     "php": true,
+     "php-namespace": "YodasHut\\ForceCrystal",
+     "php-command": true,

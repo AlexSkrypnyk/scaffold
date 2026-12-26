@@ -1,0 +1,9 @@
+@@ -27,7 +27,7 @@
+     "renovate": true,
+     "docs": true,
+     "test-actions": false,
+-    "audit": true,
++    "audit": false,
+     "schedule": true,
+     "windows": false,
+     "ai": true,

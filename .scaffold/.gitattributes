@@ -1,0 +1,2 @@
+# Git writes the version and commit of the template into its archives.
+archive.txt export-subst

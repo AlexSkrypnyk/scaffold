@@ -1,0 +1,9 @@
+@@ -23,7 +23,7 @@
+     "release-drafter": true,
+     "pr-autoassign": true,
+     "funding": true,
+-    "pr-template": true,
++    "pr-template": false,
+     "renovate": true,
+     "docs": true,
+     "test-actions": false,

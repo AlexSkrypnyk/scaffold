@@ -1,0 +1,9 @@
+@@ -29,7 +29,7 @@
+     "test-actions": false,
+     "audit": true,
+     "schedule": true,
+-    "windows": false,
++    "windows": true,
+     "ai": true,
+     "keep": false
+ }

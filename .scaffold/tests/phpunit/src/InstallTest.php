@@ -359,6 +359,62 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
+   * An install from the saved answers repeats the project.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to the first install.
+   */
+  #[DataProvider('dataProviderInstallFromAnswers')]
+  public function testInstallFromAnswers(array $arguments): void {
+    self::$fixtures = NULL;
+
+    $repeat = File::mkdir(self::$tmp . DIRECTORY_SEPARATOR . 'repeat');
+    $this->processRun('cp', ['-R', self::$sut . DIRECTORY_SEPARATOR . '.', $repeat]);
+    $this->assertProcessSuccessful();
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=Acme', '--name=http-client', "--author=Jane O'Doe & Sons", '--license=MIT'], $arguments), [], ['SCAFFOLD_GITHUB_TOKEN' => 'secret-token']);
+    $this->assertProcessSuccessful();
+
+    $file = self::$sut . DIRECTORY_SEPARATOR . '.scaffold.json';
+    $content = (string) file_get_contents($file);
+    $this->assertStringNotContainsString('secret-token', $content);
+    $answers = json_decode($content, TRUE, 512, JSON_THROW_ON_ERROR);
+    $this->assertIsArray($answers);
+    $this->assertSame("Jane O'Doe & Sons", $answers['author']);
+
+    $this->processCwd = $repeat;
+    $this->processRun($repeat . DIRECTORY_SEPARATOR . 'install.sh', ['--answers=' . $file]);
+    $this->assertProcessSuccessful();
+
+    $this->assertDirectoriesIdentical(self::$sut, $repeat);
+  }
+
+  public static function dataProviderInstallFromAnswers(): \Iterator {
+    yield 'defaults' => [[]];
+    yield 'custom names' => [['--php-namespace=Acme\Tools\Http', '--php-command-name=client', '--shell-command-name=tool', '--docker-image-name=acme/api', '--docker-registry=dockerhub', '--nodejs-typescript']];
+    yield 'libraries' => [['--no-php-command', '--no-php-script', '--nodejs-library', '--no-shell', '--no-ai', '--keep']];
+    yield 'no languages' => [['--no-php', '--no-nodejs', '--no-shell', '--no-docs', '--windows', '--no-schedule']];
+  }
+
+  /**
+   * A missing answer stops the install before it changes a file.
+   */
+  public function testInstallFromAnswersMissing(): void {
+    self::$fixtures = NULL;
+
+    $composer = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json');
+    $file = self::$tmp . DIRECTORY_SEPARATOR . 'answers.json';
+    File::dump($file, (string) json_encode(['namespace' => 'Acme', 'name' => 'http-client'], JSON_PRETTY_PRINT));
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--answers=' . $file, '--license=MIT']);
+
+    $this->assertProcessFailed();
+    $this->assertProcessErrorOutputContains('has no answer for: --author --php ');
+    $this->assertDirectoryExists(self::$sut . DIRECTORY_SEPARATOR . '.scaffold');
+    $this->assertSame($composer, file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json'));
+  }
+
+  /**
    * The script initialises a project when fetched and piped through curl.
    */
   public function testInstallViaCurlWithArgs(): void {

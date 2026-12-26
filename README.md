@@ -156,7 +156,7 @@ curl -fsSL https://getscaffold.dev/install.sh | \
   bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
 ```
 
-To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
+To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To repeat an install, pass the `.scaffold.json` it saved, for example `--answers=../acme-app/.scaffold.json`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
 
 </details>
 
@@ -201,7 +201,7 @@ The [GitHub repository setup](https://getscaffold.dev/github) page lists the tok
 
 ## Update a generated project
 
-To pull later template changes into a generated project, ask your AI agent to "update scaffold" in that project. The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill: it runs `install.sh` of the latest release again with your project's original answers, then reconciles the result with your project's own code. [AI integration](https://getscaffold.dev/ai-integration) covers the details.
+To pull later template changes into a generated project, ask your AI agent to "update scaffold" in that project. The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill: it runs `install.sh` of the latest release again with your project's original answers, which every install saves in `.scaffold.json`, then reconciles the result with your project's own code. [AI integration](https://getscaffold.dev/ai-integration) covers the details.
 
 ## Contributing
 

@@ -16,6 +16,8 @@ Scaffold ships configuration for AI coding agents, so an agent can work in a gen
 
 The generated file's "Updating from the template" section holds the steps for pulling the template's latest infrastructure into the project. When you ask your agent to "update scaffold", the agent fetches the `update-consumer-scaffold` skill into `.claude/skills/update-consumer-scaffold/` and runs it. The project's `.gitignore` lists that directory, so the skill stays out of commits.
 
+The skill takes the project's answers from [`.scaffold.json`](./README.mdx#repeat-an-install). A project created before Scaffold 2.0 has no such file, so the skill works the answers out from the project's files, asks you to confirm them and saves them for the next update.
+
 ## `CLAUDE.md`
 
 [Claude Code](https://www.claude.com/product/claude-code) reads `CLAUDE.md` as its entry point. The file only imports `AGENTS.md`, so Claude Code reads the same guidance as other agents.

@@ -5,8 +5,10 @@
 # Variables under test are assigned by the sourced install.sh, which shellcheck
 # does not follow, so disable "unassigned variable" (SC2154) here. The 'curl'
 # mocks are invoked indirectly by install.sh functions under 'run' and cannot be
-# traced statically, so "function never invoked" (SC2329) is disabled too.
-# shellcheck disable=SC2034,SC2154,SC2329
+# traced statically, so "function never invoked" (SC2329) is disabled too. Each
+# test runs in its own subshell, so setting a global in 1 test and reading it in
+# another is intended (SC2030, SC2031).
+# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2329
 
 load _helper
 load "../../../install.sh"
@@ -1247,6 +1249,16 @@ GITIGNORE
   done
 }
 
+@test "validate_author rejects control characters" {
+  local value
+
+  for value in $'Jane\tDoe' $'Jane\nDoe'; do
+    run validate_author "${value}"
+    assert_failure
+    assert_output_contains "Error: Author name cannot contain control characters"
+  done
+}
+
 @test "validate_author rejects names that would break the generated files" {
   local name
 
@@ -1254,7 +1266,7 @@ GITIGNORE
   assert_failure
   assert_output_contains "Author name cannot be empty"
 
-  for name in 'Jane "JD" Doe' 'Back\slash' 'Back`tick' 'Cash$'; do
+  for name in 'Jane "JD" Doe' 'Back\slash' 'Back`tick' 'Cash$' '<b>Jane' 'Jane>'; do
     run validate_author "${name}"
     assert_failure
     assert_output_contains "Author name cannot contain"
@@ -3239,4 +3251,367 @@ create_template_tarball() {
   assert_failure
   assert_output_contains "Error: 'tar' is required to bootstrap the template."
   assert_dir_not_exists "${target}/.scaffold-bootstrap"
+}
+
+# Set the answers that a non-interactive install with the given options ends
+# up with.
+resolve_answers() {
+  parse_args --namespace=Acme --name=http-client --author="Jane Doe" --license=MIT "$@"
+  collect_noninteractive >/dev/null
+}
+
+@test "write_answers saves the version and every answer" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers --docker
+  template_version="2.0.0"
+  template_commit=""
+
+  write_answers
+
+  run cat .scaffold.json
+  assert_output '{
+    "version": "2.0.0",
+    "commit": "",
+    "namespace": "Acme",
+    "name": "http-client",
+    "author": "Jane Doe",
+    "license": "MIT",
+    "php": true,
+    "php-namespace": "Acme\\HttpClient",
+    "php-command": true,
+    "php-command-name": "http-client",
+    "phar": true,
+    "php-script": false,
+    "php-script-name": "",
+    "nodejs": true,
+    "nodejs-typescript": false,
+    "nodejs-library": false,
+    "shell": true,
+    "shell-command-name": "http-client",
+    "docker": true,
+    "docker-registry": "ghcr",
+    "docker-image-name": "acme/http-client",
+    "release-drafter": true,
+    "pr-autoassign": true,
+    "funding": true,
+    "pr-template": true,
+    "renovate": true,
+    "docs": true,
+    "test-actions": false,
+    "audit": true,
+    "schedule": true,
+    "windows": false,
+    "ai": true,
+    "keep": false
+}'
+}
+
+@test "write_answers leaves out the GitHub options and the token" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  export SCAFFOLD_GITHUB_TOKEN="secret-token"
+  resolve_answers --github-owner=octo-org --github-repo=octo-repo --github-description="Octo description"
+
+  write_answers
+
+  assert_file_not_contains .scaffold.json "secret-token"
+  assert_file_not_contains .scaffold.json "octo"
+  assert_file_not_contains .scaffold.json "github"
+}
+
+@test "write_answers empties the answers of a feature that is off" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers --php-namespace='Acme\Tools' --shell-command-name=tool --docker-image-name=acme/tool --no-php --no-shell --no-docker --no-ai
+
+  write_answers
+
+  local key
+  for key in php-namespace php-command-name php-script-name shell-command-name docker-registry docker-image-name; do
+    assert_file_contains .scaffold.json "\"${key}\": \"\""
+  done
+}
+
+@test "apply_answers restores every saved answer" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+
+  local cases=(
+    ""
+    "--no-php-command --no-php-script --nodejs-library --keep"
+    "--php-script-name=run --shell-command-name=tool --nodejs-typescript"
+    "--no-php --no-nodejs --no-shell --docker-registry=dockerhub --docker-image-name=acme/api"
+    "--no-phar --no-docs --no-ai --windows --test-actions --no-audit --no-schedule"
+    "--no-funding --no-renovate --no-pr-template --no-pr-autoassign --no-release-drafter"
+  )
+  local options
+
+  for options in "${cases[@]}"; do
+    # shellcheck disable=SC2086
+    (resolve_answers ${options} && write_answers)
+    cp .scaffold.json saved.json
+
+    (
+      parse_args --answers=saved.json
+      apply_answers --answers=saved.json
+      collect_noninteractive >/dev/null
+      write_answers
+    )
+
+    run diff saved.json .scaffold.json
+    assert_success
+  done
+}
+
+@test "apply_answers restores special characters and tolerates another format" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers
+  docker_image_name='a"b\c'
+  use_docker="y"
+  write_answers
+  assert_file_contains .scaffold.json '"docker-image-name": "a\"b\\c"'
+
+  # Tabs, CRLF line endings and escaped slashes.
+  sed -e 's/^    /	/' -e 's/": /" : /' -e 's/"ghcr"/"ghcr" /' -e $'s/$/\r/' .scaffold.json >saved.json
+  docker_image_name=""
+
+  parse_args --answers=saved.json
+  apply_answers --answers=saved.json
+  assert_equal "${docker_image_name}" 'a"b\c'
+  assert_equal "${php_namespace}" 'Acme\HttpClient'
+
+  printf '{\n"docker-image-name": "acme\\/api"\n}\n' >slash.json
+  load_answers slash.json
+  assert_equal "${answers_args[0]}" "--docker-image-name=acme/api"
+}
+
+@test "apply_answers lets the options override the file" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers --keep --no-docs
+  write_answers
+
+  parse_args --answers=.scaffold.json --license=Apache-2.0 --docs --no-keep
+  apply_answers --answers=.scaffold.json --license=Apache-2.0 --docs --no-keep
+  assert_equal "${license}" "Apache-2.0"
+  assert_equal "${use_docs}" "y"
+  assert_equal "${remove_self}" "y"
+  assert_equal "${project}" "http-client"
+}
+
+@test "apply_answers does nothing without an answers file" {
+  parse_args --namespace=Acme
+  run apply_answers --namespace=Acme
+  assert_success
+  assert_output ""
+}
+
+@test "apply_answers requires an option for each missing answer" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers
+  write_answers
+  sed -e '/"windows"/d' -e '/"audit"/d' .scaffold.json >saved.json
+  use_windows=""
+  use_audit=""
+
+  run apply_answers_from saved.json
+  assert_failure
+  assert_output_contains "Error: saved.json has no answer for: --audit --windows"
+
+  run apply_answers_from saved.json --no-windows
+  assert_failure
+  assert_output_contains "Error: saved.json has no answer for: --audit"
+  assert_output_not_contains "--windows"
+
+  run apply_answers_from saved.json --no-windows --audit
+  assert_success
+}
+
+apply_answers_from() {
+  local file="${1}"
+  shift
+  parse_args --answers="${file}" "$@"
+  apply_answers --answers="${file}" "$@"
+}
+
+@test "apply_answers rejects invalid values" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  resolve_answers
+  write_answers
+
+  # Edit of the file, expected error.
+  local cases=(
+    's/"php": true/"php": "yes"/' "Invalid value for 'php' in saved.json: \"yes\"."
+    's/"name": .*/"name": 12,/' "Invalid value for 'name' in saved.json: 12."
+    's/"license": "MIT"/"license": "WTFPL"/' "Invalid value for --license: WTFPL"
+    's/"docker-registry": ""/"docker-registry": "quay"/' "Invalid value for --docker-registry: quay"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    sed -e "${cases[i]}" .scaffold.json >saved.json
+    run apply_answers_from saved.json
+    assert_failure
+    assert_output_contains "${cases[i + 1]}"
+  done
+}
+
+@test "validate_custom_names accepts valid names" {
+  local value
+
+  for value in tool my-tool my_tool.php _tool 3d Tool; do
+    run validate_file_name "${value}" "Shell command name"
+    assert_success
+  done
+
+  for value in acme/api ghcr.io/acme/api localhost:5000/acme/api Acme/API; do
+    run validate_docker_image_name "${value}"
+    assert_success
+  done
+}
+
+@test "invalid custom names stop the install from options and from saved answers" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  # Option, options that select its feature.
+  local cases=(
+    "php-command-name" ""
+    "php-script-name" "--no-php-command"
+    "shell-command-name" ""
+    "docker-image-name" "--docker"
+  )
+  local i value
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    # shellcheck disable=SC2086
+    (resolve_answers ${cases[i + 1]} && write_answers)
+
+    # shellcheck disable=SC2016
+    for value in '..' '.git' './tool' '../tool' 'x; id #' '$(id)' 'x)' '-x'; do
+      # shellcheck disable=SC2086
+      run resolve_answers ${cases[i + 1]} "--${cases[i]}=${value}"
+      assert_failure
+      assert_output_contains "'${value}'"
+
+      sed -e "s|\"${cases[i]}\": .*|\"${cases[i]}\": \"${value}\",|" .scaffold.json >saved.json
+      run install_from_answers saved.json
+      assert_failure
+      assert_output_contains "'${value}'"
+    done
+  done
+}
+
+install_from_answers() {
+  apply_answers_from "${1}"
+  collect_noninteractive
+}
+
+@test "parse_args rejects an unreadable answers file" {
+  run parse_args --answers="${BATS_TEST_TMPDIR}/missing.json"
+  assert_failure
+  assert_output_contains "Error: Cannot read the answers file: ${BATS_TEST_TMPDIR}/missing.json"
+
+  run parse_args --answers="${BATS_TEST_TMPDIR}"
+  assert_failure
+}
+
+@test "every saved answer is an option of parse_args" {
+  local entry key variable type parent
+
+  for entry in "${ANSWERS[@]}"; do
+    IFS='|' read -r key variable type parent <<<"${entry}"
+
+    case "${type}" in
+      flag | not)
+        run parse_args "--${key}"
+        assert_success
+        run parse_args "--no-${key}"
+        assert_success
+        ;;
+      *) assert_file_contains "${BATS_TEST_DIRNAME}/../../../install.sh" "      --${key}=" ;;
+    esac
+  done
+}
+
+@test "resolve_template_source reads the record of the archive" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  mkdir -p .scaffold
+  local sha="0123456789abcdef0123456789abcdef01234567"
+
+  # Recorded version, expected version, expected commit.
+  local cases=(
+    "2.0.0" "2.0.0" ""
+    "2.0.0-rc.1" "2.0.0-rc.1" ""
+    "2.0.0-7-g0123456" "dev" "${sha}"
+    "2.0.0-rc.1-7-g0123456" "dev" "${sha}"
+    "" "dev" "${sha}"
+    "%(describe:tags)" "dev" "${sha}"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 3)); do
+    printf 'version=%s\ncommit=%s\n' "${cases[i]}" "${sha}" >.scaffold/archive.txt
+    resolve_template_source
+    assert_equal "${template_version}" "${cases[i + 1]}"
+    assert_equal "${template_commit}" "${cases[i + 2]}"
+  done
+}
+
+@test "resolve_template_source uses the version of a release installer" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  mkdir -p .scaffold
+  # shellcheck disable=SC2016
+  printf 'version=$Format:%%(describe:tags)$\ncommit=$Format:%%H$\n' >.scaffold/archive.txt
+  SCAFFOLD_VERSION="9.9.9"
+
+  resolve_template_source
+  assert_equal "${template_version}" "9.9.9"
+  assert_equal "${template_commit}" ""
+}
+
+@test "resolve_template_source reads git only in a clone of the template" {
+  local repo="${BATS_TEST_TMPDIR}/clone"
+  mkdir -p "${repo}"
+  cd "${repo}" || return 1
+  git init -q
+  git -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false commit -q --allow-empty -m "Initial."
+  git remote add origin git@github.com:acme/app.git
+
+  resolve_template_source
+  assert_equal "${template_version}" "dev"
+  assert_equal "${template_commit}" ""
+
+  git remote set-url origin https://github.com/AlexSkrypnyk/scaffold.git
+  resolve_template_source
+  assert_equal "${template_version}" "dev"
+  assert_equal "${template_commit}" "$(git rev-parse HEAD)"
+
+  git -c tag.gpgsign=false tag 9.9.9
+  resolve_template_source
+  assert_equal "${template_version}" "9.9.9"
+  assert_equal "${template_commit}" ""
+}
+
+@test "stamp_template_source records only the template of the installer's release" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  mkdir -p .scaffold
+  SCAFFOLD_ARCHIVE_URL=""
+
+  stamp_template_source
+  assert_file_not_exists .scaffold/archive.txt
+
+  SCAFFOLD_VERSION="9.9.9"
+  stamp_template_source
+  assert_file_not_exists .scaffold/archive.txt
+
+  SCAFFOLD_COMMIT="0123456789abcdef0123456789abcdef01234567"
+  archive_ref="main"
+  stamp_template_source
+  assert_file_not_exists .scaffold/archive.txt
+
+  archive_ref=""
+  SCAFFOLD_ARCHIVE_URL="https://example.com/archive.tar.gz"
+  stamp_template_source
+  assert_file_not_exists .scaffold/archive.txt
+
+  SCAFFOLD_ARCHIVE_URL=""
+  stamp_template_source
+  resolve_template_source
+  assert_equal "${template_version}" "9.9.9"
+  assert_equal "${template_commit}" ""
 }

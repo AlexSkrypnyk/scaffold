@@ -293,6 +293,10 @@ invoke it:
 The skill directory is fetched on demand and is git-ignored, so it isn't
 committed to the project.
 
+`.scaffold.json` holds the template version and the answers this project was
+created with. The skill reads it, so keep it committed and don't edit or delete
+it.
+
 ## Configure the GitHub repository
 
 When you are asked to configure the project's GitHub repository (settings,
