@@ -1,4 +1,4 @@
-@@ -38,12 +38,12 @@
+@@ -39,12 +39,12 @@
            echo "RELEASE_NAME=${REPOSITORY_NAME}-shell-${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
  
        - name: Check script syntax
