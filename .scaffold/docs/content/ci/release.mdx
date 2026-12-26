@@ -18,7 +18,7 @@ The following table lists each release workflow, the event that starts it and th
 
 | Workflow | File | Starts on | Added when | Page |
 |---|---|---|---|---|
-| Draft release notes | `draft-release-notes.yml` | A push to `main` or a tag | Release Drafter is selected (on by default) | [Release Drafter](release-drafter.mdx) |
+| Draft release notes | `draft-release-notes.yml` | A push to `main` | Release Drafter is selected (on by default) | [Release Drafter](release-drafter.mdx) |
 | Release PHP | `release-php.yml` | A version tag | The project is a PHP command app with a PHAR, or a single-file PHP script | [PHP release](../php/release.mdx) |
 | Release Node.js | `release-nodejs.yml` | A version tag | Node.js is selected | [Node.js release](../nodejs/release.mdx) |
 | Release Shell | `release-shell.yml` | A version tag | Shell is selected | [Shell release](../shell/release.mdx) |
@@ -32,9 +32,13 @@ A PHP class library and a PHP command app built with `--no-phar` have no asset t
 A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or `1.4.0-rc.1`. Release PHP, Release Node.js, Release Shell and Release Docker start only on a version tag, and they check the tag before they build anything:
 
 - The tag name is a version.
-- The tagged commit is on the default branch.
+- The tagged commit is on the default branch or on the version branch of its major version, such as `1.x` for `1.4.1`.
 
 A tag that fails either check stops the workflow, so nothing gets published from it.
+
+### Version branches
+
+To fix an older major version while the default branch holds the next one, create a branch named after the major version, such as `1.x`. The test and audit workflows run on it, and a tag on it starts the release workflows. While that branch exists, a release of its major version leaves the draft of the default branch alone and gets notes since the previous release of that major version.
 
 ## Release approval
 

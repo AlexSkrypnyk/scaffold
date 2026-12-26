@@ -9,7 +9,7 @@ sidebar_position: 5
 
 ## Workflow
 
-The `Draft release notes` workflow, `.github/workflows/draft-release-notes.yml`, runs Release Drafter on every push to the `main` branch and on every tag push. Each run updates the draft from `.github/release-drafter.yml`. A run waits until the previous run finishes, so 2 quick pushes update 1 draft.
+The `Draft release notes` workflow, `.github/workflows/draft-release-notes.yml`, runs Release Drafter on every push to the `main` branch. Each run updates the draft from `.github/release-drafter.yml` and replaces its notes, so edit them after the last merge before a release. The draft skips releases from a [version branch](release.mdx#version-branches), such as `1.x`. A run waits until the previous run finishes, so 2 quick pushes update 1 draft.
 
 <details>
 <summary>Token and permissions</summary>

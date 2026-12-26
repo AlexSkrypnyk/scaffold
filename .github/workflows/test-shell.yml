@@ -8,9 +8,11 @@ on:
   push:
     branches:
       - main
+      - '[0-9]+.x'
   pull_request:
     branches:
       - main
+      - '[0-9]+.x'
       - 'feature/**'
   workflow_dispatch:
 

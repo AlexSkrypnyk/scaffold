@@ -4,6 +4,9 @@
 // @see https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import {versionSettings} from './scripts/versions.js';
+
+const versions = versionSettings(process.env);
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -34,7 +37,7 @@ const config = {
           routeBasePath: '/',
           sidebarPath: './sidebars.js',
           path: 'content',
-          editUrl: 'https://github.com/AlexSkrypnyk/scaffold/tree/main/.scaffold/docs/',
+          ...versions.docs,
         },
         blog: false,
         theme: {
@@ -65,6 +68,7 @@ const config = {
         description: 'Scaffold is a project template for Shell, PHP, Node.js and Docker projects. Each project you create from it starts with working example code, tests, linters and CI workflows for the stacks you pick.',
         excludeImports: true,
         removeDuplicateHeadings: true,
+        ...versions.llms,
       },
     ],
     './plugins/content-security-policy.js',
@@ -100,6 +104,7 @@ const config = {
           srcDark: 'img/logo-dark.svg',
         },
         items: [
+          ...versions.navbarItems,
           {
             label: 'Download',
             href: 'https://github.com/AlexSkrypnyk/scaffold/releases/latest',

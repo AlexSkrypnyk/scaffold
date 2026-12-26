@@ -59,7 +59,7 @@ Release runs for different tags publish 1 at a time. While 1 run publishes, GitH
 
 ## What the workflow does
 
-The workflow runs 2 jobs. It starts only on a version tag on the default branch, as the [release checks](../ci/release.mdx#release-checks) describe.
+The workflow runs 2 jobs. It publishes only from a version tag on the default branch or a version branch, as the [release checks](../ci/release.mdx#release-checks) describe.
 
 The `Build PHP release` job has read-only access to the repository contents. It runs on PHP 8.4 and runs these steps:
 

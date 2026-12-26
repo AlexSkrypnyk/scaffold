@@ -3,7 +3,8 @@ name: Release Scaffold docs
 on:
   push:
     tags:
-      - '*'
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
   workflow_dispatch:
     inputs:
       version:
@@ -37,6 +38,9 @@ jobs:
       run:
         working-directory: docs
 
+    env:
+      DOCS_DEFAULT_MAJOR: ${{ vars.SCAFFOLD_DOCS_DEFAULT_MAJOR }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,6 +66,10 @@ jobs:
           [[ "${version}" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo "::error::The release version holds characters other than letters, digits, '.', '_', '+' and '-'."; exit 1; }
           echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
           echo "Release version: $version"
+
+      - name: Add the docs of the other major version
+        run: npm run versions
+        working-directory: '${{ github.workspace }}/.scaffold/docs'
 
       - name: Build documentation site
         run: npm run build

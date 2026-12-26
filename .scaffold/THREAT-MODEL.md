@@ -89,7 +89,8 @@ site run in this repository. Every file that ships is a default that many projec
 - input: the tag, dispatch inputs, PR titles, commit headlines and Git author and co-author names in release notes,
   the workflow file of the pushed ref
 - invariants:
-  - I5 The tag is a version on the default branch. Enforced: `Check release tag` step of each release workflow.
+  - I5 The tag is a version on the default branch or on the `N.x` branch of its major version. Enforced: `Check
+    release tag` step of each release workflow, `ReleaseWorkflowTest.php`.
   - I6 Assets are attached only while the tag points to `GITHUB_SHA`. Enforced: `release-php.yml` `Attach assets to
     the release`, `release-nodejs.yml` `Check release tag`, `release-shell.yml` `Attach assets to the release`,
     `scaffold-release-installer.yml` `Publish the release`.

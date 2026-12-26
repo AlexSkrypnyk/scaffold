@@ -557,6 +557,12 @@ npm run build # Build static site
 
 Both sites load `docusaurus-plugin-llms`, which writes `llms.txt` and `llms-full.txt` to `build/` after each build. Its `docsDir` option repeats the docs preset's `path` and `routeBasePath`, so change both together. Only getscaffold.dev sets a `description`; a generated project's index uses its `tagline`.
 
+### Documentation versions
+
+getscaffold.dev serves 2 major versions from 1 build. `.scaffold/docs/scripts/versions.js` writes the other major version's pages to `versioned_docs/` and its assets to `static/v{N}/`, and gives `docusaurus.config.js` the version settings. `BRANCHES` in that script maps each major version to its branch: `1.x` holds 1.x and `main` holds 2.x. `scaffold-release-docs.yml` and the `test-scaffold-docs` job read the `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable, which sets the version at `/`.
+
+The checkout's configuration, components and `node_modules` build both versions. A page that needs a new component therefore fails the build of the other branch until that branch has the component too.
+
 ### Content Security Policy
 
 getscaffold.dev loads Google Analytics through the `gtag` preset option, whose script Google changes without notice, so it can't carry a Subresource Integrity hash. `.scaffold/docs/plugins/content-security-policy.js` limits what that script, or any injected one, can load. GitHub Pages sets no headers, so after each build the plugin writes a `<meta http-equiv="Content-Security-Policy">` tag right after `<meta charset>` on every page.
@@ -710,7 +716,13 @@ stripped on init because that workflow is template-only.
 - `.github/workflows/draft-release-notes.yml` - Auto-generate release notes
 - `.github/workflows/scaffold-release-installer.yml` - Attach the signed and
   attested installer to the draft release of a pushed tag, then publish it
-- `.github/workflows/scaffold-release-docs.yml` - Deploy getscaffold.dev on a tag
+- `.github/workflows/scaffold-release-docs.yml` - Deploy getscaffold.dev on a
+  version tag
+
+The release workflows accept a tag on the default branch or on the version branch
+of its major version, such as `1.x`. While that branch exists, a release of its
+major version never takes over Release Drafter's draft. Both checks are inlined
+in each workflow, so keep the copies the same. `ReleaseWorkflowTest` runs them.
 
 A `META` condition skips the jobs of `release-nodejs.yml`, `release-shell.yml`
 and `release-docs.yml` in this repository.

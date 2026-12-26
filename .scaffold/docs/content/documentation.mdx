@@ -96,7 +96,7 @@ The Test Docs workflow builds and tests the site on pushes and pull requests. Wh
 <details>
 <summary>Which runs deploy</summary>
 
-The workflow runs on every push to `main` and on every pull request into `main` or into a branch that matches `feature/**`. It deploys every run except a scheduled run. It skips the deploy on a pull request from a fork, because GitHub passes that pull request no secrets.
+The workflow runs on every push to `main` or a [version branch](ci/release.mdx#version-branches), and on every pull request into either of them or into a branch that matches `feature/**`. It deploys every run except a scheduled run. It skips the deploy on a pull request from a fork, because GitHub passes that pull request no secrets.
 
 </details>
 

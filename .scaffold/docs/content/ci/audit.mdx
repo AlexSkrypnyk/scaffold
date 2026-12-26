@@ -37,8 +37,8 @@ CodeQL has no PHP analyzer, so Semgrep covers PHP code. Semgrep runs from the `s
 
 The workflow runs on the following events:
 
-- A pull request that targets `main` or a branch that begins with `feature/`.
-- A push to `main`.
+- A pull request that targets `main`, a [version branch](release.mdx#version-branches) such as `1.x` or a branch that begins with `feature/`.
+- A push to `main` or a version branch.
 - A weekly scheduled run on Mondays at 05:37 UTC, which keeps the Scorecard result current. The `install.sh` option `--no-schedule` removes only the daily runs of the test workflows, so this weekly run stays.
 - A change to the repository's branch protection rules.
 

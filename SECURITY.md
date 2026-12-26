@@ -4,7 +4,14 @@ This page is for anyone who finds a security issue in Scaffold or wants to check
 
 ## Supported versions
 
-Security fixes go into the latest release only. Before you report an issue, confirm that it affects the latest release or `main`.
+Security fixes go into the latest release of each supported major version:
+
+| Version | Support |
+|---|---|
+| 2.x | In development on `main`, with no release yet |
+| 1.x | Security fixes only, from the `1.x` branch |
+
+Before you report an issue, confirm that it affects the latest release, `1.x` or `main`.
 
 ## Report a vulnerability
 
@@ -12,7 +19,7 @@ On the repository's **Security** tab, click **Report a vulnerability**. The form
 
 Include the following in your report:
 
-- The affected version, or the commit on `main`
+- The affected version, or the commit and its branch
 - What an attacker can do with the issue
 - The steps to reproduce it, with a proof of concept when you have one
 - Any fix or workaround you know of

@@ -50,7 +50,7 @@ A version with a suffix, such as `1.4.0-rc.1`, becomes a GitHub pre-release.
 
 ## What the workflow does
 
-The workflow runs 2 jobs. It starts only on a version tag on the default branch, as the [release checks](../ci/release.mdx#release-checks) describe.
+The workflow runs 2 jobs. It publishes only from a version tag on the default branch or a version branch, as the [release checks](../ci/release.mdx#release-checks) describe.
 
 - The `Build Shell release` job builds the release assets. It has read-only access to the repository contents.
 - The `Publish Shell release` job signs the checksum file, attaches the assets to the draft and publishes the release. It has write access to the repository contents and runs in the `release` environment, so it waits for the [release approval](../ci/release.mdx#release-approval).

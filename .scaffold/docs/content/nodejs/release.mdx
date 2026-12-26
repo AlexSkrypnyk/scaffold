@@ -70,7 +70,7 @@ A version with a suffix, such as `1.2.3-rc.1`, goes to npm under the `next` dist
 
 ## What the workflow does
 
-The workflow runs 2 jobs. It starts only on a version tag on the default branch, as the [release checks](../ci/release.mdx#release-checks) describe.
+The workflow runs 2 jobs. It publishes only from a version tag on the default branch or a version branch, as the [release checks](../ci/release.mdx#release-checks) describe.
 
 - The `Build Node.js release` job packs the package and builds the release assets. It has read-only access to the repository contents.
 - The `Publish Node.js release` job signs the checksum file, publishes to npm and publishes the GitHub release. It has write access to the repository contents and runs in the `release` environment, so it waits for the [release approval](../ci/release.mdx#release-approval).
