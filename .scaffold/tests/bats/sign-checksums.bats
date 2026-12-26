@@ -4,7 +4,7 @@
 #
 # The keys and signatures are real. Only 'curl' is replaced, so no test reaches
 # keys.openpgp.org.
-# shellcheck disable=SC2154
+# shellcheck disable=SC2030,SC2031,SC2154
 
 load _helper
 
