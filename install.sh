@@ -591,6 +591,12 @@ validate_php_namespace() {
     echo "Error: PHP namespace must be segments separated by single backslashes (e.g., 'Acme\HttpClient')" >&2
     return 1
   }
+
+  # PHP resolves a leading 'namespace' segment as the current namespace.
+  [ "$(to_lowercase "${1%%\\*}")" != "namespace" ] || {
+    echo "Error: PHP namespace cannot start with the reserved word 'namespace'" >&2
+    return 1
+  }
 }
 
 validate_project_name() {

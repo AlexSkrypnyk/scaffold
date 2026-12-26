@@ -85,9 +85,14 @@ checkout for the full list).
 
 **Identity:**
 
-1. **Namespace** (PascalCase, e.g. `AcmeApp`): the first segment of the PHP
-   namespace (see below). If there is no `composer.json`, derive it from the
-   `package.json` scope (`@acmeapp/...`) or ask the user.
+1. **Namespace** (PascalCase, letters and digits only, e.g. `AcmeApp`):
+   `install.sh` lowercases it into the package vendor, so it must match the part
+   before `/` in the `composer.json` `name` field. Use the first segment of the
+   PHP namespace (see below) when it equals the vendor, ignoring case.
+   Otherwise convert the vendor to PascalCase (`acme` -> `Acme`). If there is no
+   `composer.json`, derive it from the `package.json` scope (`@acmeapp/...`) or
+   ask the user. The value must match `^[A-Z][a-zA-Z0-9]*$`: `install.sh`
+   rejects any other, and it runs after Step 4 has cleaned the project root.
 2. **Name** (kebab-case, e.g. `acme-app`): the part after `/` in the
    `composer.json` `name` field, or the `package.json` `name`, or the
    command/script/shell file name. If unclear, ask the user.
@@ -322,7 +327,7 @@ none: delete the new file.
 **Do not blindly restore `composer.json` or `package.json`.** They contain both
 the project's dependencies and the template's refreshed infrastructure
 (dev-dependencies, scripts). Treat them as a three-way merge: keep the project's
-`license`, `require` and `autoload` entries, and take the template's updated
+`name`, `license`, `require` and `autoload` entries, and take the template's updated
 dev-dependencies and scripts. Review the diff with `git diff HEAD -- composer.json` and reconcile
 by hand. The `autoload` and `autoload-dev` namespaces must be the ones the
 project had before the update, or its classes stop loading.

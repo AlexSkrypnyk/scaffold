@@ -62,7 +62,7 @@ load "../../../install.sh"
 @test "validate_php_namespace accepts valid namespaces" {
   local value
 
-  for value in 'Acme' 'Acme\HttpClient' 'acme\_3d\Tools2'; do
+  for value in 'Acme' 'Acme\HttpClient' 'acme\_3d\Tools2' 'Acme\Namespace' 'NamespaceTools\Acme'; do
     run validate_php_namespace "${value}"
     assert_success
   done
@@ -75,6 +75,16 @@ load "../../../install.sh"
     run validate_php_namespace "${value}"
     assert_failure
     assert_output_contains "PHP namespace must be segments separated by single backslashes"
+  done
+}
+
+@test "validate_php_namespace rejects a leading reserved word" {
+  local value
+
+  for value in 'namespace' 'Namespace\Tools'; do
+    run validate_php_namespace "${value}"
+    assert_failure
+    assert_output_contains "PHP namespace cannot start with the reserved word 'namespace'"
   done
 }
 
