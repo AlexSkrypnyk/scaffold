@@ -1,4 +1,4 @@
-@@ -23,8 +23,6 @@
+@@ -19,8 +19,6 @@
  return RectorConfig::configure()
    ->withPaths([
      __DIR__ . '/**',

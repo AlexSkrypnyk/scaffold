@@ -72,8 +72,8 @@ Example test:
 putenv('SCRIPT_QUIET=1');
 putenv('SCRIPT_RUN_SKIP=1');
 require 'php-script';
-$output = main(['php-script', 'arg1'], 2);
-$this->assertStringContainsString('expected', implode("\n", $output));
+main(['php-script', 'arg1'], 2);
+$this->assertStringContainsString('expected', implode("\n", verbose('')));
 ```
 
 [//]: # (#;> PHP_SCRIPT)
@@ -236,8 +236,8 @@ composer install
 
 3. **Rector** - PHP 8.3 modernization + code quality
   - Config: `rector.php`
-  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations,
-    instanceof, early return and PHPUnit
+  - Sets: PHP 8.3, dead code, code quality, coding style, type declarations
+    and PHPUnit
 
 ### Coding Conventions
 

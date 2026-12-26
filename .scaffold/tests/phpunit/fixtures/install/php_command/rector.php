@@ -1,4 +1,4 @@
-@@ -24,7 +24,7 @@
+@@ -20,7 +20,7 @@
    ->withPaths([
      __DIR__ . '/**',
      // Extensionless entry points, which the file extensions below don't match.
