@@ -60,7 +60,7 @@ Without prompts, pass `--github`:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \
-  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --github
+  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --github
 ```
 
 ## Create the repository
@@ -79,7 +79,7 @@ In an interactive run, answer `y` to **Create a GitHub repository**, or to the *
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \
-  bash -s -- --github-owner=acme-org --github-repo=acme-app --author="Jane Doe" --github-create
+  bash -s -- --github-owner=acme-org --github-repo=acme-app --author="Jane Doe" --license=MIT --github-create
 ```
 
 `install.sh` commits the project, creates a `public` repository, pushes the current branch and applies every section. To create a private repository, pass `--github-visibility=private`. To create the repository without pushing, pass `--no-github-push`.
@@ -144,7 +144,7 @@ The `github` command takes the current directory's name in place of the project 
 
 When `origin` names a different repository than the options, `install.sh` stops with an error. It never rewrites the remote.
 
-The owner and repository also set the defaults for `--namespace` and `--name`. An owner of `acme-org` gives the namespace `AcmeOrg`, and a repository of `Acme_App` gives the name `acme-app`. With those defaults, a non-interactive install needs only `--author`. An explicit `--namespace` or `--name` wins over the default. In an interactive install, the defaults appear on the **Namespace** and **Project** prompts.
+The owner and repository also set the defaults for `--namespace` and `--name`. An owner of `acme-org` gives the namespace `AcmeOrg`, and a repository of `Acme_App` gives the name `acme-app`. With those defaults, a non-interactive install needs only `--author` and `--license`. An explicit `--namespace` or `--name` wins over the default. In an interactive install, the defaults appear on the **Namespace** and **Project** prompts.
 
 A derived value that fails validation names its source:
 

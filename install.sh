@@ -10,7 +10,8 @@
 #
 # The script can run interactively (with prompts) or non-interactively (with
 # options). Passing any option switches to non-interactive mode: prompts are
-# skipped, unspecified choices use their defaults, and --author is required.
+# skipped, unspecified choices use their defaults, and --author and --license
+# are required.
 # --namespace and --name are required unless --github-owner, --github-repo or
 # the 'origin' remote supply them.
 #
@@ -22,11 +23,13 @@
 # curl -fsSL https://getscaffold.dev/install.sh | bash
 #
 # Non-interactive:
-# ./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+# ./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" \
+#   --license=MIT
 #
 # Non-interactive one-liner (for AI agents and automation):
 # curl -fsSL https://getscaffold.dev/install.sh | \
-#   bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+#   bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" \
+#   --license=MIT
 #
 # When run without the template present (for example piped from curl in an
 # empty directory), the script downloads the Scaffold into the current
@@ -57,6 +60,7 @@ SCAFFOLD_COMMIT=""
 namespace=""
 project=""
 author=""
+license=""
 project_pascalcase=""
 
 # Feature selections. An empty value means "not set on the command line"; it is
@@ -148,6 +152,9 @@ github_runs=""
 
 # App that owns the check runs of GitHub Actions workflows.
 GITHUB_ACTIONS_APP_ID=15368
+
+# Licenses a generated project can use: SPDX identifiers and "proprietary".
+LICENSES="GPL-3.0-or-later MIT Apache-2.0 BSD-3-Clause proprietary"
 
 # Labels applied to the GitHub repository as "name|colour|description".
 GITHUB_LABELS=(
@@ -442,7 +449,32 @@ ask_yesno() {
 }
 
 ##
+# Print the allowed value that equals the input, ignoring case.
+#
+# @param $1 string Input value
+# @param $2 string Space-separated allowed values
+# @return string Matching value as spelled in the list
+#
+match_choice() {
+  local value
+  local option
+
+  value="$(to_lowercase "${1}")"
+
+  for option in ${2}; do
+    if [ "$(to_lowercase "${option}")" = "${value}" ]; then
+      echo "${option}"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+##
 # Prompt user to choose one of the allowed values.
+#
+# Accepts a value in any case and returns it as spelled in the list.
 #
 # @param $1 string Prompt text
 # @param $2 string Default value
@@ -469,8 +501,7 @@ ask_choice() {
       echo "Error: No input available for '${label}'. Pass options (run with --help) or run interactively." >&2
       exit 1
     fi
-    result="$(to_lowercase "${result:-${default}}")"
-    [[ ${result} != *" "* ]] && [[ " ${options} " == *" ${result} "* ]] && break
+    result="$(match_choice "${result:-${default}}" "${options}")" && break
   done
 
   echo "${result}"
@@ -1294,6 +1325,46 @@ process_security() {
 #
 process_releasing() {
   mv -f RELEASING.dist.md "RELEASING.md" >/dev/null 2>&1 || true
+}
+
+##
+# Write the selected license to 'LICENSE' and the package manifests.
+#
+# The template's own 'LICENSE' holds the GPL-3.0 text, so that license keeps
+# the file. The other texts name the author with the 'Your Name' placeholder,
+# which process_internal() replaces.
+#
+process_license() {
+  local npm_license="${license}"
+  local file
+  local sed_opts
+  sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
+
+  if [ "${license}" != "GPL-3.0-or-later" ]; then
+    sed "s/\[year\]/$(date +%Y)/" ".scaffold/licenses/${license}.txt" >LICENSE
+  fi
+
+  if [ "${license}" = "proprietary" ]; then
+    # npm accepts only SPDX identifiers and its own 'UNLICENSED' value.
+    npm_license="UNLICENSED"
+    remove_tokens_with_content "LICENSE_BADGE"
+  fi
+
+  if [ -f composer.json ]; then
+    sed "${sed_opts[@]}" "s/^\( *\"license\": \)\"[^\"]*\"/\1\"${license}\"/" composer.json
+  fi
+
+  for file in package.json tests/bats/package.json; do
+    [ -f "${file}" ] || continue
+    sed "${sed_opts[@]}" "s/^\( *\"license\": \)\"[^\"]*\"/\1\"${npm_license}\"/" "${file}"
+  done
+
+  # A lock file lists the license of every dependency too. The project itself
+  # is the entry with the empty key.
+  for file in package-lock.json tests/bats/package-lock.json; do
+    [ -f "${file}" ] || continue
+    sed "${sed_opts[@]}" "/^ *\"\": {\$/,/^ *\"license\": /s/^\( *\"license\": \)\"[^\"]*\"/\1\"${npm_license}\"/" "${file}"
+  done
 }
 
 ##
@@ -3333,29 +3404,32 @@ command configure the GitHub repository of an existing project.
 
 With no options the script runs interactively and prompts for every choice.
 Passing any option switches to non-interactive mode: prompts are skipped,
-unspecified choices use their defaults, and --namespace, --name and --author
-are required unless --github-owner, --github-repo or the 'origin' remote
-supply the first 2.
+unspecified choices use their defaults, and --namespace, --name, --author and
+--license are required unless --github-owner, --github-repo or the 'origin'
+remote supply the first 2.
 
 One-liner (interactive - downloads Scaffold, then prompts):
   curl -fsSL https://getscaffold.dev/install.sh | bash
 
 One-liner (non-interactive):
   curl -fsSL https://getscaffold.dev/install.sh | \
-    bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+    bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" \
+    --license=MIT
 
 When run without the template present (e.g. piped from curl in an empty
 directory), the script downloads the Scaffold into the current directory first,
 then initialises it. The directory must be empty. Piping with no options prompts
 interactively. Set SCAFFOLD_ARCHIVE_URL to bootstrap from a specific archive URL.
 
-Identity (required in non-interactive mode):
+Identity and license (required in non-interactive mode):
   --namespace=VALUE              Project namespace in PascalCase (e.g. AcmeApp).
                                  Defaults to the GitHub owner when one is given.
   --name=VALUE                   Project name in kebab-case (e.g. acme-app).
                                  Defaults to the GitHub repository when one is
                                  given.
   --author=VALUE                 Author name (e.g. "Jane Doe").
+  --license=VALUE                License of the project: GPL-3.0-or-later, MIT,
+                                 Apache-2.0, BSD-3-Clause or proprietary.
 
 Features (enabled by default unless noted; use --no-<name> to disable):
   --php, --no-php                PHP support.
@@ -3493,6 +3567,13 @@ parse_args() {
       --namespace=*) namespace="${1#*=}" ;;
       --name=*) project="${1#*=}" ;;
       --author=*) author="${1#*=}" ;;
+      --license=*)
+        if ! license="$(match_choice "${1#*=}" "${LICENSES}")"; then
+          echo "Error: Invalid value for --license: ${1#*=}. Allowed values: ${LICENSES// /, }." >&2
+          echo "Run with --help for usage." >&2
+          exit 1
+        fi
+        ;;
 
       --php) use_php="y" ;;
       --no-php) use_php="n" ;;
@@ -3681,6 +3762,7 @@ require_identity() {
   [ -z "${namespace}" ] && missing+=("--namespace")
   [ -z "${project}" ] && missing+=("--name")
   [ -z "${author}" ] && missing+=("--author")
+  [ -z "${license}" ] && missing+=("--license")
 
   if [ "${#missing[@]}" -gt 0 ]; then
     echo "Error: Missing required option(s) in non-interactive mode: ${missing[*]}" >&2
@@ -3785,6 +3867,7 @@ print_summary() {
   echo "Namespace                        : ${namespace}"
   echo "Project                          : ${project}"
   echo "Author                           : ${author}"
+  echo "License                          : ${license}"
   echo "Use PHP                          : ${use_php}"
   echo "  Use CLI command app            : ${use_php_command}"
   echo "    CLI command name             : ${php_command_name}"
@@ -3846,6 +3929,7 @@ print_reproduce_command() {
   [ -n "${namespace_source}" ] || args+=("--namespace=${namespace}")
   [ -n "${project_source}" ] || args+=("--name=${project}")
   args+=("--author=${author}")
+  args+=("--license=${license}")
 
   if [ "${use_php}" != "y" ]; then
     args+=("--no-php")
@@ -3963,6 +4047,8 @@ collect_interactive() {
   [ -z "${author}" ] && author="$(ask "Author")"
 
   normalize_inputs
+
+  license="$(ask_choice "License" "GPL-3.0-or-later" "${LICENSES}")"
 
   use_php="$(ask_yesno "Use PHP")"
 
@@ -4245,6 +4331,7 @@ process_project() {
   : "${namespace:?Namespace is required}"
   : "${project:?Project is required}"
   : "${author:?Author is required}"
+  : "${license:?License is required}"
 
   if [ "${use_php}" = "y" ]; then
     if [ "${use_php_command}" = "y" ]; then
@@ -4334,6 +4421,8 @@ process_project() {
   process_security
 
   process_releasing
+
+  process_license
 
   remove_composer_cooldown_exemption
 

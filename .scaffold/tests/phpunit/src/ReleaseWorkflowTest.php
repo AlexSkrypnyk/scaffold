@@ -57,8 +57,8 @@ final class ReleaseWorkflowTest extends UnitTestCase {
 
   public static function dataProviderReleaseWorkflows(): \Iterator {
     yield 'template' => [NULL, ['release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-installer.yml']];
-    yield 'generated project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'], ['release-nodejs.yml', 'release-php.yml', 'release-shell.yml']];
-    yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-php', '--no-nodejs'], ['release-shell.yml']];
+    yield 'generated project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later'], ['release-nodejs.yml', 'release-php.yml', 'release-shell.yml']];
+    yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-nodejs'], ['release-shell.yml']];
   }
 
   /**
@@ -71,7 +71,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   public function testReleasePublisher(array $arguments, string $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', ...$arguments]);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', ...$arguments]);
     $this->assertProcessSuccessful();
 
     $finder = (new Finder())->files()->in(self::$sut . '/.github/workflows')->name(['*.yml', '*.yaml'])->sortByName();

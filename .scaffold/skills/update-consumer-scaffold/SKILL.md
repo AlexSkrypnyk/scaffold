@@ -94,6 +94,21 @@ checkout for the full list).
    command/script/shell file name. If unclear, ask the user.
 3. **Author**: `composer.json` `authors[0].name`, falling back to
    `git config user.name`. If unclear, ask the user.
+4. **License**: the `license` field in `composer.json`, falling back to the
+   `license` field in `package.json`, then to the text of `LICENSE`. If unclear,
+   ask the user.
+
+   | Project's license | Option |
+   |---|---|
+   | `GPL-3.0-or-later` | `--license=GPL-3.0-or-later` |
+   | `MIT` | `--license=MIT` |
+   | `Apache-2.0` | `--license=Apache-2.0` |
+   | `BSD-3-Clause` | `--license=BSD-3-Clause` |
+   | `proprietary` in `composer.json` or `UNLICENSED` in `package.json` | `--license=proprietary` |
+   | Any other | `--license=proprietary`, because `install.sh` doesn't offer the license. Step 7 puts the project's own license back. |
+
+   An update never changes a project's license. When the manifests and `LICENSE`
+   disagree, ask the user which one is right.
 
 **Features** (detect from file/directory presence):
 
@@ -250,19 +265,19 @@ Put `--namespace=` first, so the command matches the entry Step 0 added.
 Example for a project that uses every default feature:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
 ```
 
 Example for a shell-only project with a custom command name and no docs:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-php --no-nodejs --shell --shell-command-name=acme --no-docs
+./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --no-php --no-nodejs --shell --shell-command-name=acme --no-docs
 ```
 
 Example for a class-only PHP library with no entry point:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --php --no-php-command --no-php-script --no-nodejs --no-shell
+./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --no-php-command --no-php-script --no-nodejs --no-shell
 ```
 
 Build the command from the Step 1 detection. Do not pass `--keep`: the refreshed
@@ -270,6 +285,10 @@ Build the command from the Step 1 detection. Do not pass `--keep`: the refreshed
 
 Older releases ship the script as `init.sh`. When the extracted tree has
 `init.sh` and no `install.sh`, run `./init.sh` with the same options.
+
+Releases before 2.0 have no `--license` option. When
+`grep -e '--license=' install.sh` finds nothing, leave it out. Step 7 restores the
+project's license.
 
 ## Step 7: Restore project-specific code from git
 
@@ -283,11 +302,15 @@ git checkout HEAD -- src tests README.md LICENSE
 Add any other project-owned paths (the renamed command/script/shell files, CSS,
 JS, config, etc.) to that command.
 
+`install.sh` wrote a fresh `LICENSE` with the current year, so always restore the
+project's own. A project that had no `LICENSE` before the update keeps having
+none: delete the new file.
+
 **Do not blindly restore `composer.json` or `package.json`.** They contain both
 the project's dependencies and the template's refreshed infrastructure
 (dev-dependencies, scripts). Treat them as a three-way merge: keep the project's
-`require` / `autoload` entries, and take the template's updated dev-dependencies
-and scripts. Review the diff with `git diff HEAD -- composer.json` and reconcile
+`license`, `require` and `autoload` entries, and take the template's updated
+dev-dependencies and scripts. Review the diff with `git diff HEAD -- composer.json` and reconcile
 by hand.
 
 The lock files follow the merged manifests. Restore each lock the project
@@ -330,6 +353,9 @@ Use `git status` and `git diff` to review everything. Pay attention to:
   only until it has classes of its own.
 - **README.md**: re-apply any structural changes from the template while keeping
   the project's own content.
+- **License**: confirm that `git diff HEAD` shows no change to `LICENSE` or to the
+  `license` field of `composer.json`, `package.json` and
+  `tests/bats/package.json`.
 - **SECURITY.md**: the template ships a fresh security policy. Keep the
   project's own contact email, supported versions and response time.
 - **RELEASING.md**: the template ships a fresh release guide. Re-apply the
@@ -452,9 +478,9 @@ nothing.
 - Never overwrite project-specific code: `src/`, tests, the renamed
   command/script/shell files, and project documentation are restored from git in
   Step 7.
-- `install.sh` deletes `.scaffold/`, `install.sh`, `LICENSE` and other
-  template-only files - the same way it did on the initial setup. Restore the
-  project's own `LICENSE` from git if it kept one.
+- `install.sh` deletes `.scaffold/`, `install.sh` and other template-only files -
+  the same way it did on the initial setup. It keeps `LICENSE` and writes the text
+  of the license you pass, so restore the project's own file from git in Step 7.
 - After the update, verify workflow branch references match the project's
   default branch.
 - When workflows or jobs were added, removed or renamed, suggest refreshing the
@@ -476,7 +502,7 @@ call must contain exactly ONE simple command. No exceptions.
 
 - Use multiple separate Bash tool calls, one command per call.
 - Use non-interactive flags or options for scripts that support them (e.g.
-  `composer install --no-interaction`, the `--namespace=`/`--name=`/`--author=`
+  `composer install --no-interaction`, the `--namespace=`/`--name=`/`--author=`/`--license=`
   and feature options for `install.sh`). Put each flag after the command name,
   so the command matches the entries Step 0 added.
 - For git commits, use `git commit -m "Message here."`.

@@ -481,7 +481,7 @@ enter_repo() {
 
 @test "collect_noninteractive derives namespace and name from the GitHub options" {
   enter_repo "derived_noninteractive"
-  parse_args --github-owner=acme-org --github-repo=Acme_App --author="Jane Doe"
+  parse_args --github-owner=acme-org --github-repo=Acme_App --author="Jane Doe" --license=GPL-3.0-or-later
 
   run collect_noninteractive
   assert_success
@@ -491,7 +491,7 @@ enter_repo() {
 
 @test "collect_noninteractive derives namespace and name from origin" {
   enter_repo "derived_origin" "https://github.com/acme-org/acme-app.git"
-  parse_args --author="Jane Doe"
+  parse_args --author="Jane Doe" --license=GPL-3.0-or-later
 
   run collect_noninteractive
   assert_success
@@ -501,7 +501,7 @@ enter_repo() {
 
 @test "collect_noninteractive prefers explicit identity options over derived values" {
   enter_repo "derived_override" "https://github.com/acme-org/acme-app.git"
-  parse_args --namespace=Explicit --name=explicit-name --author="Jane Doe"
+  parse_args --namespace=Explicit --name=explicit-name --author="Jane Doe" --license=GPL-3.0-or-later
 
   run collect_noninteractive
   assert_success
@@ -515,7 +515,7 @@ enter_repo() {
 
   run collect_noninteractive
   assert_failure
-  assert_output_contains "Missing required option(s) in non-interactive mode: --author"
+  assert_output_contains "Missing required option(s) in non-interactive mode: --author --license"
 }
 
 @test "collect_noninteractive names the source of an invalid derived value" {
@@ -533,7 +533,7 @@ enter_repo() {
     github_owner=""
     github_repo=""
     # shellcheck disable=SC2086
-    parse_args --author="Jane Doe" ${cases[i]}
+    parse_args --author="Jane Doe" --license=GPL-3.0-or-later ${cases[i]}
 
     run collect_noninteractive
     assert_failure
@@ -543,7 +543,7 @@ enter_repo() {
 
 @test "collect_noninteractive names origin as the source of an invalid derived value" {
   enter_repo "derived_invalid_origin" "git@github.com:acme/my.app.git"
-  parse_args --author="Jane Doe"
+  parse_args --author="Jane Doe" --license=GPL-3.0-or-later
 
   run collect_noninteractive
   assert_failure
@@ -558,7 +558,7 @@ enter_repo() {
   assert_success
   assert_output_contains "Namespace                        : AcmeOrg"
   assert_output_contains "Project                          : acme-app"
-  assert_output_contains './install.sh --author=Jane\ Doe'
+  assert_output_contains './install.sh --author=Jane\ Doe --license=GPL-3.0-or-later'
   assert_output_not_contains "--namespace="
 }
 
@@ -2222,7 +2222,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   github_immutable_releases=""
   github_ruleset=""
   GH_LOGIN="acme"
-  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --github --no-github-labels
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --license=GPL-3.0-or-later --github --no-github-labels
 
   run collect_noninteractive
   assert_success
@@ -2241,7 +2241,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   github_owner=""
   github_repo=""
   GH_LOGIN="acme-tools"
-  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --github --docker
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --license=GPL-3.0-or-later --github --docker
 
   run collect_noninteractive
   assert_success
@@ -2255,7 +2255,7 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   github_owner=""
   github_repo=""
   GH_LOGIN="acme-tools"
-  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --github --docker-image-name=acme/custom
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --license=GPL-3.0-or-later --github --docker-image-name=acme/custom
 
   run collect_noninteractive
   assert_success
@@ -2270,12 +2270,12 @@ $(ruleset_body "${cases[i + 1]}" "${cases[i + 2]}")"
   docker_image_name="acme-tools/acme-app"
 
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --docker'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --docker'
 }
 
 @test "collect_noninteractive keeps GitHub off by default" {
   enter_repo "summary_off"
-  parse_args --namespace=AcmeApp --name=app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=app --author="Jane Doe" --license=GPL-3.0-or-later
 
   run collect_noninteractive
   assert_success
@@ -2393,6 +2393,7 @@ default_answers() {
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   use_php="y"
   use_php_command="y"
   php_command_name="acme-app"
@@ -2422,7 +2423,7 @@ default_answers() {
 @test "print_reproduce_command lists only the answers that differ from the defaults" {
   default_answers
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later'
 
   default_answers
   use_php_command_build="n"
@@ -2444,7 +2445,7 @@ default_answers() {
   use_ai_arch_docs="plantuml"
   remove_self="n"
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --php-command-name=acme --no-phar --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --ai-arch-docs=plantuml --keep'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-command-name=acme --no-phar --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --ai-arch-docs=plantuml --keep'
 }
 
 @test "print_reproduce_command covers the PHP modes, Docker image and AI options" {
@@ -2472,7 +2473,7 @@ default_answers() {
     done
 
     run print_reproduce_command
-    assert_equal "${lines[1]}" "  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\\ Doe${cases[i + 1]}"
+    assert_equal "${lines[1]}" "  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\\ Doe --license=GPL-3.0-or-later${cases[i + 1]}"
   done
 }
 
@@ -2487,7 +2488,7 @@ default_answers() {
   github_load_repo
 
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --author=Jane\ Doe --github'
+  assert_equal "${lines[1]}" '  ./install.sh --author=Jane\ Doe --license=GPL-3.0-or-later --github'
   assert_output_not_contains "test-token"
 }
 
@@ -2508,7 +2509,7 @@ default_answers() {
   github_ruleset="n"
 
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --github --github-owner=other --github-repo=repo --no-github-settings --github-description=New\ description --no-github-labels --no-github-security --no-github-immutable-releases --no-github-ruleset'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --github --github-owner=other --github-repo=repo --no-github-settings --github-description=New\ description --no-github-labels --no-github-security --no-github-immutable-releases --no-github-ruleset'
 
   github_labels="y"
 
@@ -3218,12 +3219,12 @@ git push https://github.com/acme/app.git HEAD:refs/heads/main [token=test-token 
   github_repo_default="app"
 
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --github --github-create --github-visibility=private --no-github-wait-checks'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --github --github-create --github-visibility=private --no-github-wait-checks'
 
   github_create="n"
   github_required_checks="n"
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --github --no-github-required-checks'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --github --no-github-required-checks'
 }
 
 @test "parse_args sets the creation and CI options" {
@@ -3333,12 +3334,12 @@ git push https://github.com/acme/app.git HEAD:refs/heads/main [token=test-token 
 
   echo "script" >"${dir}/install.sh"
   configure_github() { return 1; }
-  run main --namespace=AcmeApp --name=acme-app --author="Jane Doe" --github
+  run main --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --github
   assert_failure
   assert_file_exists "${dir}/install.sh"
 
   configure_github() { echo "configured"; }
-  run main --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  run main --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   assert_success
   assert_file_not_exists "${dir}/install.sh"
 }

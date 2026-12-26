@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir installer-check
           cd installer-check
-          bash -s -- --namespace=InstallerCheck --name=installer-check --author="Installer Check" < ../.release/install.sh | tee ../installer-check.log
+          bash -s -- --namespace=InstallerCheck --name=installer-check --author="Installer Check" --license=MIT < ../.release/install.sh | tee ../installer-check.log
           grep -q 'Initialization complete.' ../installer-check.log || { echo '::error::The installer did not initialize the project.'; exit 1; }
 
       - name: Generate checksums

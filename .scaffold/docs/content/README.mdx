@@ -43,16 +43,34 @@ To have `install.sh` do steps 4 and 5, answer `y` to its **Create a GitHub repos
 
 ## Run without prompts
 
-Any command-line option turns off the prompts. You must then pass `--author`. You must also pass `--namespace` and `--name` unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. The script uses the default for every other choice. For automation and AI agents, run the following command in place of the step 2 command:
+Any command-line option turns off the prompts. You must then pass `--author` and `--license`. You must also pass `--namespace` and `--name` unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. The script uses the default for every other choice. For automation and AI agents, run the following command in place of the step 2 command:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \
-  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
 ```
 
-Replace the 3 values with a PascalCase namespace, a lowercase hyphenated project name and your name.
+Replace the 4 values with a PascalCase namespace, a lowercase hyphenated project name, your name and a [license](#choose-a-license).
 
 To start from a tag, branch or commit in place of the latest release, add `--ref` to the no-prompt command, such as `--ref=1.2.3`. To list every option and its default, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
+
+## Choose a license
+
+Answer the **License** prompt or pass `--license` to pick the project's license. The script writes the license to `LICENSE`, `composer.json` and `package.json`:
+
+| Value | License | `composer.json` | `package.json` |
+|---|---|---|---|
+| `GPL-3.0-or-later` | GNU General Public License 3.0 or later | `GPL-3.0-or-later` | `GPL-3.0-or-later` |
+| `MIT` | MIT License | `MIT` | `MIT` |
+| `Apache-2.0` | Apache License 2.0 | `Apache-2.0` | `Apache-2.0` |
+| `BSD-3-Clause` | BSD 3-Clause License | `BSD-3-Clause` | `BSD-3-Clause` |
+| `proprietary` | None: all rights reserved | `proprietary` | `UNLICENSED` |
+
+The prompt offers `GPL-3.0-or-later` as its default. The `--license` option has no default, so an unattended run can't give the project a license that nobody chose. Any other value stops the script with an error.
+
+The MIT, BSD and proprietary texts name you and the current year as the copyright holder. A proprietary project gets no license badge in its `README.md`.
+
+To use a license that isn't in the table, pick any value, then replace the text in `LICENSE` and the `license` field in both manifests.
 
 ## Verify the install script
 

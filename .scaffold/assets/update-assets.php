@@ -181,6 +181,7 @@ expect "\\$ " { answer "./install.sh" }
 reply "Namespace (PascalCase)" "{$namespace}"
 reply "Project" "{$project}"
 reply "Author" "{$author}"
+reply "License"
 reply "Use PHP"
 reply "Use CLI command app"
 reply "CLI command name"
