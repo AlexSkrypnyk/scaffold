@@ -16,6 +16,12 @@ on:
 
 permissions: {}
 
+# A push to a pull request cancels its outdated run. Any other run has a group
+# of its own, so it always finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test-php:
     name: PHP ${{ matrix.php-versions }}, Deps ${{ matrix.deps }}, ${{ matrix.os }}
