@@ -83,6 +83,8 @@ The following table lists which jobs run each check:
 | Tests with coverage through `composer test-coverage` | All |
 | Line coverage of at least the [`CI_CODE_COVERAGE_THRESHOLD`](#repository-variables) value | Main job |
 
+With [mutation testing](../php/testing.mdx#mutation-testing) on, the main job also runs `composer test-mutation` as its last step. The step fails when the score is below the minimum.
+
 Every job uploads the `.logs` directory as an artifact. For the coverage comment and the Codecov upload, see [Code coverage](#code-coverage).
 
 In a command app with a PHAR, a separate `Build PHAR` job runs on PHP 8.4. It builds the PHAR with `composer build` and runs the PHAR to confirm it starts.
@@ -160,6 +162,7 @@ The following table lists the repository variables the test workflows read. Set 
 | `CI_LINT_IGNORE_FAILURE` | `1` | Lets the PHP, Node.js, Shell and Docker jobs pass when linting fails |
 | `CI_TEST_IGNORE_FAILURE` | `1` | Lets the PHP, Node.js and Shell test steps pass when tests fail. The PHP and Node.js coverage threshold checks still run and can fail the job |
 | `CI_CODE_COVERAGE_THRESHOLD` | A whole-number percentage, `80` by default | Sets the minimum line coverage for the PHP and Node.js coverage checks |
+| `CI_MUTATION_SCORE_THRESHOLD` | A percentage. Without it, the `minMsi` value in `infection.json5` applies, `80` by default | Sets the minimum score for [mutation testing](../php/testing.mdx#mutation-testing) |
 | `CI_ACTIONLINT_IGNORE_FAILURE` | `1` | Lets the Actions job pass when `yamllint` or `actionlint` fails |
 | `CI_ZIZMOR_IGNORE_FAILURE` | `1` | Lets the Actions job pass when `zizmor` fails |
 

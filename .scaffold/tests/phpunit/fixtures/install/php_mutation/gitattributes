@@ -1,0 +1,8 @@
+@@ -8,6 +8,7 @@
+ /logo.svg        export-ignore
+ /logo-dark.svg   export-ignore
+ /tests           export-ignore
++/infection.json5 export-ignore
+ /phpcs.xml       export-ignore
+ /phpstan.neon    export-ignore
+ /phpunit.xml     export-ignore

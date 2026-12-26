@@ -98,6 +98,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::$tuiNo,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_php_script' => self::$tuiYes,
         'php_script_name' => self::TUI_DEFAULT,
         'use_nodejs' => self::$tuiNo,
@@ -118,6 +119,11 @@ final class InstallTest extends UnitTestCase {
         'use_php_script' => self::$tuiNo,
       ],
     ];
+    yield 'php mutation' => [
+      [
+        'use_php_mutation' => self::$tuiYes,
+      ],
+    ];
     yield 'no phar' => [
       [
         'use_php_command_build' => self::$tuiNo,
@@ -129,6 +135,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiYes,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -150,6 +157,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
         'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
@@ -162,6 +170,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
         'use_nodejs_typescript' => self::TUI_SKIP,
@@ -176,6 +185,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
         'use_nodejs_typescript' => self::TUI_SKIP,
@@ -193,6 +203,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
         'use_nodejs_typescript' => self::TUI_SKIP,
@@ -210,6 +221,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::TUI_SKIP,
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
+        'use_php_mutation' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
         'use_nodejs_typescript' => self::TUI_SKIP,
@@ -324,6 +336,10 @@ final class InstallTest extends UnitTestCase {
       array_merge($identity, ['--no-php-command', '--no-php-script']),
       'php_library',
     ];
+    yield 'php mutation' => [
+      array_merge($identity, ['--php-mutation']),
+      'php_mutation',
+    ];
     yield 'no phar' => [
       array_merge($identity, ['--no-phar']),
       'no_phar',
@@ -392,7 +408,7 @@ final class InstallTest extends UnitTestCase {
   public static function dataProviderInstallFromAnswers(): \Iterator {
     yield 'defaults' => [[]];
     yield 'custom names' => [['--php-namespace=Acme\Tools\Http', '--php-command-name=client', '--shell-command-name=tool', '--docker-image-name=acme/api', '--docker-registry=dockerhub', '--nodejs-typescript']];
-    yield 'libraries' => [['--no-php-command', '--no-php-script', '--nodejs-library', '--no-shell', '--no-ai', '--keep']];
+    yield 'libraries' => [['--no-php-command', '--no-php-script', '--php-mutation', '--nodejs-library', '--no-shell', '--no-ai', '--keep']];
     yield 'no languages' => [['--no-php', '--no-nodejs', '--no-shell', '--no-docs', '--windows', '--no-schedule']];
   }
 
@@ -905,6 +921,40 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
+   * A project without mutation testing holds nothing but the saved answer.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   */
+  #[DataProvider('dataProviderInstallWithoutPhpMutation')]
+  public function testInstallWithoutPhpMutation(array $arguments): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
+    $this->assertProcessSuccessful();
+
+    $this->assertFileDoesNotExist(self::$sut . DIRECTORY_SEPARATOR . 'infection.json5');
+    $this->assertStringContainsString('"php-mutation": false', (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . '.scaffold.json'));
+
+    // The metadata of other packages in the lock file mentions Infection.
+    $lock = self::$sut . DIRECTORY_SEPARATOR . 'composer.lock';
+    $this->assertStringNotContainsString('"name": "infection/', file_exists($lock) ? (string) file_get_contents($lock) : '');
+
+    // 'grep' exits with 1 when it finds nothing.
+    $this->processRun('grep', ['-rliE', 'infection|mutation', '.', '--exclude=.scaffold.json', '--exclude=composer.lock', '--exclude-dir=.git', '--exclude-dir=vendor', '--exclude-dir=node_modules']);
+    $this->assertSame(1, $this->processGet()->getExitCode());
+    $this->assertProcessOutputNotContains('./');
+  }
+
+  public static function dataProviderInstallWithoutPhpMutation(): \Iterator {
+    yield 'php command' => [[]];
+    yield 'php command without phar' => [['--no-phar']];
+    yield 'php library' => [['--no-php-command', '--no-php-script']];
+    yield 'php script ignores the option' => [['--no-php-command', '--php-mutation']];
+    yield 'no php ignores the option' => [['--no-php', '--php-mutation']];
+  }
+
+  /**
    * Only a library stops Renovate from bumping its runtime constraints.
    *
    * @param list<string> $arguments
@@ -1398,7 +1448,12 @@ final class InstallTest extends UnitTestCase {
     yield 'defaults' => [
       [],
       [...$composer, 'Bash(./vendor/bin/phpunit:*)', 'Bash(./tests/bats/node_modules/bats/bin/bats:*)', 'Bash(npm install)', ...$npm_nodejs, ...$npm_docs],
-      [...$wildcards, ...$docker],
+      [...$wildcards, ...$docker, 'Bash(composer test-mutation)'],
+    ];
+    yield 'with mutation testing' => [
+      ['--php-mutation'],
+      [...$composer, 'Bash(composer test-mutation)'],
+      $wildcards,
     ];
     yield 'with docker' => [
       ['--docker'],
@@ -1887,6 +1942,7 @@ final class InstallTest extends UnitTestCase {
       // Asked only after the command app is declined.
       'use_php_script' => self::TUI_SKIP,
       'php_script_name' => self::TUI_SKIP,
+      'use_php_mutation' => self::TUI_DEFAULT,
       'use_nodejs' => self::TUI_DEFAULT,
       'use_nodejs_typescript' => self::TUI_DEFAULT,
       'use_nodejs_library' => self::TUI_DEFAULT,

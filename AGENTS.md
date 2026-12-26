@@ -136,6 +136,22 @@ composer test-coverage
 ./vendor/bin/phpunit --filter testMethodName
 ```
 
+[//]: # (#;< PHP_MUTATION)
+### Mutation testing
+
+```bash
+# Change the code in src/ and check that the tests fail for each change
+composer test-mutation
+```
+
+[Infection](https://infection.github.io/) makes the changes and reports each one
+that no test catches. It needs the PCOV or Xdebug extension; Xdebug also needs
+`XDEBUG_MODE=coverage`. The command fails when the score is below `minMsi` in
+`infection.json5`. The main job of `test-php.yml` runs it too, and the
+`CI_MUTATION_SCORE_THRESHOLD` repository variable overrides the minimum there.
+When a change survives, add or tighten a test instead of lowering the minimum.
+
+[//]: # (#;> PHP_MUTATION)
 [//]: # (#;> PHP)
 [//]: # (#;< NODEJS)
 

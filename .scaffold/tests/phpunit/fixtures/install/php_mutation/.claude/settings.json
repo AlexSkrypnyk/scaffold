@@ -1,0 +1,8 @@
+@@ -6,6 +6,7 @@
+       "Bash(composer lint-fix)",
+       "Bash(composer test)",
+       "Bash(composer test-coverage)",
++      "Bash(composer test-mutation)",
+       "Bash(./vendor/bin/phpcs:*)",
+       "Bash(./vendor/bin/phpcbf:*)",
+       "Bash(./vendor/bin/phpstan:*)",

@@ -1,0 +1,9 @@
+@@ -12,7 +12,7 @@
+     "phar": true,
+     "php-script": false,
+     "php-script-name": "",
+-    "php-mutation": false,
++    "php-mutation": true,
+     "nodejs": true,
+     "nodejs-typescript": false,
+     "nodejs-library": false,

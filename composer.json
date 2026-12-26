@@ -28,6 +28,7 @@
         "drevops/phpcs-standard": "^1.1.1",
         "drupal/coder": "^9.0.1",
         "ergebnis/composer-normalize": "^2.59.0",
+        "infection/infection": "^0.35.16",
         "mikey179/vfsstream": "^1.6.13",
         "opis/closure": "^4.5.0",
         "phpstan/phpstan": "^2.4.1",
@@ -57,7 +58,8 @@
         "allow-plugins": {
             "bamarni/composer-bin-plugin": true,
             "dealerdirect/phpcodesniffer-composer-installer": true,
-            "ergebnis/composer-normalize": true
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true
         },
         "discard-changes": true,
         "platform": {
@@ -97,6 +99,7 @@
         ],
         "reset": "rm -Rf vendor vendor-bin composer.lock",
         "test": "phpunit --no-coverage",
-        "test-coverage": "phpunit"
+        "test-coverage": "phpunit",
+        "test-mutation": "infection"
     }
 }

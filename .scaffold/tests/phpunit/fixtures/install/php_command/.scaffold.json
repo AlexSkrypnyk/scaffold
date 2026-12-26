@@ -1,4 +1,4 @@
-@@ -8,15 +8,15 @@
+@@ -8,16 +8,16 @@
      "php": true,
      "php-namespace": "YodasHut\\ForceCrystal",
      "php-command": true,
@@ -7,6 +7,7 @@
      "phar": true,
      "php-script": false,
      "php-script-name": "",
+     "php-mutation": false,
 -    "nodejs": true,
 +    "nodejs": false,
      "nodejs-typescript": false,

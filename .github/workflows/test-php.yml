@@ -158,6 +158,15 @@ jobs:
           fail_ci_if_error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      # yamllint disable-line #;< PHP_MUTATION
+
+      - name: Check mutation score
+        if: matrix.entry.main
+        run: composer test-mutation -- ${CI_MUTATION_SCORE_THRESHOLD:+"--min-msi=$CI_MUTATION_SCORE_THRESHOLD"}
+        env:
+          # Without a value, the 'minMsi' setting in 'infection.json5' applies.
+          CI_MUTATION_SCORE_THRESHOLD: ${{ vars.CI_MUTATION_SCORE_THRESHOLD }}
+      # yamllint disable-line #;> PHP_MUTATION
   # yamllint disable-line #;< PHP_PHAR
 
   build-php:
