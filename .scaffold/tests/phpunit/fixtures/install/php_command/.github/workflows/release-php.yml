@@ -1,4 +1,4 @@
-@@ -53,13 +53,13 @@
+@@ -56,13 +56,13 @@
  
        - name: Test PHAR
          run: |
@@ -15,7 +15,7 @@
  
        - name: Generate checksums
          working-directory: .release
-@@ -234,3 +234,50 @@
+@@ -280,3 +280,50 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber

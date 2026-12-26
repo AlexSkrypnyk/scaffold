@@ -245,7 +245,7 @@ A PHP project without Node.js or Shell can have a `release-php.yml` from an olde
 
 ### Default branch ruleset
 
-The `default-branch` ruleset protects the repository's default branch:
+The `default-branch` ruleset protects the repository's default branch and every [version branch](ci/release.mdx#version-branches), such as `1.x`:
 
 - It blocks deleting the branch and force-pushing to it.
 - It requires the checks of the latest CI run, as the next section describes.
@@ -261,7 +261,7 @@ Rulesets on a private repository of a personal account need GitHub Pro. On a fre
 
 ### Required status checks
 
-`install.sh` reads the checks from the latest commit on the default branch and requires those that every pull request reports. The checks it finds replace the ruleset's GitHub Actions checks. Required checks from other apps, such as Codecov, stay. When it finds none, the ruleset keeps the checks it already had, and `install.sh` prints the command to run again after CI. On an existing repository, `--no-github-required-checks` leaves the required checks as they are.
+`install.sh` reads the checks from the latest commit on the default branch and requires those that every pull request reports. The checks it finds replace the ruleset's GitHub Actions checks. Required checks from other apps, such as Codecov, stay. A version branch gets the same required checks, so a check that only the default branch has blocks pull requests to the version branch. Add its workflow job to the version branch too. When it finds none, the ruleset keeps the checks it already had, and `install.sh` prints the command to run again after CI. On an existing repository, `--no-github-required-checks` leaves the required checks as they are.
 
 The output names the checks an update keeps from other apps and the checks it removes:
 

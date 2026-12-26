@@ -1,4 +1,4 @@
-@@ -178,19 +178,6 @@
+@@ -182,19 +182,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  
@@ -18,7 +18,7 @@
            # Tags can move while the job waits, and the assets must match the
            # commit the tag points to.
            tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
-@@ -230,3 +217,50 @@
+@@ -276,3 +263,50 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber

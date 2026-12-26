@@ -5,10 +5,13 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "copy-install": "node scripts/copy-installer.js",
+    "versions": "node scripts/versions.js",
+    "versions-clean": "node scripts/versions.js --clean",
     "prestart": "npm run copy-install",
     "start": "docusaurus start",
     "prebuild": "npm run copy-install",
     "build": "docusaurus build",
+    "postbuild": "node scripts/redirects.js",
     "swizzle": "docusaurus swizzle",
     "clear": "docusaurus clear",
     "serve": "docusaurus serve",

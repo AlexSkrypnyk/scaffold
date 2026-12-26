@@ -12,8 +12,8 @@ Scaffold ships a test workflow for each stack a project uses. This page is for m
 
 Every test workflow, including the Docker and documentation workflows, runs on the following events:
 
-- A pull request that targets `main` or any branch that begins with `feature/`, such as a pull request from `feature/new-button` to `feature/new-layout`.
-- A push to `main`, such as the merge of a pull request.
+- A pull request that targets `main`, a [version branch](release.mdx#version-branches) such as `1.x` or any branch that begins with `feature/`, such as a pull request from `feature/new-button` to `feature/new-layout`.
+- A push to `main` or a version branch, such as the merge of a pull request.
 - A daily scheduled run at 04:23 UTC, which shows whether the project still builds when nobody has pushed.
 
 Of these, you can start only the PHP, Node.js, Shell and Docker workflows by hand from the **Actions** tab.

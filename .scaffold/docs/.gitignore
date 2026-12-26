@@ -12,6 +12,12 @@
 .cache-loader
 /static/install.sh
 /static/init.sh
+/static/v1
+/static/v2
+/versioned_docs
+/versioned_files
+/versioned_sidebars
+/versions.json
 
 # Misc
 .env.local

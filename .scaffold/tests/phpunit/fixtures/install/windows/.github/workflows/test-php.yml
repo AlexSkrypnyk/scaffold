@@ -1,4 +1,4 @@
-@@ -30,8 +30,16 @@
+@@ -32,8 +32,16 @@
            - ubuntu-__VERSION__
          php-versions: ['8.3', '8.4', '8.5', '8.6']
          deps: ['normal', 'lowest']

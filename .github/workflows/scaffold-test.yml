@@ -7,9 +7,11 @@ on:
   push:
     branches:
       - main
+      - '[0-9]+.x'
   pull_request:
     branches:
       - main
+      - '[0-9]+.x'
       - 'feature/**'
   workflow_dispatch:
 
@@ -141,6 +143,10 @@ jobs:
       contents: read
       pull-requests: write # 'actions-netlify' posts the deploy preview as a PR comment.
 
+    env:
+      DOCS_BRANCH: ${{ github.base_ref || github.ref_name }}
+      DOCS_DEFAULT_MAJOR: ${{ vars.SCAFFOLD_DOCS_DEFAULT_MAJOR }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -153,6 +159,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
+        working-directory: '${{ github.workspace }}/.scaffold/docs'
+
+      - name: Add the docs of the other major version
+        run: npm run versions
         working-directory: '${{ github.workspace }}/.scaffold/docs'
 
       - name: Build documentation site

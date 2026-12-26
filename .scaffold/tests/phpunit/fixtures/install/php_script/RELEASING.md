@@ -31,7 +31,7 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -130,32 +110,25 @@
+@@ -130,43 +110,30 @@
  
  ## Release a version
  
@@ -45,29 +45,41 @@
  
  Before the first release, set up [release signing](#release-signing). To release a version:
  
- 1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
--2. On an up-to-date `main` with no uncommitted changes, set the version:
+-1. On an up-to-date `main` with no uncommitted changes, set the version:
++1. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+ 
+-   ```bash
+-   npm version __VERSION__
+-   ```
+-
+-   `npm version` sets the version in `package.json`, commits the change and tags the commit `__VERSION__`. The project's `.npmrc` sets the commit message to `Released __VERSION__.` and drops the `v` from the tag.
+-
+-2. Push the commit:
+-
+-   ```bash
+-   git push origin main
+-   ```
+-
+-3. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+-
+    First, on the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes.
+ 
+-4. Push the tag:
 +2. On an up-to-date `main`, tag the commit and push the tag:
  
     ```bash
--   npm version __VERSION__
 +   git tag __VERSION__
-+   git push origin __VERSION__
+    git push origin __VERSION__
     ```
  
--   `npm version` sets the version in `package.json`, commits the change and tags the commit `__VERSION__`. The project's `.npmrc` sets the commit message to `Released __VERSION__.` and drops the `v` from the tag.
+-5. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+-6. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
 +3. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
 +4. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
  
--3. Push the commit and the tag:
--
--   ```bash
--   git push origin main --follow-tags
--   ```
--
--4. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
--5. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
--
+-To fix an older major version, run the same steps on its version branch, such as `1.x`, in place of `main`. Merge the fix into that branch first, then switch to it with `git switch 1.x` and update it with `git pull`. The release gets a draft and notes of its own, so skip step 3.
++To fix an older major version, run the same steps on its version branch, such as `1.x`, in place of `main`. Merge the fix into that branch first, then switch to it with `git switch 1.x` and update it with `git pull`. The release gets a draft and notes of its own, so skip step 1.
+ 
 -To release a pre-release, set a version with a suffix, such as `npm version __VERSION__`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
 +To release a pre-release, tag a version with a suffix, such as `__VERSION__`. Its GitHub release becomes a pre-release.
  

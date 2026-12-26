@@ -2389,6 +2389,9 @@ github_apply_immutable_releases() {
 ##
 # Print the body of the default branch ruleset.
 #
+# The release workflows accept a tag on a version branch, such as '1.x', so the
+# ruleset covers those branches too.
+#
 # The admin repository role (actor 5) bypasses the ruleset, so the owner can
 # still push directly.
 #
@@ -2408,7 +2411,7 @@ github_ruleset_body() {
   "name": "${GITHUB_RULESET_NAME}",
   "target": "branch",
   "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/[0-9]*.x"], "exclude": []}},
   "rules": [${rules}],
   "bypass_actors": [${actors}]
 }
@@ -2647,7 +2650,6 @@ github_workflow_has_pull_request() {
       return text ~ ("^" re "$")
     }
     function add_branches(list, count, parts, i, pattern) {
-      gsub(/[][]/, "", list)
       count = split(list, parts, ",")
       for (i = 1; i <= count; i++) {
         pattern = unquote(parts[i])
@@ -2696,6 +2698,9 @@ github_workflow_has_pull_request() {
           in_branches = 1
           rest = key
           sub(/^branches:/, "", rest)
+          # Brackets inside a pattern, such as "[0-9]+.x", are part of it.
+          sub(/^[[:space:]]*\[/, "", rest)
+          sub(/\][[:space:]]*$/, "", rest)
           if (rest ~ /[^[:space:]]/) add_branches(rest)
         }
       } else if (in_branches && key ~ /^-/) {

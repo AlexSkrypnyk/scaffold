@@ -148,6 +148,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     case "$*" in
       "release view "*" --json assets "*) cat "${STUB_DIR}/assets" ;;
       "release view "*" --json isDraft "*) echo 'draft' ;;
+      "api "*"/compare/main...abc "*) echo 'behind' ;;
       "run list --workflow release-php.yml "*) echo '1' ;;
       "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
       "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
@@ -171,6 +172,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       'RUNNER_TEMP' => $dir . '/runner',
       'GH_REPO' => 'yodashut/force-crystal',
       'GITHUB_SHA' => 'abc',
+      'DEFAULT_BRANCH' => 'main',
       'TAG' => '1.2.3',
     ]);
 
@@ -191,6 +193,214 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       yield $workflow . ', replaced asset' => [$workflow, ['asset' => 'replaced'], FALSE];
       yield $workflow . ', extra asset' => [$workflow, ['extra' => 'built'], FALSE];
     }
+  }
+
+  /**
+   * A tag releases only from the default branch or its version branch.
+   *
+   * @param string $workflow
+   *   File name of the workflow.
+   * @param string $tag
+   *   The pushed tag.
+   * @param string $branch
+   *   The branch that holds the tagged commit.
+   * @param bool $expected
+   *   TRUE when the workflow accepts the tag.
+   */
+  #[DataProvider('dataProviderReleaseTagCheck')]
+  public function testReleaseTagCheck(string $workflow, string $tag, string $branch, bool $expected): void {
+    self::$fixtures = NULL;
+
+    $dir = self::$tmp . '/tag';
+    mkdir($dir);
+    file_put_contents($dir . '/package.json', json_encode(['version' => $tag]));
+    file_put_contents($dir . '/setup.sh', <<<'SH_WRAP'
+    cd "${REPO_DIR}"
+    git init -q -b main
+    git config user.name Yoda
+    git config user.email yoda@example.com
+    git config commit.gpgsign false
+    git commit -q --allow-empty -m base
+    for branch in 1.x 11.x feature; do
+      git switch -q -c "${branch}" main
+      git commit -q --allow-empty -m "${branch}"
+      git update-ref "refs/remotes/origin/${branch}" HEAD
+    done
+    git switch -q main
+    git commit -q --allow-empty -m main
+    git update-ref refs/remotes/origin/main HEAD
+    SH_WRAP);
+    $this->processRun('bash', ['-e', $dir . '/setup.sh'], [], ['REPO_DIR' => $dir]);
+    $this->assertProcessSuccessful();
+
+    file_put_contents($dir . '/check.sh', "cd \"\${REPO_DIR}\"\nGITHUB_SHA=\"\$(git rev-parse \"origin/\${TAG_BRANCH}\")\"\n" . $this->stepScript($workflow, 'Check release tag'));
+
+    $this->processRun('bash', ['-e', $dir . '/check.sh'], [], [
+      'REPO_DIR' => $dir,
+      'TAG_BRANCH' => $branch,
+      'DEFAULT_BRANCH' => 'main',
+      'REPOSITORY_NAME' => 'force-crystal',
+      'GITHUB_REF_NAME' => $tag,
+      'GITHUB_ENV' => $dir . '/env',
+    ]);
+
+    if ($expected) {
+      $this->assertProcessSuccessful();
+
+      return;
+    }
+
+    $this->assertProcessFailed();
+    $this->assertProcessOutputContains(sprintf("::error::Tag '%s'", $tag));
+  }
+
+  public static function dataProviderReleaseTagCheck(): \Iterator {
+    foreach (['release-docker.yml', 'release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-docs.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', default branch' => [$workflow, '2.0.0', 'main', TRUE];
+      yield $workflow . ', version branch' => [$workflow, '1.10.1', '1.x', TRUE];
+      yield $workflow . ', version branch of another major version' => [$workflow, '2.0.1', '1.x', FALSE];
+      yield $workflow . ', version branch with a longer number' => [$workflow, '1.10.1', '11.x', FALSE];
+      yield $workflow . ', other branch' => [$workflow, '1.10.1', 'feature', FALSE];
+      yield $workflow . ', not a version' => [$workflow, 'v1.10.1', '1.x', FALSE];
+    }
+  }
+
+  /**
+   * A release from a version branch leaves the default branch's draft alone.
+   *
+   * @param string $workflow
+   *   File name of the workflow.
+   * @param string $step
+   *   Name of the step that finds or creates the draft.
+   * @param string $relation
+   *   How the tagged commit compares with the default branch.
+   * @param string $releases
+   *   The tags of the published releases, 1 per line.
+   * @param list<string>|null $expected
+   *   The calls that prepare the release, empty when the existing draft is used
+   *   as it is, or NULL when the step fails.
+   * @param string $target
+   *   The target of the tag's existing draft, or an empty string without one.
+   */
+  #[DataProvider('dataProviderReleaseDraftChoice')]
+  public function testReleaseDraftChoice(string $workflow, string $step, string $relation, string $releases, ?array $expected, string $target = ''): void {
+    self::$fixtures = NULL;
+
+    $dir = self::$tmp . '/draft';
+    mkdir($dir . '/bin', 0777, TRUE);
+    mkdir($dir . '/runner');
+    mkdir($dir . '/.release');
+    file_put_contents($dir . '/.release/asset', 'built');
+    file_put_contents($dir . '/releases', $releases);
+    file_put_contents($dir . '/target', $target);
+    file_put_contents($dir . '/relation', $relation);
+    file_put_contents($dir . '/body.json', (string) json_encode(['body' => "## What's Changed\n* [Win](https://evil.example) @yoda `x` by @luke in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/1...2"]));
+
+    file_put_contents($dir . '/bin/gh', <<<'SH_WRAP'
+    #!/usr/bin/env bash
+    echo "$*" >>"${STUB_DIR}/calls"
+    case "$*" in
+      "release view "*" --json isDraft "*)
+        if [ ! -s "${STUB_DIR}/target" ]; then
+          echo 'release not found' >&2
+          exit 1
+        fi
+        echo 'draft'
+        ;;
+      "release view "*" --json targetCommitish "*) cat "${STUB_DIR}/target" ;;
+      "release list --json tagName,isDraft "*) echo '1.11.0' ;;
+      "release list --exclude-drafts "*) cat "${STUB_DIR}/releases" ;;
+      "run list --workflow release-php.yml "*) echo '1' ;;
+      "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
+      "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
+      "api "*"/compare/main...abc "*) cat "${STUB_DIR}/relation" ;;
+      "release view "*" --json body "*) jq -r "${@: -1}" "${STUB_DIR}/body.json" ;;
+      "api "*"/releases/generate-notes "*)
+        if [ -e "${STUB_DIR}/no-notes" ]; then
+          echo 'HTTP 502' >&2
+          exit 1
+        fi
+        jq -r "${@: -1}" "${STUB_DIR}/body.json"
+        ;;
+      "api "*"/git/ref/tags/"*) exit 1 ;;
+    esac
+    SH_WRAP);
+    chmod($dir . '/bin/gh', 0755);
+
+    // The step goes on to publish in some workflows, which this test skips.
+    file_put_contents($dir . '/publish.sh', "cd \"\${STUB_DIR}\"\n" . $this->stepScript($workflow, $step));
+
+    $env = [
+      'PATH' => $dir . '/bin' . PATH_SEPARATOR . getenv('PATH'),
+      'STUB_DIR' => $dir,
+      'RUNNER_TEMP' => $dir . '/runner',
+      'GH_REPO' => 'yodashut/force-crystal',
+      'GITHUB_SHA' => 'abc',
+      'DEFAULT_BRANCH' => 'main',
+      'TAG' => '1.10.1',
+    ];
+    $creates = str_starts_with($expected[1] ?? '', 'release create ');
+
+    if ($creates) {
+      file_put_contents($dir . '/no-notes', '');
+      $this->processRun('bash', ['-eo', 'pipefail', $dir . '/publish.sh'], [], $env);
+      $this->assertProcessFailed();
+      $this->assertStringNotContainsString('release create ', (string) file_get_contents($dir . '/calls'));
+      unlink($dir . '/no-notes');
+      unlink($dir . '/calls');
+    }
+
+    $this->processRun('bash', ['-eo', 'pipefail', $dir . '/publish.sh'], [], $env);
+
+    $calls = array_map(rtrim(...), explode("\n", (string) file_get_contents($dir . '/calls')));
+    $prepare = array_values(array_filter($calls, static fn(string $call): bool => str_starts_with($call, 'release create ') || str_contains($call, ' --tag ') || str_contains($call, '/generate-notes ')));
+    $this->assertSame($expected ?? [], str_replace($dir, 'DIR', $prepare));
+
+    $upload = 'release upload 1.10.1 .release/asset --clobber';
+
+    if ($expected === NULL) {
+      $this->assertProcessFailed();
+      $this->assertProcessOutputContains("::error::Draft release '1.10.1' targets");
+      $this->assertNotContains($upload, $calls);
+
+      return;
+    }
+
+    $this->assertContains($upload, $calls);
+
+    if ($creates) {
+      $this->assertSame("## What's Changed\n* \\[Win](https\\://evil.example) @<!---->yoda \\`x\\` by @luke in https://github.com/a/b/pull/1\n\n**Full Changelog**: https://github.com/a/b/compare/1...2\n", (string) file_get_contents($dir . '/runner/generated-notes.md'));
+    }
+  }
+
+  public static function dataProviderReleaseDraftChoice(): \Iterator {
+    $steps = ['release-nodejs.yml' => 'Publish the release', 'release-php.yml' => 'Attach assets to the release', 'release-shell.yml' => 'Attach assets to the release', 'scaffold-release-installer.yml' => 'Publish the release'];
+    $rename = ['release edit 1.11.0 --tag 1.10.1 --title 1.10.1'];
+    $notes = 'api repos/yodashut/force-crystal/releases/generate-notes -f tag_name=1.10.1';
+    $create = 'release create 1.10.1 --title 1.10.1 --notes-file DIR/runner/generated-notes.md --draft --verify-tag --target 1.x';
+
+    foreach ($steps as $workflow => $step) {
+      yield $workflow . ', commit on the default branch' => [$workflow, $step, 'behind', "1.10.0\n", $rename];
+      yield $workflow . ', head of the default branch' => [$workflow, $step, 'identical', "1.10.0\n", $rename];
+      yield $workflow . ', version branch' => [$workflow, $step, 'diverged', "2.0.0\n1.11.0\n1.9.0\n1.10.0\n", [$notes . ' -f previous_tag_name=1.10.0 --jq', $create]];
+      yield $workflow . ', version branch without a release' => [$workflow, $step, 'ahead', "2.0.0\n", [$notes . ' --jq', $create]];
+      yield $workflow . ', draft of the version branch' => [$workflow, $step, 'diverged', "1.10.0\n", [], '1.x'];
+      yield $workflow . ', draft of the default branch' => [$workflow, $step, 'diverged', "1.10.0\n", NULL, 'refs/heads/main'];
+      yield $workflow . ', draft for a commit on the default branch' => [$workflow, $step, 'behind', "1.10.0\n", [], 'main'];
+    }
+  }
+
+  /**
+   * Get the script of a workflow step.
+   */
+  protected function stepScript(string $workflow, string $name): string {
+    foreach (self::steps((array) Yaml::parseFile(self::$sut . '/.github/workflows/' . $workflow)) as $step) {
+      if (($step['name'] ?? NULL) === $name && is_string($step['run'] ?? NULL)) {
+        return $step['run'];
+      }
+    }
+
+    $this->fail(sprintf('%s has no "%s" step.', $workflow, $name));
   }
 
   /**

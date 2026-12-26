@@ -1,4 +1,4 @@
-@@ -29,8 +29,15 @@
+@@ -31,8 +31,15 @@
          os:
            - ubuntu-__VERSION__
          node: [22, 24, 26]
@@ -14,7 +14,7 @@
        - name: Checkout code
          uses: actions/checkout@__HASH__ # __VERSION__
          with:
-@@ -40,6 +47,11 @@
+@@ -42,6 +49,11 @@
          uses: actions/setup-node@__HASH__ # __VERSION__
          with:
            node-version: ${{ matrix.node }}

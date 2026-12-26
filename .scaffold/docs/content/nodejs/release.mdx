@@ -41,8 +41,7 @@ Follow 2 rules for every release:
 
 To release a version:
 
-1. Optional: Open the draft release on your repository's **Releases** page. Edit its notes if they need it.
-2. On an up-to-date `main` with no uncommitted changes, set the version:
+1. On an up-to-date `main` with no uncommitted changes, set the version:
 
    ```bash
    npm version 1.2.3
@@ -50,14 +49,21 @@ To release a version:
 
    `npm version` sets the version in `package.json`, commits the change as `Released 1.2.3.` and tags the commit `1.2.3`. The project's `.npmrc` sets that commit message and drops the `v` from the tag.
 
-3. Push the commit and the tag:
+2. Push the commit:
 
    ```bash
-   git push origin main --follow-tags
+   git push origin main
    ```
 
-4. On the **Actions** tab, open each release run for the tag. When a run shows **Review deployments**, click it, select `release` and click **Approve and deploy**. Confirm that every run passes.
-5. Confirm that npm lists the version, and that the GitHub release is published with these assets:
+3. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then edit the draft's notes on your repository's **Releases** page.
+4. Push the tag:
+
+   ```bash
+   git push origin 1.2.3
+   ```
+
+5. On the **Actions** tab, open each release run for the tag. When a run shows **Review deployments**, click it, select `release` and click **Approve and deploy**. Confirm that every run passes.
+6. Confirm that npm lists the version, and that the GitHub release is published with these assets:
 
    - `nodejs-script`
    - `REPO-nodejs-TAG.sha256`, the checksum file
@@ -66,11 +72,11 @@ To release a version:
 
    `REPO` is the repository name and `TAG` is the tag name.
 
-A version with a suffix, such as `1.2.3-rc.1`, goes to npm under the `next` dist-tag and becomes a GitHub pre-release. A version lower than npm's `latest` goes under the `maintenance` dist-tag, so `latest` keeps the highest version.
+A version with a suffix, such as `1.2.3-rc.1`, goes to npm under the `next` dist-tag and becomes a GitHub pre-release. A version lower than npm's `latest` goes under the `maintenance` dist-tag, so `latest` keeps the highest version. To release a fix for an older major version, follow [Version branches](../ci/release.mdx#version-branches).
 
 ## What the workflow does
 
-The workflow runs 2 jobs. It starts only on a version tag on the default branch, as the [release checks](../ci/release.mdx#release-checks) describe.
+The workflow runs 2 jobs. It publishes only from a version tag on the default branch or a version branch, as the [release checks](../ci/release.mdx#release-checks) describe.
 
 - The `Build Node.js release` job packs the package and builds the release assets. It has read-only access to the repository contents.
 - The `Publish Node.js release` job signs the checksum file, publishes to npm and publishes the GitHub release. It has write access to the repository contents and runs in the `release` environment, so it waits for the [release approval](../ci/release.mdx#release-approval).

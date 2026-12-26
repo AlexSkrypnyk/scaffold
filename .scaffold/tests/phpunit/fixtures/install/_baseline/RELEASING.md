@@ -6,7 +6,7 @@ To change how this project releases, follow [Change the release process](#change
 
 ## What a release publishes
 
-A version tag is 3 numbers with an optional suffix, such as `__VERSION__` or `__VERSION__`, with no `v`. A version tag starts the release workflows. Each workflow that publishes to the release or to a registry checks the tag before it builds anything. It stops when the tag doesn't match the version format or the tagged commit isn't on `main`.
+A version tag is 3 numbers with an optional suffix, such as `__VERSION__` or `__VERSION__`, with no `v`. A version tag starts the release workflows. Each workflow that publishes to the release or to a registry checks the tag before it builds anything. It stops when the tag doesn't match the version format or the tagged commit is on neither `main` nor the branch of its major version, such as `1.x` for `__VERSION__`. Before you release from such a branch, confirm that the ruleset of `main` covers it too. The `default-branch` ruleset of [GitHub repository setup](https://getscaffold.dev/github) does.
 
 The `Draft release notes` workflow keeps a draft release, with notes for every pull request merged into `main` and every commit pushed to it without one.
 
@@ -137,8 +137,7 @@ A release of this project starts on your machine, with `npm version`. Follow 2 r
 
 Before the first release, set up [release signing](#release-signing). To release a version:
 
-1. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
-2. On an up-to-date `main` with no uncommitted changes, set the version:
+1. On an up-to-date `main` with no uncommitted changes, set the version:
 
    ```bash
    npm version __VERSION__
@@ -146,14 +145,26 @@ Before the first release, set up [release signing](#release-signing). To release
 
    `npm version` sets the version in `package.json`, commits the change and tags the commit `__VERSION__`. The project's `.npmrc` sets the commit message to `Released __VERSION__.` and drops the `v` from the tag.
 
-3. Push the commit and the tag:
+2. Push the commit:
 
    ```bash
-   git push origin main --follow-tags
+   git push origin main
    ```
 
-4. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
-5. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
+3. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+
+   First, on the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes.
+
+4. Push the tag:
+
+   ```bash
+   git push origin __VERSION__
+   ```
+
+5. On the **Actions** tab, open each release workflow's run for the tag. Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
+6. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. Re-run a canceled or failed run from the **Actions** tab.
+
+To fix an older major version, run the same steps on its version branch, such as `1.x`, in place of `main`. Merge the fix into that branch first, then switch to it with `git switch 1.x` and update it with `git pull`. The release gets a draft and notes of its own, so skip step 3.
 
 To release a pre-release, set a version with a suffix, such as `npm version __VERSION__`. `Release Node.js` publishes it under the `next` npm dist-tag and marks its GitHub release as a pre-release.
 

@@ -1,4 +1,4 @@
-@@ -46,7 +46,7 @@
+@@ -49,7 +49,7 @@
  
        - name: Set PHAR version
          run: |
@@ -7,7 +7,7 @@
  
        - name: Build PHAR
          run: composer build
-@@ -53,13 +53,13 @@
+@@ -56,13 +56,13 @@
  
        - name: Test PHAR
          run: |

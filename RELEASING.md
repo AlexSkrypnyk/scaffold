@@ -9,7 +9,7 @@ Generated projects get their own release guide from [`RELEASING.dist.md`](RELEAS
 Make sure you have the following:
 
 - Write access to `AlexSkrypnyk/scaffold`
-- A `main` with every change of the release merged and every required check passing
+- A `main`, or a `1.x` for a 1.x fix, with every change of the release merged and every required check passing
 - The signing key stored in `release`, the GitHub Actions environment that holds the signing secrets, as [Store the signing key](#store-the-signing-key) describes
 - A place among the **Required reviewers** of the `release` environment, so you can approve the release runs
 - The `DOCKER_USER` and `DOCKER_PASS` secrets in the `release` and `canary` environments, which `Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with, as [Store the Docker Hub credentials](#store-the-docker-hub-credentials) describes
@@ -25,7 +25,7 @@ A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc
 
 To release a version:
 
-1. Optional: On the **Releases** page, click **Edit** on the draft release and edit its notes.
+1. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then, on the **Releases** page, click **Edit** on the draft release and edit its notes.
 2. On an up-to-date `main`, tag the commit and push the tag:
 
    ```bash
@@ -39,6 +39,55 @@ To release a version:
    - `php-command.phar` and `php-script`, with `scaffold-php-TAG.sha256`, `scaffold-php-TAG.sha256.asc` and `scaffold-php-TAG.intoto.jsonl`
    - `install.sh`, `SHA256SUMS`, `SHA256SUMS.asc` and `scaffold-installer-TAG.intoto.jsonl`
 
+## Release a 1.x fix
+
+`main` holds 2.x, and the `1.x` branch holds 1.x, which gets security fixes only. The release workflows accept a tag on `main` or on the branch of its own major version, so a `1.10.1` tag goes on `1.x`. Anything on `1.x` can end up in a signed release, so keep the branch in the ruleset that protects `main`. `./install.sh github` adds every version branch to it.
+
+To release a 1.x fix:
+
+1. Merge the fix into `main` first. For a bug that exists only in 1.x, skip this step. In step 2, commit the fix on the new branch in place of `git cherry-pick`.
+2. Copy the fix to a branch off `1.x`, with `COMMIT` as its commit on `main`:
+
+   ```bash
+   git switch -c feature/fix-name origin/1.x
+   git cherry-pick -x COMMIT
+   ```
+
+3. Open a pull request against `1.x` and merge it after its checks pass.
+4. On an up-to-date `1.x`, tag the commit and push the tag:
+
+   ```bash
+   git tag 1.10.1
+   git push origin 1.10.1
+   ```
+
+5. On the **Actions** tab, approve the `Release PHP` run for the tag and wait until it passes. It creates a draft with notes since the previous 1.x release and leaves the 2.x draft alone.
+6. Optional: On the **Releases** page, edit the notes of the `1.10.1` draft.
+7. Follow [Release a version](#release-a-version) from step 3 for the other runs. `Release Scaffold installer` publishes the release, so approve it last.
+
+## Release 2.0
+
+getscaffold.dev serves 1.x at `/v1` and 2.x at `/v2`. Every address without a version, such as `/` or `/github`, forwards to the major version in the `SCAFFOLD_DOCS_DEFAULT_MAJOR` repository variable. An unset variable means `1`. Until the first 2.x tag, `/v2` forwards to the [development site](https://scaffold-docs.netlify.app), which serves 2.x from `main`.
+
+To release 2.0 and make it the default:
+
+1. In a pull request, update the table in [`SECURITY.md`](SECURITY.md#supported-versions).
+2. Set the variable:
+
+   ```bash
+   gh variable set SCAFFOLD_DOCS_DEFAULT_MAJOR --body 2 --repo AlexSkrypnyk/scaffold
+   ```
+
+3. Follow [Release a version](#release-a-version) with the `2.0.0` tag. Confirm that getscaffold.dev opens `/v2/`.
+
+The variable applies when the site is next deployed, and every version tag deploys it. To switch without a release, set the variable and deploy the latest tag again, with `TAG` as its version:
+
+```bash
+gh workflow run scaffold-release-docs.yml --ref TAG --repo AlexSkrypnyk/scaffold
+```
+
+The tag must hold the versioned documentation site, so use a tag later than `1.10.0`.
+
 ## Fix a failed release run
 
 Re-run a canceled or failed job from the **Actions** tab. When the published release already holds the same `install.sh`, a re-run of `Publish Scaffold release` skips the upload and passes.
@@ -51,14 +100,14 @@ Pushing the tag starts 4 workflows that publish:
 
 - `Release PHP` signs the checksum file of the PHAR and the PHP script, then attaches all of them to the draft release.
 - `Release Scaffold installer` attaches the installer files and publishes the release.
-- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages from the tag. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
+- `Release Scaffold docs` deploys getscaffold.dev to GitHub Pages. The tag supplies the pages of its own major version, and the latest release of the other major version supplies the rest. A major version with pre-releases only supplies the pages of its latest pre-release, and one with no tag is left out. Under **Settings > Environments > github-pages**, keep a `*.*.*` tag rule and delete every branch rule, so a change on `main` can't deploy the site.
 - `Release Docker` builds the example Docker image and pushes it to Docker Hub. The optional `DOCKER_IMAGE` repository variable sets the image name, and the workflow falls back to `yournamespace/yourdockerimage` without it.
 
-`Draft release notes` runs too and updates the draft. `Release Node.js`, `Release Shell` and `Release docs` also start, but they skip their jobs in this repository.
+`Release Node.js`, `Release Shell` and `Release docs` also start, but they skip their jobs in this repository.
 
 `Release Scaffold installer`, defined in `scaffold-release-installer.yml`, runs these steps:
 
-1. Checks that the tag is a version on `main`. Then it writes the tag into the `SCAFFOLD_VERSION="dev"` line of `install.sh` and the tagged commit into the `SCAFFOLD_COMMIT=""` line. The installer downloads the template archive of that commit, so the signed installer always installs the tree it was built from.
+1. Checks that the tag is a version on `main` or on the branch of its major version. Then it writes the tag into the `SCAFFOLD_VERSION="dev"` line of `install.sh` and the tagged commit into the `SCAFFOLD_COMMIT=""` line. The installer downloads the template archive of that commit, so the signed installer always installs the tree it was built from.
 2. Pipes the stamped installer into `bash` in an empty directory, so it bootstraps and initializes the template of the tagged commit.
 3. Writes `SHA256SUMS`.
 4. Fetches the key that keys.openpgp.org has confirmed for the `RELEASE_GPG_KEY_EMAIL` address, and stops unless it's the key in `GPG_PRIVATE_KEY`. Then it signs `SHA256SUMS` as `SHA256SUMS.asc`, with `GPG_PASSPHRASE` when the key has one, and checks the signature with `gpgv` against the keyserver's copy. The 3 values are secrets of the `release` environment.
