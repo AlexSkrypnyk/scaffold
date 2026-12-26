@@ -156,11 +156,14 @@ site run in this repository. Every file that ships is a default that many projec
 - sinks: output only
 
 ### S8 Dependency policy
-- paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`
+- paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`, and the manifests and lock files in `tests/bats`,
+  `.scaffold/tests/bats` and `.scaffold/tests/phpunit`
 - reached by: P3
 - input: new releases of dependencies
 - invariants:
   - I16 New releases wait 3 days. Enforced: `composer.json` `config.policy.cooldown`, `.npmrc` `min-release-age`,
     `renovate.json` `minimumReleaseAge`. A Node.js library's `test-nodejs.yml` installs the npm at the `engines.npm`
     floor first, so `.npmrc` applies on every leg; that npm's own wait rests on Renovate raising the floor.
+    `.scaffold/tests/phpunit/composer.json` has its own `cooldown`, with `alexskrypnyk/*` exempt. The BATS lock files
+    have no `.npmrc` beside them, so their wait rests on Renovate, which passes `--before` to npm.
 - sinks: lock files, the PHAR and the npm package
