@@ -316,8 +316,8 @@ Releases before 2.0 have no `--php-namespace` option and stop with
 
 Releases before 2.0 add architecture documentation unless told otherwise, and
 2.0 and later stop with `Unknown option` when they get an option for it. When
-`grep -e '--ai-arch-docs' install.sh` finds nothing, pass no such option.
-Otherwise pass the value that matches what you noted in Step 1:
+`grep -e '--ai-arch-docs' install.sh` finds nothing, pass no such option. Search
+`init.sh` instead when the release ships the script under that name. Otherwise pass the value that matches what you noted in Step 1:
 
 | Project | Option |
 |---|---|
