@@ -277,7 +277,7 @@ GITHUB_CANARY_WORKFLOW=".github/workflows/test-docker.yml"
 # release of SCAFFOLD_VERSION", or the default branch for "dev".
 archive_ref=""
 
-# Ref of the Scaffold version that a project is on, passed as --from.
+# Release that a project is on, passed as --from.
 archive_from=""
 
 # Sub-command: "install" initialises the template, "github" only configures
@@ -4114,7 +4114,7 @@ Update a project:
   --ref=VALUE                    Version to update to (default: the release of
                                  this install script, or the latest release for
                                  'dev').
-  --from=VALUE                   Version the project is on (required). The
+  --from=VALUE                   Release the project is on (required). The
                                  answers are read from the project's files, and
                                  any option above overrides them.
   --dry-run                      List the changes without making them.
@@ -5104,16 +5104,24 @@ update_check_project() {
 }
 
 ##
-# Resolve the ref of the Scaffold version that the project is on.
+# Resolve the Scaffold release that the project is on.
 #
-# The project holds no record of it, so the user has to name it.
+# The project holds no record of it, so the user has to name it. GitHub serves
+# the commits of forks under the template's own URL, and the update runs the
+# installer it downloads, so only a release is accepted.
 #
 update_resolve_from() {
   update_from="${archive_from}"
-  [ -z "${update_from}" ] || return 0
 
-  echo "Error: pass the Scaffold version that the project was created with or last updated to, such as --from=1.10.0." >&2
-  return 1
+  if [ -z "${update_from}" ]; then
+    echo "Error: pass the Scaffold version that the project was created with or last updated to, such as --from=1.10.0." >&2
+    return 1
+  fi
+
+  if ! is_release_version "${update_from}"; then
+    echo "Error: --from takes a Scaffold release, such as --from=1.10.0. For a project on an unreleased version, pass the last release before it." >&2
+    return 1
+  fi
 }
 
 ##
@@ -5706,7 +5714,7 @@ update_print_summary() {
     echo "Dry run: Scaffold ${update_from} -> ${update_to}. No file was changed."
   else
     echo "Updated Scaffold ${update_from} -> ${update_to}. Nothing was committed: review the changes with 'git diff'."
-    echo "Name ${update_to} in the commit message, because the next update needs it as --from."
+    ! is_release_version "${update_to}" || echo "Name ${update_to} in the commit message, because the next update needs it as --from."
   fi
 
   print_list "Changed" ${update_changed[@]+"${update_changed[@]}"}

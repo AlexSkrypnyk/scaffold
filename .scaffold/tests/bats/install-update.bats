@@ -154,6 +154,12 @@ write_versions() {
   assert_failure
   assert_output_contains "Error: pass the Scaffold version that the project was created with or last updated to"
 
+  for archive_from in main 0123456789abcdef0123456789abcdef01234567 refs/tags/2.1.0 2.1; do
+    run update_resolve_from
+    assert_failure
+    assert_output_contains "Error: --from takes a Scaffold release"
+  done
+
   archive_from="2.1.0"
   update_resolve_from
   assert_equal "${update_from}" "2.1.0"

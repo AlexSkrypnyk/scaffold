@@ -70,7 +70,7 @@ If none are missing, go to step 1. Otherwise:
    git log -1 --format=%s --grep="scaffold to"
    ```
 
-   Ask the user to confirm the version it names. When it prints nothing, ask the user for the version, and offer the last release before the project's first commit. Never pass a commit before the user confirms that it's on the `main` branch of `AlexSkrypnyk/scaffold`: GitHub also serves the commits of forks under that address.
+   Ask the user to confirm the version it names. When it prints nothing, ask the user for the version, and offer the last release before the project's first commit. The command accepts only a release version.
 4. Preview the update, with `VERSION` as the confirmed version:
 
    ```bash

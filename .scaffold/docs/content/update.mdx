@@ -71,7 +71,7 @@ Scaffold adds no record of its version to your project. To find the version:
    git log -1 --format=%s --grep="scaffold to"
    ```
 
-2. When the command prints nothing, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project.
+2. When the command prints nothing, or names something other than a release version, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project.
 
 A version that is too new leaves out the changes before it, so choose the older one when in doubt.
 
@@ -81,7 +81,7 @@ A version that is too new leaves out the changes before it, so choose the older 
 |---|---|
 | `--dry-run` | Lists the changes and the conflicts without changing a file. Works on any branch. |
 | `--ref=VALUE` | Sets the version to update to. The default is the latest release. |
-| `--from=VALUE` | Sets the version the project is on. Required. |
+| `--from=VALUE` | Sets the release the project is on, such as `1.10.0`. Required. Doesn't take a branch or a commit. |
 
 The command also takes the [options of an install](./README.mdx) to correct what it read from your project's files. An update can't add or remove a feature: pass only the options that match what the project has today.
 

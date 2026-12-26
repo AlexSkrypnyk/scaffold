@@ -94,8 +94,9 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     reaches an installer as 1 quoted argument. Enforced: `install.sh` `update_resolve_answers`, `update_generate`.
   - I34 A custom file name or Docker image name holds only characters that are safe in a path, a workflow command
     and a permission rule. Enforced: `install.sh` `validate_custom_names`.
-  - I35 An update takes the project's version only from `--from`, never from the project, because GitHub serves the
-    commits of forks under the template's URL. Enforced: `install.sh` `update_resolve_from`.
+  - I35 `--from` takes only a release version, because GitHub serves the commits of forks under the template's URL. The
+    user finds the version in the project's commit messages, which P1 and P2 can influence. Enforced: `install.sh`
+    `update_resolve_from`.
   - I36 An update writes only to regular files inside the project, never through a symbolic link, and never replaces a
     file that git doesn't track. Enforced: `install.sh` `update_file`, `update_lock`.
   - I37 The installers that an update runs get neither the token nor `SCAFFOLD_ARCHIVE_URL`. Enforced: `install.sh`

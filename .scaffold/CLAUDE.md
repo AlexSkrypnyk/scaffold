@@ -53,7 +53,7 @@ A generated project holds no file that exists only for Scaffold, such as a recor
 
 - **Project-owned files.** `update_is_project_file()` lists the files an update never touches: the example code, its tests, the docs content and `LICENSE`. Add a new example file to it, or an update brings the example back into every project.
 - **Lock files.** `update_lock()` takes the template's lock file only when the project didn't change the manifest. Otherwise the summary prints the command that refreshes it.
-- **Versions.** The project holds no record of its version, so `--from` is required. GitHub serves the commits of forks under the template's own URL, so a commit could hold any code. Never read the version from the project.
+- **Versions.** The project holds no record of its version, so `--from` is required and takes only a release version. GitHub serves the commits of forks under the template's own URL, and an update runs the installer it downloads, so a commit could run any code.
 - **Answers.** `detect_answers()` reads the answers from the project's files, and `update_resolve_answers()` turns them into options through the `ANSWERS` table. Adding an `install.sh` option that changes the project means adding a row to `ANSWERS` and a rule to `detect_answers()`. Give a yes/no option both its `--x` and `--no-x` forms. Leave out the GitHub options, because `origin` supplies the owner and the repository.
 - **Older installers.** `update_generate()` drops the options that a version's installer doesn't have. Keep the `--name)` and `--name=*)` case patterns of `parse_args()`, because `installer_supports()` looks for them.
 
