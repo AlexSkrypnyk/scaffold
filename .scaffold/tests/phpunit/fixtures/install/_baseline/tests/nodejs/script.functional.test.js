@@ -4,9 +4,11 @@
  */
 
 import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { SCRIPT, runScript } from './_helper.js';
 
 const EXIT_SUCCESS = 0;
@@ -104,4 +106,15 @@ test('nodejs-script does not run with SCRIPT_RUN_SKIP', () => {
   const result = runScript('testarg1', { env: { SCRIPT_RUN_SKIP: '1' } });
   assert.strictEqual(result.code, EXIT_SUCCESS);
   assert.strictEqual(result.output, '');
+});
+
+test('nodejs-script does not run when Node.js has no entry file', () => {
+  const url = JSON.stringify(pathToFileURL(SCRIPT).href);
+  const result = spawnSync('node', ['--eval', `import(${url})`], {
+    encoding: 'utf8',
+    env: { ...process.env, SCRIPT_RUN_SKIP: '0', SCRIPT_QUIET: '0' },
+  });
+
+  assert.strictEqual(result.status, EXIT_SUCCESS, result.stderr);
+  assert.strictEqual(result.stdout, '');
 });
