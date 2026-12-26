@@ -34,7 +34,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
   ];
 
   /**
-   * The concurrency settings of a workflow that a push to a pull request starts.
+   * The concurrency settings of a workflow a push to a pull request starts.
    */
   protected const PULL_REQUEST_CONCURRENCY = [
     'group' => '${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
