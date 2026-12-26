@@ -1503,6 +1503,31 @@ restore_github_references() {
   replace_string_content "__SCAFFOLD_GITHUB_REPOSITORY__" "${github_owner}/${github_repo:-${project}}"
 }
 
+##
+# Replace the PHP namespace placeholder with tokens.
+#
+# The resolved namespace can contain another placeholder, so the tokens keep
+# the bulk replacements from changing it.
+#
+protect_php_namespace() {
+  # The needles are regular expressions, so each backslash is written twice.
+  # JSON escapes the separator, so it needs a needle of its own.
+  replace_string_content 'YourNamespace\\\\YourProject' "__SCAFFOLD_PHP_NAMESPACE_JSON__"
+  replace_string_content 'YourNamespace\\YourProject' "__SCAFFOLD_PHP_NAMESPACE__"
+}
+
+##
+# Put the PHP namespace in place of the protect_php_namespace() tokens.
+#
+# @param $1 string PHP namespace without a trailing separator
+#
+restore_php_namespace() {
+  local php_namespace="${1}"
+
+  replace_string_content "__SCAFFOLD_PHP_NAMESPACE_JSON__" "$(printf '%s' "${php_namespace}" | sed 's/\\/\\\\/g')"
+  replace_string_content "__SCAFFOLD_PHP_NAMESPACE__" "${php_namespace}"
+}
+
 process_internal() {
   local namespace="${1}"
   local project="${2}"
@@ -1510,10 +1535,8 @@ process_internal() {
   local project_pascalcase="${4}"
   local php_namespace="${5}"
   local namespace_lowercase
-  local php_namespace_json
 
   namespace_lowercase="$(to_lowercase "${namespace}")"
-  php_namespace_json="$(printf '%s' "${php_namespace}" | sed 's/\\/\\\\/g')"
 
   rm -Rf ".scaffold" || true
 
@@ -1529,11 +1552,8 @@ process_internal() {
   replace_string_content "@AlexSkrypnyk" "@${github_owner:-yournamespace}"
   replace_string_content "github: yournamespace" "github: ${github_owner:-yournamespace}"
   protect_github_references
+  protect_php_namespace
 
-  # The needles are regular expressions, so each backslash is written twice.
-  # JSON escapes the separator, so it needs a needle of its own.
-  replace_string_content 'YourNamespace\\\\YourProject' "${php_namespace_json}"
-  replace_string_content 'YourNamespace\\YourProject' "${php_namespace}"
   replace_string_content "YourNamespace" "${namespace}"
   replace_string_content "yournamespace" "${namespace_lowercase}"
   replace_string_content "yourproject" "${project}"
@@ -1542,6 +1562,7 @@ process_internal() {
   replace_string_content "Alex Skrypnyk" "${author}"
 
   restore_github_references "${project}"
+  restore_php_namespace "${php_namespace}"
 
   remove_string_content "Generic project scaffold template"
 

@@ -1857,7 +1857,7 @@ TOKENS
   local tmpdir="${BATS_TEST_TMPDIR}/process_internal_php_namespace"
   local value
 
-  for value in 'Acme' 'Acme\HttpClient'; do
+  for value in 'Acme' 'Acme\HttpClient' 'YourNamespace\yourproject'; do
     rm -Rf "${tmpdir}"
     mkdir -p "${tmpdir}"
     printf '# /.editorconfig   export-ignore\n' >"${tmpdir}/.gitattributes"
@@ -1870,11 +1870,7 @@ TOKENS
 
     assert_equal "$(cat "${tmpdir}/Command.php")" "namespace ${value}\\Command;"
 
-    if [ "${value}" = "Acme" ]; then
-      assert_equal "$(cat "${tmpdir}/composer.json")" '"Acme\\Tests\\": "tests/phpunit"'
-    else
-      assert_equal "$(cat "${tmpdir}/composer.json")" '"Acme\\HttpClient\\Tests\\": "tests/phpunit"'
-    fi
+    assert_equal "$(cat "${tmpdir}/composer.json")" "\"${value/\\/\\\\}\\\\Tests\\\\\": \"tests/phpunit\""
   done
 }
 

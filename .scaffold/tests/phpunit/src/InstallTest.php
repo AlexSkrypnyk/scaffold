@@ -879,6 +879,7 @@ final class InstallTest extends UnitTestCase {
     yield 'namespace and name' => [['--namespace=Acme', '--name=http-client'], 'Acme\HttpClient'];
     yield 'matching namespace and name' => [['--namespace=AcmeApp', '--name=acme-app'], 'AcmeApp'];
     yield 'name starting with a digit' => [['--namespace=Acme', '--name=3d-tools'], 'Acme\_3dTools'];
+    yield 'name containing a placeholder' => [['--namespace=Acme', '--name=your-namespace'], 'Acme\YourNamespace'];
     yield 'explicit namespace' => [['--namespace=AcmeApp', '--name=acme-app', '--php-namespace=AcmeApp\App'], 'AcmeApp\App'];
   }
 
