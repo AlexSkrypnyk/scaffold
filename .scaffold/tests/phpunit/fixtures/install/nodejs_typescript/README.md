@@ -1,4 +1,4 @@
-@@ -77,10 +77,12 @@
+@@ -76,10 +76,12 @@
  | `--option1` | `default1`    | Option with a default value.       |
  | `--option2` | None          | Flag that takes no value.          |
  
