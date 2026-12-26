@@ -12,6 +12,6 @@
 -2. In **Settings > Environments > github-pages**, add a deployment rule with the **Tag** ref type and the `*` name pattern.
 -3. Delete the `main` branch rule, so a change on `main` can't deploy the site without a tag.
 -
- ## Release a version
+ ## Test before a release
  
- A release of this project starts on your machine, with `npm version`. Follow 2 rules for every release:
+ Pull requests and pushes run 1 main job per language, on its latest version and `ubuntu-__VERSION__`. The jobs for the other versions and operating systems run before a release.
