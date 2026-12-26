@@ -7,3 +7,12 @@
  In asset names, `TAG` is the version tag. A `.sha256` file holds the checksum of an asset, and an `.intoto.jsonl` file holds its build attestation: a signed record of the workflow run that built it. A release of a private repository carries no `.intoto.jsonl` file, because GitHub offers attestations for private repositories only on GitHub Enterprise Cloud. [`SECURITY.md`](SECURITY.md) shows how to verify an asset with both files.
  
  Before the first release, check the install commands in [`README.md`](README.md). Claim each npm scope, Packagist vendor and image registry account that they name, or remove the command. Anyone can register an unclaimed name and publish their own code under it.
+@@ -152,8 +150,6 @@
+    ```
+ 
+ 3. Optional: Edit the notes of the draft release on the repository's **Releases** page.
+-
+-   First, on the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes.
+ 
+ 4. Push the tag:
+ 

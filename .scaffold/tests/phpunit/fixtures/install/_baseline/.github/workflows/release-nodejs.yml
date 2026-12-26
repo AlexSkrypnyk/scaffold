@@ -326,25 +326,26 @@ jobs:
             gh release edit "${draft}" --tag "${TAG}" --title "${TAG}"
           elif [ "${state}" = 'none' ]; then
             options=()
+            notes_options=(-f "tag_name=${TAG}")
             if [ -n "${version_branch}" ]; then
               options+=(--target "${version_branch}")
               published="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' || true)"
               previous="$(printf '%s\n%s\n' "${published}" "${TAG}" | grep -E "^${TAG%%.*}\.[0-9]+\.[0-9]+(-|$)" | sort -V | awk -v tag="${TAG}" '$0 == tag { exit } { print }' | tail -n 1 || true)"
               if [ -n "${previous}" ]; then
-                options+=(--notes-start-tag "${previous}")
+                notes_options+=(-f "previous_tag_name=${previous}")
               fi
             fi
-            gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag "${options[@]}"
             # Authors can edit a merged PR's title, so escape its Markdown and
-            # mentions.
-            gh release view "${TAG}" --json body --jq '
+            # mentions. A re-run keeps the notes of an existing draft, so the
+            # draft is created with the escaped notes.
+            gh api "repos/${GH_REPO}/releases/generate-notes" "${notes_options[@]}" --jq '
               def escape: gsub("(?<char>[\\\\<*_&\\[\u0060:])"; "\\" + .char) | gsub("@"; "@<!---->");
               .body | split("\n") | map(
                 if test("^\\* .* by @[^ ]+ in https://[^ ]+\\s*$") then
                   capture("^\\* (?<title>.*)(?<rest> by @[^ ]+ in https://[^ ]+)\\s*$") | "* " + (.title | escape) + .rest
                 else . end
               ) | join("\n")' > "${RUNNER_TEMP}/generated-notes.md"
-            gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/generated-notes.md"
+            gh release create "${TAG}" --title "${TAG}" --notes-file "${RUNNER_TEMP}/generated-notes.md" --draft --verify-tag "${options[@]}"
           fi
 
           prerelease='false'
