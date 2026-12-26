@@ -109,7 +109,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
   - I25 The Docker image name matches an image-name pattern before it reaches `GITHUB_ENV`. Enforced: `Set image name`
     step of `release-docker.yml` and `test-docker.yml`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
-  - I29 The inline signing and tag check steps run the same commands as the shared actions. Enforced:
+  - I31 The inline signing and tag check steps run the same commands as the shared actions. Enforced:
     `ReleaseWorkflowTest.php`.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
   - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for
