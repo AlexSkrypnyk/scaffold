@@ -50,6 +50,8 @@ final class ShellCoverageTest extends UnitTestCase {
     yield 'no markers' => ["echo 1\n", []];
     yield 'closed region' => ["# LCOV_EXCL_START\necho 1\n# LCOV_EXCL_STOP\n", []];
     yield 'single line' => ["echo 1 # LCOV_EXCL_LINE\n", []];
+    yield 'region on 1 line' => ["echo 1 # LCOV_EXCL_START LCOV_EXCL_STOP\n", []];
+    yield 'region opened on an excluded line' => ["# LCOV_EXCL_LINE LCOV_EXCL_START\n", ['a.sh:1 opens a region that is never closed.']];
     yield 'unknown marker' => [
       "# LCOV_EXCL_START\necho 1\n# LCOV_EXCL_END\n",
       ['a.sh:3 has the unknown marker "LCOV_EXCL_END".', 'a.sh:1 opens a region that is never closed.'],
@@ -70,34 +72,27 @@ final class ShellCoverageTest extends UnitTestCase {
     $opened = NULL;
 
     foreach (explode("\n", $contents) as $index => $line) {
-      if (!preg_match('/LCOV_EXCL_\w+/', $line, $matches)) {
-        continue;
-      }
-
       $position = $index + 1;
+      preg_match_all('/LCOV_EXCL_\w+/', $line, $matches);
 
-      switch ($matches[0]) {
-        case 'LCOV_EXCL_LINE':
-          break;
-
-        case 'LCOV_EXCL_START':
+      foreach ($matches[0] as $marker) {
+        if ($marker === 'LCOV_EXCL_START') {
           if ($opened !== NULL) {
             $violations[] = sprintf('%s:%d opens a region inside another region.', $name, $position);
           }
 
           $opened ??= $position;
-          break;
-
-        case 'LCOV_EXCL_STOP':
+        }
+        elseif ($marker === 'LCOV_EXCL_STOP') {
           if ($opened === NULL) {
             $violations[] = sprintf('%s:%d closes a region that is not open.', $name, $position);
           }
 
           $opened = NULL;
-          break;
-
-        default:
-          $violations[] = sprintf('%s:%d has the unknown marker "%s".', $name, $position, $matches[0]);
+        }
+        elseif ($marker !== 'LCOV_EXCL_LINE') {
+          $violations[] = sprintf('%s:%d has the unknown marker "%s".', $name, $position, $marker);
+        }
       }
     }
 
