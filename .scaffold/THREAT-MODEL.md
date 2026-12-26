@@ -71,9 +71,9 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ## Surfaces
 ### S1 Installer
 - paths: `install.sh`, `.scaffold/installer/**`
-- reached by: P3, P5, and P1 and P2 through a merged change to a project's `.scaffold.json`
-- input: the template archive, options and prompt answers, the answers file passed as `--answers` or read by `update`,
-  the files of the updated project, `SCAFFOLD_ARCHIVE_URL`,
+- reached by: P3, P5, and P1 and P2 through a merged change to the files of a project that `update` reads
+- input: the template archive, options and prompt answers, the files of the updated project,
+  `SCAFFOLD_ARCHIVE_URL`,
   `SCAFFOLD_GITHUB_TOKEN`, and the titles, fields and options of GitHub projects linked to the repository, which P2 can edit
 - invariants:
   - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
@@ -89,14 +89,14 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     Enforced: `install.sh` `match_choice`.
   - I30 A PHP namespace holds only identifier segments joined by single backslashes before it reaches the generated
     files. Enforced: `install.sh` `validate_php_namespace`.
-  - I32 `.scaffold.json` holds only the answers listed in `ANSWERS`, never the token. Enforced: `install.sh`
-    `write_answers`.
-  - I33 A value read from an answers file passes the checks of the option it stands for. Enforced: `install.sh`
-    `apply_answers`.
+  - I32 (retired)
+  - I33 An answer that an update reads from the project's files passes the checks of the option it stands for, and
+    reaches an installer as 1 quoted argument. Enforced: `install.sh` `update_resolve_answers`, `update_generate`.
   - I34 A custom file name or Docker image name holds only characters that are safe in a path, a workflow command
     and a permission rule. Enforced: `install.sh` `validate_custom_names`.
-  - I35 An update takes only a release version from `.scaffold.json`, never a commit, because GitHub serves the commits
-    of forks under the template's URL. Enforced: `install.sh` `update_resolve_from`.
+  - I35 `--from` takes only a release version, because GitHub serves the commits of forks under the template's URL. The
+    user finds the version in the project's commit messages, which P1 and P2 can influence. Enforced: `install.sh`
+    `update_resolve_from`.
   - I36 An update writes only to regular files inside the project, never through a symbolic link, and never replaces a
     file that git doesn't track. Enforced: `install.sh` `update_file`, `update_lock`.
   - I37 The installers that an update runs get neither the token nor `SCAFFOLD_ARCHIVE_URL`. Enforced: `install.sh`
@@ -186,10 +186,10 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 - paths: `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `.scaffold/skills/**`
 - reached by: P6, P1, P3
 - input: text the agent reads, permission entries, the summary and the migration notes that `install.sh update` prints,
-  the answers in the project's `.scaffold.json`
+  the version that a commit message of the project names
 - invariants:
   - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
-  - I14 The update skill grants exact commands and removes them. `update` with `--from` or `--ref` always prompts. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 7.
+  - I14 The update skill grants exact commands and removes them. `install.sh update` always prompts. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 7.
 - sinks: `.claude/settings.local.json`, commands run without approval
 
 ### S7 Example code

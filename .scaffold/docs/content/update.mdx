@@ -8,7 +8,7 @@ cspell: ignore getscaffold
 
 Follow this page to bring the changes of a newer Scaffold release into a project that you created from Scaffold. It's for developers who maintain such a project. You can run the update yourself or [ask an AI agent](#update-with-an-ai-agent) to do it.
 
-The `install.sh update` command creates your project's current Scaffold version and the new one in a temporary directory, both with your project's answers. It then merges the difference between them into your project:
+The `install.sh update` command creates your project's current Scaffold version and the new one in a temporary directory, both with the options that match your project's files. It then merges the difference between them into your project:
 
 - A file that didn't change between the 2 versions stays as it is.
 - A change that clashes with your own edit gets git conflict markers.
@@ -23,11 +23,11 @@ Make sure you have the following:
 
 - `git`, `tar` and `curl`
 - A clone of the project with no uncommitted changes
-- For a project without a `.scaffold.json` file, the Scaffold version it was created with or last updated to
+- The Scaffold version that the project was created with or last updated to. [Find your project's version](#find-your-projects-version) describes where to look
 
 ## Update without an agent
 
-To update your project to the latest release:
+To update your project to the latest release, replace `VERSION` in the following commands with your project's Scaffold version, such as `1.10.0`:
 
 1. In the project's root directory, create a branch:
 
@@ -38,15 +38,15 @@ To update your project to the latest release:
 2. List the changes without making them:
 
    ```bash
-   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --dry-run
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=VERSION --dry-run
    ```
 
-   When the project has no `.scaffold.json`, add `--from` with the project's Scaffold version to this command and the next one. [Update a project created before 2.0](#update-a-project-created-before-20) describes both.
+   The command first prints the options it read from your project's files. When one is wrong, add the right one to this command and the next one, such as `--no-docs` or `--php-script-name=run`.
 
 3. Update the project:
 
    ```bash
-   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+   curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=VERSION
    ```
 
    The summary lists the changed, added and removed files, the conflicts and the lock files to refresh. For some releases, it also prints steps to do by hand.
@@ -55,23 +55,25 @@ To update your project to the latest release:
 5. Run the command that the summary prints for each lock file.
 6. Do the steps that the summary prints for the releases in between.
 7. Review the changes with `git diff`.
-8. Run your project's linters and tests. Confirm that they pass, then commit the changes with `.scaffold.json`.
+8. Run your project's linters and tests. Confirm that they pass, then commit the changes. Name the new version in the commit message, such as `Updated scaffold to 2.1.0.`, because the next update needs it.
 
 To undo the update before you commit it, run `git reset --hard`. This command deletes every uncommitted change.
 
 When the update adds, renames or removes a CI job, refresh the required checks after you merge it. [Default branch ruleset](./github.mdx#default-branch-ruleset) describes them.
 
-## Update a project created before 2.0
+## Find your project's version
 
-Scaffold saves a project's answers in [`.scaffold.json`](./README.mdx#repeat-an-install) from version 2.0. For an older project, pass its Scaffold version as `--from`. The command then reads the answers from the project's files and prints them:
+Scaffold adds no record of its version to your project. To find the version:
 
-```bash
-curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=1.10.0 --dry-run
-```
+1. Look for the last update in the git history:
 
-Check the printed answers. To correct one, add its option, such as `--no-docs` or `--php-script-name=run`. Then run the command again without `--dry-run`. It saves the answers in `.scaffold.json`, so the next update needs neither `--from` nor the options.
+   ```bash
+   git log -1 --format=%B --grep="scaffold to"
+   ```
 
-If you don't know the version, look for it in the project's git history. Otherwise, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project. A version that is too new leaves out the changes before it, so choose the older one when in doubt.
+2. When the command prints nothing, or names something other than a release version, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project.
+
+A version that is too new leaves out the changes before it, so choose the older one when in doubt.
 
 ## Options
 
@@ -79,9 +81,9 @@ If you don't know the version, look for it in the project's git history. Otherwi
 |---|---|
 | `--dry-run` | Lists the changes and the conflicts without changing a file. Works on any branch. |
 | `--ref=VALUE` | Sets the version to update to. The default is the latest release. |
-| `--from=VALUE` | Sets the version the project is on. The default is the `version` in `.scaffold.json`. Required without that file, or when its `version` is `dev`. |
+| `--from=VALUE` | Sets the release the project is on, such as `1.10.0`. Required. Doesn't take a branch or a commit. |
 
-An update can't change an answer that `.scaffold.json` holds. When a new version adds an option that the file has no answer for, the command names it and stops. Pass the option with the value that matches your project.
+The command also takes the [options of an install](./README.mdx) to correct what it read from your project's files. An update can't add or remove a feature: pass only the options that match what the project has today.
 
 The command exits with one of the following codes:
 

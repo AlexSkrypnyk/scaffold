@@ -1,9 +1,0 @@
-@@ -15,7 +15,7 @@
-     "php-mutation": false,
-     "nodejs": true,
-     "nodejs-typescript": false,
--    "nodejs-library": false,
-+    "nodejs-library": true,
-     "shell": true,
-     "shell-command-name": "force-crystal",
-     "docker": false,
