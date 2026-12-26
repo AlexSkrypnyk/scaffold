@@ -30,7 +30,7 @@ ask() {
   else
     # LCOV_EXCL_START
     prompt="${prompt}: "
-    # LCOV_EXCL_END
+    # LCOV_EXCL_STOP
   fi
 
   while [[ -z ${result} ]]; do
@@ -39,7 +39,7 @@ ask() {
     if [[ -z ${result} && -n ${default} ]]; then
       result="${default}"
     fi
-    # LCOV_EXCL_END
+    # LCOV_EXCL_STOP
   done
 
   echo "${result}"
