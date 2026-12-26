@@ -76,6 +76,8 @@ final class WorkflowPolicyTest extends UnitTestCase {
     yield 'generated project publishing to Docker Hub' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--docker', '--docker-registry=dockerhub']];
     yield 'generated Node.js project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell']];
     yield 'generated Node.js library' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell', '--nodejs-library', '--test-actions']];
+    yield 'generated TypeScript project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell', '--nodejs-typescript', '--test-actions']];
+    yield 'generated TypeScript library' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-shell', '--nodejs-typescript', '--nodejs-library', '--test-actions']];
     yield 'generated Shell project' => [['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-php', '--no-nodejs', '--test-actions']];
   }
 

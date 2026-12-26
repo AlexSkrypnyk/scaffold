@@ -72,6 +72,7 @@ use_php_command_build=""
 use_php_script=""
 php_script_name=""
 use_nodejs=""
+use_nodejs_typescript=""
 use_nodejs_library=""
 use_shell=""
 shell_command_name=""
@@ -1150,6 +1151,43 @@ process_php_library() {
 }
 
 ##
+# Replace the NodeJS script with its TypeScript version.
+#
+# The TypeScript files, with a manifest and a lock file of their own, replace
+# the JavaScript ones. The tests stay in JavaScript and run the compiled script,
+# which is the file that npm and the GitHub release ship.
+#
+process_nodejs_typescript() {
+  local file
+
+  remove_tokens_with_content "!TYPESCRIPT"
+
+  for file in eslint.config.js nodejs-script.ts package-lock.json package.json tsconfig.json; do
+    cp ".scaffold/nodejs-typescript/${file}" "${file}"
+  done
+
+  rm -f nodejs-script
+
+  local sed_opts
+  sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
+  sed "${sed_opts[@]}" 's!"nodejs-script"!"dist/nodejs-script.js"!' .c8rc.json
+  sed "${sed_opts[@]}" "s!^  'nodejs-script',\$!  'dist/nodejs-script.js',!" tests/nodejs/_helper.js
+
+  # The PHAR build ignores the same directory.
+  if ! grep -qx '/dist' .gitignore; then
+    awk '$0 == "/node_modules" { print "/dist" } { print }' .gitignore >.gitignore.tmp
+    mv .gitignore.tmp .gitignore
+  fi
+}
+
+##
+# Remove the notes and workflow steps that apply only to TypeScript.
+#
+remove_nodejs_typescript() {
+  remove_tokens_with_content "TYPESCRIPT"
+}
+
+##
 # Reduce the NodeJS stack to a library that commits no lock file.
 #
 # Without a lock file 'npm ci' refuses to run, so CI installs with
@@ -1165,9 +1203,11 @@ process_nodejs_library() {
   local sed_opts
   sed_opts=(-i) && [ "$(uname)" = "Darwin" ] && sed_opts=(-i '')
 
-  if [ -f .github/workflows/test-nodejs.yml ]; then
-    sed "${sed_opts[@]}" 's/run: npm ci --ignore-scripts$/run: npm install --ignore-scripts/' .github/workflows/test-nodejs.yml
-  fi
+  local workflow
+  for workflow in .github/workflows/test-nodejs.yml .github/workflows/release-nodejs.yml; do
+    [ -f "${workflow}" ] || continue
+    sed "${sed_opts[@]}" 's/run: npm ci --ignore-scripts$/run: npm install --ignore-scripts/' "${workflow}"
+  done
 
   if [ -f CONTRIBUTING.dist.md ]; then
     sed "${sed_opts[@]}" 's/^npm ci$/npm install/' CONTRIBUTING.dist.md
@@ -1249,9 +1289,14 @@ process_claude_settings() {
   [ "${use_php:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(composer /d' -e '/phpcs:/d' -e '/phpcbf:/d' -e '/phpstan:/d' -e '/rector:/d' -e '/phpunit:/d' "${file}"
   [ "${use_shell:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/bats:/d' "${file}"
   [ "${use_nodejs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm run lint/d' -e '/"Bash(npm run test/d' "${file}"
-  [ "${use_docs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm start)"/d' -e '/"Bash(npm run build)"/d' -e '/"Bash(npm run spellcheck)"/d' "${file}"
+  [ "${use_docs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm start)"/d' -e '/"Bash(npm run spellcheck)"/d' "${file}"
   [ "${use_docker:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(docker /d' "${file}"
   [ "${use_ai_arch_docs:-none}" != "plantuml" ] && sed "${sed_opts[@]}" -e '/plantuml:/d' "${file}"
+
+  # The TypeScript build and the documentation site share 'npm run build'.
+  if [ "${use_nodejs_typescript:-n}" != "y" ] && [ "${use_docs:-n}" != "y" ]; then
+    sed "${sed_opts[@]}" -e '/"Bash(npm run build)"/d' "${file}"
+  fi
 
   # 'npm install' is shared by the NodeJS feature and the documentation site, so
   # keep it while either is present.
@@ -3443,6 +3488,9 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --php-script-name=VALUE        Script file name (default: project name).
   --phar, --no-phar              Build a PHAR (default: on).
   --nodejs, --no-nodejs          NodeJS support.
+  --nodejs-typescript, --no-nodejs-typescript
+                                 Write the NodeJS script in TypeScript and
+                                 ship it as compiled JavaScript (default: off).
   --nodejs-library, --no-nodejs-library
                                  Treat the NodeJS project as a library that
                                  commits no package-lock.json (default: off).
@@ -3594,6 +3642,8 @@ parse_args() {
 
       --nodejs) use_nodejs="y" ;;
       --no-nodejs) use_nodejs="n" ;;
+      --nodejs-typescript) use_nodejs_typescript="y" ;;
+      --no-nodejs-typescript) use_nodejs_typescript="n" ;;
       --nodejs-library) use_nodejs_library="y" ;;
       --no-nodejs-library) use_nodejs_library="n" ;;
 
@@ -3843,8 +3893,10 @@ apply_noninteractive_defaults() {
   fi
 
   if [ "${use_nodejs}" = "y" ]; then
+    : "${use_nodejs_typescript:=n}"
     : "${use_nodejs_library:=n}"
   else
+    use_nodejs_typescript="n"
     use_nodejs_library="n"
   fi
 
@@ -3875,6 +3927,7 @@ print_summary() {
   echo "  Use simple script              : ${use_php_script}"
   [ "${use_php_script}" = "y" ] && echo "    Simple script name           : ${php_script_name}"
   echo "Use NodeJS                       : ${use_nodejs}"
+  echo "  Use TypeScript                 : ${use_nodejs_typescript}"
   echo "  Is it a library                : ${use_nodejs_library}"
   echo "Use Shell                        : ${use_shell}"
   echo "Use Docker                       : ${use_docker}"
@@ -3948,8 +4001,9 @@ print_reproduce_command() {
 
   if [ "${use_nodejs}" != "y" ]; then
     args+=("--no-nodejs")
-  elif [ "${use_nodejs_library}" = "y" ]; then
-    args+=("--nodejs-library")
+  else
+    [ "${use_nodejs_typescript}" != "y" ] || args+=("--nodejs-typescript")
+    [ "${use_nodejs_library}" != "y" ] || args+=("--nodejs-library")
   fi
 
   if [ "${use_shell}" != "y" ]; then
@@ -4076,8 +4130,10 @@ collect_interactive() {
   fi
 
   use_nodejs="$(ask_yesno "Use NodeJS")"
+  use_nodejs_typescript="n"
   use_nodejs_library="n"
   if [ "${use_nodejs}" = "y" ]; then
+    use_nodejs_typescript="$(ask_yesno "  Use TypeScript" "N")"
     use_nodejs_library="$(ask_yesno "  Is it a library" "N")"
   fi
 
@@ -4362,6 +4418,11 @@ process_project() {
     remove_nodejs
   else
     remove_non_nodejs
+    if [ "${use_nodejs_typescript:-n}" = "y" ]; then
+      process_nodejs_typescript
+    else
+      remove_nodejs_typescript
+    fi
     if [ "${use_nodejs_library:-n}" = "y" ]; then
       process_nodejs_library
     else

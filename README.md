@@ -46,7 +46,7 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - CI workflows to [lint and test](.github/workflows/test-php.yml) and to [publish](.github/workflows/release-php.yml) a release, packaging the command app as a [PHAR](box.json)
 - **NodeJS**
   - [`package.json`](package.json)
-  - [Single-file script](nodejs-script) with [tests](tests/nodejs) and coverage
+  - [Single-file script](nodejs-script) with [tests](tests/nodejs) and coverage, in JavaScript or TypeScript
   - CI workflows to [lint and test](.github/workflows/test-nodejs.yml) and to [publish](.github/workflows/release-nodejs.yml) a release to npm and GitHub
 - **Docker**, off by default
   - [`Dockerfile`](Dockerfile) for a minimal Alpine-based image, with an [`entrypoint.sh`](entrypoint.sh)

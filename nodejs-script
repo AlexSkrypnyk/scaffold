@@ -21,7 +21,7 @@
  * Environment variables:
  * - SCRIPT_QUIET: Set to '1' to suppress verbose messages.
  * - SCRIPT_RUN_SKIP: Set to '1' to skip running of the script. Useful when
- *   unit-testing or requiring this file from other files.
+ *   unit-testing or importing this file from other files.
  *
  * Usage:
  * @code
@@ -29,9 +29,9 @@
  * @endcode
  */
 
-'use strict';
-
-const path = require('node:path');
+import { existsSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Internal buffer of verbose messages.
@@ -48,7 +48,7 @@ const buffer = [];
  * @param {number} argc
  *   Number of arguments.
  */
-function main(argv, argc) {
+export function main(argv, argc) {
   if (['help', '--help', '-h', '-?'].some((flag) => argv.includes(flag))) {
     printHelp();
 
@@ -66,8 +66,8 @@ function main(argv, argc) {
 /**
  * Print help.
  */
-function printHelp() {
-  const scriptName = path.basename(__filename);
+export function printHelp() {
+  const scriptName = path.basename(fileURLToPath(import.meta.url));
   const out = `NodeJS CLI script template.
 ---------------------------
 
@@ -93,7 +93,7 @@ Examples:
  * @return {string[]}
  *   Array of messages.
  */
-function verbose(string) {
+export function verbose(string) {
   buffer.push(string);
 
   // Treat an unset or '0' value as not quiet, so only an explicit non-'0'
@@ -107,8 +107,27 @@ function verbose(string) {
   return buffer;
 }
 
+/**
+ * Check whether Node.js runs this file directly.
+ *
+ * npm links the script into 'node_modules/.bin', so both paths are resolved
+ * before they are compared.
+ *
+ * @return {boolean}
+ *   True when this file is the entry point, false when it is imported.
+ */
+function isEntryPoint() {
+  const entry = process.argv[1];
+
+  if (!entry || !existsSync(entry)) {
+    return false;
+  }
+
+  return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+}
+
 /* c8 ignore start */
-if (require.main === module && process.env.SCRIPT_RUN_SKIP !== '1') {
+if (isEntryPoint() && process.env.SCRIPT_RUN_SKIP !== '1') {
   try {
     // Drop the Node executable and keep the script path as the first element,
     // so that argv[1] is the first user-provided argument.
@@ -121,5 +140,3 @@ if (require.main === module && process.env.SCRIPT_RUN_SKIP !== '1') {
   }
 }
 /* c8 ignore stop */
-
-module.exports = { main, printHelp, verbose };

@@ -25,6 +25,8 @@ Both tools check `nodejs-script`, `eslint.config.js` and the `.js` files in `tes
 
    ESLint lists each problem it finds. Prettier runs only when ESLint reports no errors, and lists the files that need formatting.
 
+In a [TypeScript project](./README.mdx#javascript-or-typescript), both tools check `nodejs-script.ts` in place of `nodejs-script`. `npm run lint` first checks the types with `tsc --noEmit`, and stops when it finds a type error.
+
 The `Test Node.js` workflow runs `npm run lint` in CI, in its `Node.js 24, ubuntu-latest` job only. See [Test](../ci/test.mdx).
 
 ## Fix the code
@@ -44,12 +46,14 @@ To add a file to both tools:
 The [`eslint.config.js`](https://github.com/AlexSkrypnyk/scaffold/blob/main/eslint.config.js) file is a starting ruleset to customize. It sets the following:
 
 - The ESLint recommended rules, for the paths in the `files` array
-- ECMAScript 2022 syntax in CommonJS modules, with the Node.js globals defined
+- ECMAScript 2022 syntax in ES modules, with the Node.js globals defined
 - `eslint-config-prettier`, which turns off the ESLint rules that conflict with Prettier
+
+In a TypeScript project, the file also sets the [typescript-eslint](https://typescript-eslint.io/) recommended rules for `nodejs-script.ts`, and the syntax is ECMAScript 2023. The compiler settings are in `tsconfig.json`, with `strict` on.
 
 ## Prettier settings
 
 Prettier reads its settings from the `prettier` key in [`package.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/package.json). The template sets the following:
 
 - `singleQuote` is `true`, so Prettier prefers single quotes for strings.
-- An override sets the `babel` parser for `nodejs-script`, which has no `.js` extension for Prettier to pick a parser from.
+- An override sets the `babel` parser for `nodejs-script`, which has no `.js` extension for Prettier to pick a parser from. A TypeScript project has no override, because Prettier picks the parser from `.ts`.

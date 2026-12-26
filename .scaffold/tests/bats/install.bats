@@ -699,6 +699,84 @@ create_nodejs_project() {
   assert_failure
 }
 
+@test "process_nodejs_library installs without a lock in the release workflow" {
+  local tmpdir="${BATS_TEST_TMPDIR}/nodejs_library_release"
+  mkdir -p "${tmpdir}/.github/workflows"
+  printf '        run: npm ci --ignore-scripts\n' >"${tmpdir}/.github/workflows/release-nodejs.yml"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_nodejs_library
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/.github/workflows/release-nodejs.yml" 'run: npm install --ignore-scripts'
+  assert_file_not_contains "${tmpdir}/.github/workflows/release-nodejs.yml" 'npm ci'
+}
+
+# Creates a project with the JavaScript files that TypeScript replaces.
+create_typescript_project() {
+  local file
+
+  mkdir -p "${1}/.scaffold/nodejs-typescript" "${1}/tests/nodejs"
+  for file in eslint.config.js nodejs-script.ts package-lock.json package.json tsconfig.json; do
+    echo "typescript ${file}" >"${1}/.scaffold/nodejs-typescript/${file}"
+  done
+  echo 'javascript' >"${1}/nodejs-script"
+  echo 'javascript' >"${1}/package.json"
+  printf '        "nodejs-script"\n' >"${1}/.c8rc.json"
+  printf "  'nodejs-script',\n" >"${1}/tests/nodejs/_helper.js"
+  printf '#;< TYPESCRIPT\ncompiled\n#;> TYPESCRIPT\n#;< !TYPESCRIPT\nplain\n#;> !TYPESCRIPT\n' >"${1}/AGENTS.md"
+}
+
+@test "process_nodejs_typescript replaces the script and runs the tests on the compiled one" {
+  local tmpdir="${BATS_TEST_TMPDIR}/nodejs_typescript"
+  create_typescript_project "${tmpdir}"
+  printf '/node_modules\n/yarn.lock\n' >"${tmpdir}/.gitignore"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_nodejs_typescript
+  popd >/dev/null || return 1
+
+  assert_file_not_exists "${tmpdir}/nodejs-script"
+  assert_file_contains "${tmpdir}/nodejs-script.ts" "typescript nodejs-script.ts"
+  assert_file_contains "${tmpdir}/package.json" "typescript package.json"
+  assert_file_contains "${tmpdir}/package-lock.json" "typescript package-lock.json"
+  assert_file_contains "${tmpdir}/tsconfig.json" "typescript tsconfig.json"
+  assert_file_contains "${tmpdir}/eslint.config.js" "typescript eslint.config.js"
+  assert_file_contains "${tmpdir}/.c8rc.json" '"dist/nodejs-script.js"'
+  assert_file_contains "${tmpdir}/tests/nodejs/_helper.js" "'dist/nodejs-script.js',"
+  assert_file_contains "${tmpdir}/AGENTS.md" "compiled"
+  assert_file_not_contains "${tmpdir}/AGENTS.md" "plain"
+
+  run cat "${tmpdir}/.gitignore"
+  assert_output "$(printf '/dist\n/node_modules\n/yarn.lock')"
+}
+
+@test "process_nodejs_typescript does not repeat the PHAR build ignore rule" {
+  local tmpdir="${BATS_TEST_TMPDIR}/nodejs_typescript_phar"
+  create_typescript_project "${tmpdir}"
+  printf '/dist\n/node_modules\n' >"${tmpdir}/.gitignore"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_nodejs_typescript
+  popd >/dev/null || return 1
+
+  run grep -cx '/dist' "${tmpdir}/.gitignore"
+  assert_output "1"
+}
+
+@test "remove_nodejs_typescript keeps the JavaScript notes" {
+  local tmpdir="${BATS_TEST_TMPDIR}/nodejs_javascript"
+  create_typescript_project "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  remove_nodejs_typescript
+  popd >/dev/null || return 1
+
+  assert_file_exists "${tmpdir}/nodejs-script"
+  assert_file_contains "${tmpdir}/AGENTS.md" "plain"
+  assert_file_not_contains "${tmpdir}/AGENTS.md" "compiled"
+}
+
 @test "process_nodejs_library is a no-op on files that are absent" {
   local tmpdir="${BATS_TEST_TMPDIR}/nodejs_library_empty"
   mkdir -p "${tmpdir}"
@@ -1406,6 +1484,16 @@ TOKENS
   assert_equal "${use_php_script}" "y"
 }
 
+@test "parse_args --nodejs-typescript selects TypeScript" {
+  parse_args --nodejs-typescript
+  assert_equal "${use_nodejs_typescript}" "y"
+}
+
+@test "parse_args --no-nodejs-typescript declines TypeScript" {
+  parse_args --no-nodejs-typescript
+  assert_equal "${use_nodejs_typescript}" "n"
+}
+
 @test "parse_args --nodejs-library selects the NodeJS library" {
   parse_args --nodejs-library
   assert_equal "${use_nodejs_library}" "y"
@@ -1716,6 +1804,27 @@ TOKENS
   assert_output_contains "acme-app"
 }
 
+@test "collect_noninteractive keeps the NodeJS script in JavaScript by default" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use TypeScript                 : n"
+}
+
+@test "collect_noninteractive selects TypeScript on request" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --nodejs-typescript
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use TypeScript                 : y"
+}
+
+@test "collect_noninteractive drops TypeScript without NodeJS" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-nodejs --nodejs-typescript
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "  Use TypeScript                 : n"
+}
+
 @test "collect_noninteractive keeps the NodeJS project an application by default" {
   parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
@@ -2023,6 +2132,23 @@ SETTINGS
   assert_file_not_contains "${tmpdir}/.claude/settings.json" '"Bash(npm start)"'
   assert_file_not_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run build)"'
   assert_file_not_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run spellcheck)"'
+}
+
+@test "process_claude_settings keeps the build rule for TypeScript without docs" {
+  local tmpdir="${BATS_TEST_TMPDIR}/claude_typescript"
+  mkdir -p "${tmpdir}"
+  create_claude_settings "${tmpdir}"
+
+  use_nodejs="y"
+  use_nodejs_typescript="y"
+  use_docs="n"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_claude_settings
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/.claude/settings.json" '"Bash(npm run build)"'
+  assert_file_not_contains "${tmpdir}/.claude/settings.json" '"Bash(npm start)"'
 }
 
 @test "process_claude_settings removes npm when neither NodeJS nor docs is selected" {
@@ -2820,12 +2946,23 @@ EOF
 }
 
 @test "collect_interactive asks whether the NodeJS project is a library" {
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\ny\ny\nn\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\ny\nn\ny\nn\n')"
 
   assert_success
   assert_output_contains "Use NodeJS                       : y"
+  assert_output_contains "  Use TypeScript                 : n"
   assert_output_contains "  Is it a library                : y"
   assert_output_contains "Use Shell                        : n"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --no-php --nodejs-library --no-shell'
+}
+
+@test "collect_interactive asks whether to use TypeScript" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\ny\ny\nn\nn\n')"
+
+  assert_success
+  assert_output_contains "  Use TypeScript                 : y"
+  assert_output_contains "  Is it a library                : n"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --no-php --nodejs-typescript --no-shell'
 }
 
 @test "collect_interactive skips the NodeJS library question without NodeJS" {

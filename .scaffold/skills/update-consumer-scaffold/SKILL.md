@@ -120,6 +120,7 @@ checkout for the full list).
 | `--no-php-command --no-php-script` | `composer.json` has no `bin` section - a class-only library |
 | `--phar` / `--no-phar`      | `box.json` exists                                           |
 | `--nodejs` / `--no-nodejs`  | `package.json` exists                                       |
+| `--nodejs-typescript`       | `tsconfig.json` exists in the root - a TypeScript project   |
 | `--nodejs-library`          | `.gitignore` lists `/package-lock.json` - a NodeJS library  |
 | `--shell` / `--no-shell`    | a `*.sh` command file and `tests/bats/` exist               |
 | `--docker` / `--no-docker`  | `Dockerfile` exists                                         |

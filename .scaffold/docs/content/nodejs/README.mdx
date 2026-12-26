@@ -29,6 +29,14 @@ A library commits no `package-lock.json`. CI installs with `npm install` on ever
 
 To set up a library, run `install.sh` with `--nodejs-library`. At the prompts instead, answer `y` to **Use NodeJS**, then `y` to **Is it a library**.
 
+## JavaScript or TypeScript
+
+`install.sh` writes the script in JavaScript by default. For TypeScript, run `install.sh` with `--nodejs-typescript` or answer `y` to its **Use TypeScript** prompt. Both languages work for an app and for a library.
+
+In a TypeScript project, you edit `nodejs-script.ts`. `npm run build` compiles it to `dist/nodejs-script.js`, which Git ignores. npm and the GitHub release ship the compiled file, so people run it with Node.js alone.
+
+The code and the tests are [ES modules](https://nodejs.org/api/esm.html) in both languages, so use `import` and `export`. The tests are JavaScript in both.
+
 ## Pages in this section
 
 Pick the page for your task:

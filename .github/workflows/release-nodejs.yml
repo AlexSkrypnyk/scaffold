@@ -51,6 +51,20 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      #;< TYPESCRIPT
+      #;< NODEJS_LIBRARY
+      # Only npm 11.10.0 or later applies 'min-release-age' from '.npmrc'.
+      - name: Install npm from the 'engines' floor
+        run: npm install --global --ignore-scripts "npm@$(node -p "require('./package.json').engines.npm.match(/[0-9]+\.[0-9]+\.[0-9]+/)[0]")"
+
+      #;> NODEJS_LIBRARY
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Compile TypeScript
+        run: npm run build
+
+      #;> TYPESCRIPT
       - name: Pack package
         run: |
           mkdir -p .package
@@ -59,7 +73,12 @@ jobs:
       - name: Collect release assets
         run: |
           mkdir -p .release
+          #;< !TYPESCRIPT
           cp nodejs-script .release/
+          #;> !TYPESCRIPT
+          #;< TYPESCRIPT
+          cp dist/nodejs-script.js .release/nodejs-script
+          #;> TYPESCRIPT
 
       - name: Generate checksums
         working-directory: .release
