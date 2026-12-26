@@ -30,7 +30,8 @@ Read `.claude/settings.local.json`, or create it. Find which of the following en
   "Bash(gh release view --repo AlexSkrypnyk/scaffold:*)",
   "Bash(gh release list --repo AlexSkrypnyk/scaffold:*)",
   "Bash(curl -fsSL https://getscaffold.dev/install.sh -o .claude/skills/update-consumer-scaffold/install.sh)",
-  "Bash(bash .claude/skills/update-consumer-scaffold/install.sh update:*)",
+  "Bash(bash .claude/skills/update-consumer-scaffold/install.sh update --dry-run)",
+  "Bash(bash .claude/skills/update-consumer-scaffold/install.sh update)",
   "Bash(composer install)",
   "Bash(composer lint)",
   "Bash(composer test)",
@@ -42,7 +43,7 @@ Read `.claude/settings.local.json`, or create it. Find which of the following en
 ]
 ```
 
-Add no wider entry, such as `Bash(git:*)` or `Bash(curl:*)`, because the file outlives the update.
+Add no wider entry, such as `Bash(git:*)` or `Bash(curl:*)`, because the file outlives the update. Never add an entry for `update` with `--from` or `--ref`: both options pick the code that runs, so the user approves each such command.
 
 If none are missing, go to step 1. Otherwise:
 
