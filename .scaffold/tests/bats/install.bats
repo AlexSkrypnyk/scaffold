@@ -3287,7 +3287,8 @@ create_template_tarball() {
     touch "${src}/pkg/.scaffold/README.md"
   fi
   if [ "${with_installer}" = "1" ]; then
-    echo "echo \"Installed with: \$*\"" >"${src}/pkg/install.sh"
+    # shellcheck disable=SC2016
+    echo 'echo "Installed with: $*"' >"${src}/pkg/install.sh"
   fi
   tar -czf "${out}" -C "${src}" pkg
 }
