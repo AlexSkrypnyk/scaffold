@@ -31,6 +31,7 @@ In the generated project, Git ignores the following paths:
 - On a PHP class library, `/composer.lock`
 - On a Node.js project, `/node_modules` and `/yarn.lock`
 - On a Node.js library, `/package-lock.json`
+- On a TypeScript project, `/dist`
 - When you select AI agents, `/.claude/settings.local.json` and `/.claude/skills/update-consumer-scaffold/`, both described in [AI integration](./ai-integration.mdx)
 
 A PHP command app, a PHP script and a Node.js app commit their lock files, so CI and every developer install the same dependency versions. A PHP class library leaves `composer.lock` out, and a Node.js library leaves `package-lock.json` out, because the projects that install a library resolve its versions.

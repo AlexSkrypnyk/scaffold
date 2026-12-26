@@ -145,14 +145,21 @@ composer test-coverage
 
 Single-file CLI script structure:
 
+[//]: # (#;< !TYPESCRIPT)
 - **Location:** `nodejs-script` file (or custom name)
+[//]: # (#;> !TYPESCRIPT)
+[//]: # (#;< TYPESCRIPT)
+- **Location:** `nodejs-script.ts` file (or custom name), compiled to
+  `dist/nodejs-script.js`
+[//]: # (#;> TYPESCRIPT)
+- **Modules:** ES modules - use `import` and `export`, not `require()`
 - **Dependencies:** None - self-contained
 - **Use for:** Simple utilities, deployment scripts, one-off tasks
 
 ### Environment Variables
 
 - `SCRIPT_QUIET=1` - Suppress output (useful in tests)
-- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when requiring file)
+- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when importing file)
 
 ### Testing Standalone Scripts
 
@@ -161,23 +168,33 @@ The script uses a testable pattern:
 - Business logic in `main()` function
 - Output through `verbose()` with internal buffer
 - Set `SCRIPT_QUIET=1` in tests, then assert on `verbose()` return value
+[//]: # (#;< TYPESCRIPT)
+- Tests are JavaScript and import the compiled `dist/nodejs-script.js`, which
+  `npm run test` builds first
+[//]: # (#;> TYPESCRIPT)
 
 Example test:
 
 ```js
-const assert = require('node:assert');
+import assert from 'node:assert';
+import { runMain } from './_helper.js';
 
-process.env.SCRIPT_QUIET = '1';
-process.env.SCRIPT_RUN_SKIP = '1';
-const { main, verbose } = require('./nodejs-script');
-main(['nodejs-script', 'arg1'], 2);
-assert.ok(verbose('').some((line) => line.includes('expected')));
+const output = await runMain('arg1');
+assert.ok(output.some((line) => line.includes('expected')));
 ```
 
 ### Commands
 
 ```bash
+[//]: # (#;< TYPESCRIPT)
+# Compile the script into dist/
+npm run build
+
+# Check the types and run all linters (TypeScript, ESLint, Prettier)
+[//]: # (#;> TYPESCRIPT)
+[//]: # (#;< !TYPESCRIPT)
 # Run all linters (ESLint, Prettier)
+[//]: # (#;> !TYPESCRIPT)
 npm run lint
 
 # Auto-fix code style issues

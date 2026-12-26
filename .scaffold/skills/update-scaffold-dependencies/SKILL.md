@@ -32,6 +32,7 @@ The docs sites are private and never installed by users, so their `engines.node`
 | Init test suite | `.scaffold/tests/phpunit/composer.json` and `composer.lock` | Composer, Step 2 |
 | Root Composer | `composer.json` and `composer.lock` | Composer, Step 3 |
 | Root npm | `package.json` and `package-lock.json` | npm, Step 4 |
+| TypeScript overlay | `.scaffold/nodejs-typescript/` `package.json` and `package-lock.json` | npm, Step 4 |
 | BATS helpers | `tests/bats/` and `.scaffold/tests/bats/` `package.json` and `package-lock.json` | npm, Step 4 |
 | Docs sites | `.scaffold/docs/` (getscaffold.dev) and `docs/` (the consumer starter), `package.json` and `package-lock.json` | npm, Step 5 |
 | Asciinema player | the `asciinema-player@x.y.z` URL and its 2 `sha384` integrity hashes in `AsciinemaPlayer.js` of both docs sites | Step 5 |
@@ -203,6 +204,22 @@ npm run lint
 npm test
 ```
 
+Then the TypeScript overlay, whose shared `devDependencies`, `engines` and `overrides` must equal the root's. Hold back `typescript` to the range in the `peerDependencies` of `typescript-eslint` (`npm view typescript-eslint peerDependencies`), and `@types/node` to the lowest supported Node.js major:
+
+```bash
+npx --yes npm-check-updates@latest --cwd .scaffold/nodejs-typescript --enginesNode --reject typescript,@types/node -u
+```
+
+```bash
+npm update --package-lock-only --ignore-scripts --min-release-age=3 --prefix .scaffold/nodejs-typescript
+```
+
+`NpmScriptsTest` installs, lints and tests a TypeScript project from the overlay:
+
+```bash
+composer --working-dir=.scaffold/tests/phpunit test -- --no-coverage --filter NpmScriptsTest
+```
+
 Then each BATS helper directory. `bats-helpers` is an npm alias (`npm:@drevops/bats-helpers@^2.0`), and npm-check-updates follows it; confirm with `npm view @drevops/bats-helpers version`:
 
 ```bash
@@ -220,7 +237,7 @@ npm update --ignore-scripts --prefix tests/bats
 Repeat npm-check-updates and `npm update` for `.scaffold/tests/bats`. `npm update` also moves transitive packages in each lock to the newest versions their ranges allow. Check the root `overrides` block as "Lock files" in `.scaffold/CLAUDE.md` describes. Stage the manifests, the locks and every file you fixed for a major, such as `eslint.config.js`, `nodejs-script` or `tests/nodejs/`:
 
 ```bash
-git add package.json package-lock.json eslint.config.js nodejs-script tests/nodejs tests/bats/package.json tests/bats/package-lock.json .scaffold/tests/bats/package.json .scaffold/tests/bats/package-lock.json
+git add package.json package-lock.json eslint.config.js nodejs-script tests/nodejs .scaffold/nodejs-typescript tests/bats/package.json tests/bats/package-lock.json .scaffold/tests/bats/package.json .scaffold/tests/bats/package-lock.json
 ```
 
 ```bash

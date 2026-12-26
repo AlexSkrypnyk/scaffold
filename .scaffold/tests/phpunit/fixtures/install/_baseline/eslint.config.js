@@ -1,10 +1,8 @@
-'use strict';
+import js from '@eslint/js';
+import prettierConfig from 'eslint-config-prettier';
+import globals from 'globals';
 
-const js = require('@eslint/js');
-const globals = require('globals');
-const prettierConfig = require('eslint-config-prettier');
-
-module.exports = [
+export default [
   {
     ignores: ['docs/**', 'node_modules/**', 'vendor/**', 'dist/**', '.logs/**'],
   },
@@ -13,7 +11,7 @@ module.exports = [
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: 2022,
-      sourceType: 'commonjs',
+      sourceType: 'module',
       globals: {
         ...globals.node,
       },

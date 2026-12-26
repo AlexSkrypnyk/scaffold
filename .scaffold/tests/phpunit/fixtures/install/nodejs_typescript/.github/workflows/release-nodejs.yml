@@ -1,0 +1,22 @@
+@@ -47,6 +47,12 @@
+           node-version: __VERSION__
+           package-manager-cache: false
+ 
++      - name: Install dependencies
++        run: npm ci --ignore-scripts
++
++      - name: Compile TypeScript
++        run: npm run build
++
+       - name: Pack package
+         run: |
+           mkdir -p .package
+@@ -55,7 +61,7 @@
+       - name: Collect release assets
+         run: |
+           mkdir -p .release
+-          cp nodejs-script .release/
++          cp dist/nodejs-script.js .release/nodejs-script
+ 
+       - name: Generate checksums
+         working-directory: .release

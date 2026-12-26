@@ -126,11 +126,22 @@ echo (new Example())->greet('World');
 [//]: # (#;> PHP_LIBRARY)
 [//]: # (#;> PHP)
 [//]: # (#;< NODEJS)
+[//]: # (#;< !TYPESCRIPT)
 Run the Node.js script:
 
 ```bash
 ./nodejs-script value/of/argument
 ```
+[//]: # (#;> !TYPESCRIPT)
+[//]: # (#;< TYPESCRIPT)
+Compile and run the Node.js script:
+
+```bash
+npm install
+npm run build
+node dist/nodejs-script.js value/of/argument
+```
+[//]: # (#;> TYPESCRIPT)
 
 [//]: # (#;> NODEJS)
 [//]: # (#;< SHELL)

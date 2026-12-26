@@ -86,6 +86,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command' => self::$tuiYes,
         'php_command_name' => 'star-forge',
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -100,6 +101,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_script' => self::$tuiYes,
         'php_script_name' => self::TUI_DEFAULT,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -132,6 +134,11 @@ final class InstallTest extends UnitTestCase {
         'shell_command_name' => self::TUI_SKIP,
       ],
     ];
+    yield 'nodejs typescript' => [
+      [
+        'use_nodejs_typescript' => self::$tuiYes,
+      ],
+    ];
     yield 'nodejs library' => [
       [
         'use_nodejs_library' => self::$tuiYes,
@@ -144,6 +151,7 @@ final class InstallTest extends UnitTestCase {
         'php_command_name' => self::TUI_SKIP,
         'use_php_command_build' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiYes,
       ],
@@ -156,6 +164,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -169,6 +178,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -185,6 +195,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -201,6 +212,7 @@ final class InstallTest extends UnitTestCase {
         'use_php_command_build' => self::TUI_SKIP,
         'use_php_script' => self::TUI_SKIP,
         'use_nodejs' => self::$tuiNo,
+        'use_nodejs_typescript' => self::TUI_SKIP,
         'use_nodejs_library' => self::TUI_SKIP,
         'use_shell' => self::$tuiNo,
         'shell_command_name' => self::TUI_SKIP,
@@ -332,6 +344,10 @@ final class InstallTest extends UnitTestCase {
     yield 'no phar' => [
       array_merge($identity, ['--no-phar']),
       'no_phar',
+    ];
+    yield 'nodejs typescript' => [
+      array_merge($identity, ['--nodejs-typescript']),
+      'nodejs_typescript',
     ];
     yield 'no docs' => [
       array_merge($identity, ['--no-docs']),
@@ -1154,6 +1170,8 @@ final class InstallTest extends UnitTestCase {
     yield 'php library without nodejs' => [['--no-php-command', '--no-php-script', '--no-nodejs'], FALSE, FALSE, TRUE];
     yield 'nodejs only' => [['--no-php'], FALSE, TRUE, FALSE];
     yield 'nodejs library' => [['--no-php', '--nodejs-library'], FALSE, FALSE, FALSE, TRUE];
+    yield 'nodejs typescript' => [['--no-php', '--nodejs-typescript'], FALSE, TRUE, FALSE];
+    yield 'nodejs typescript library' => [['--no-php', '--nodejs-typescript', '--nodejs-library'], FALSE, FALSE, FALSE, TRUE];
     yield 'php and nodejs libraries' => [['--no-php-command', '--no-php-script', '--nodejs-library'], FALSE, FALSE, TRUE, TRUE];
     yield 'php command with nodejs library' => [['--php-command', '--nodejs-library'], TRUE, FALSE, FALSE, TRUE];
     yield 'nodejs library flag without nodejs' => [['--no-php', '--no-nodejs', '--nodejs-library'], FALSE, FALSE, FALSE];
@@ -1817,6 +1835,7 @@ final class InstallTest extends UnitTestCase {
       'use_php_script' => self::TUI_SKIP,
       'php_script_name' => self::TUI_SKIP,
       'use_nodejs' => self::TUI_DEFAULT,
+      'use_nodejs_typescript' => self::TUI_DEFAULT,
       'use_nodejs_library' => self::TUI_DEFAULT,
       'use_shell' => self::TUI_DEFAULT,
       'shell_command_name' => self::TUI_DEFAULT,

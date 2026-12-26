@@ -17,7 +17,9 @@ The template provides the following:
 - **Error handling**: The code at the end of the file, called the entry point, calls `main()`. When `main()` throws an error, the entry point prints `ERROR:` and the message, then exits with code `1`.
 - **Buffered output**: `verbose()` records each message in an internal buffer and prints it to standard output. It returns the buffer, so a test can assert on the output.
 - **Quiet mode**: Set `SCRIPT_QUIET` to any non-empty value except `0` to stop `verbose()` printing. It still records the messages.
-- **Exports for tests**: The file exports `main()`, `printHelp()` and `verbose()`. The entry point runs only when Node.js runs the file directly, so `require()` loads the functions without running the entry point. To skip the entry point on a direct run too, set `SCRIPT_RUN_SKIP` to `1`.
+- **Exports for tests**: The file exports `main()`, `printHelp()` and `verbose()`. The entry point runs only when Node.js runs the file directly, so `import` loads the functions without running the entry point. To skip the entry point on a direct run too, set `SCRIPT_RUN_SKIP` to `1`.
+
+In a [TypeScript project](./README.mdx#javascript-or-typescript), the template is `nodejs-script.ts`, with the same features.
 
 ## Adapt the script
 
@@ -34,7 +36,7 @@ To adapt the script:
       ```
 
    2. In each of those files, replace `nodejs-script` with your filename, including the `prettier.overrides` entry in `package.json`.
-   3. Rename `nodejs-script` to your filename.
+   3. Rename `nodejs-script` to your filename. In a TypeScript project, rename `nodejs-script.ts` and keep the `.ts` extension.
 3. In the `if (argc < 2 || argc > 2) {` line in `main()`, change both `2` values to your argument count plus 1. For a script that takes 2 arguments, use `3`.
 4. Update the text in `printHelp()` with your script's usage.
 5. In `main()`, replace the `// Add the script logic here.` comment and the `verbose()` line after it with your script's logic.
@@ -45,6 +47,8 @@ To adapt the script:
    ./nodejs-script value/of/argument
    ```
 
+   In a TypeScript project, run `npm run build`, then `node dist/nodejs-script.js value/of/argument`.
+
    Confirm that the script prints the output of your logic. The unchanged template prints `Would execute script business logic with argument value/of/argument.`
 
 ## Test the script
@@ -54,3 +58,5 @@ The [`tests/nodejs`](https://github.com/AlexSkrypnyk/scaffold/tree/main/tests/no
 ## Ship the script
 
 `package.json` lists the script under `bin`, so npm links it into `node_modules/.bin` in projects that install your package. When you push a version tag, the [`Release Node.js`](./release.mdx) workflow attaches the script to the GitHub release for the tag. For a package without `"private": true` in `package.json`, the workflow also publishes it to npm.
+
+Anyone can download the script from the release and run it with Node.js 22.13 or later. Node.js picks the module system from the nearest `package.json` in the script's directory or its parents. If that file has `"type": "commonjs"`, the script fails with a syntax error. To run it there, rename it with the `.mjs` extension.

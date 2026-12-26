@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "target": "es2023",
+        "module": "nodenext",
+        "types": ["node"],
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "skipLibCheck": true,
+        "rootDir": ".",
+        "outDir": "dist"
+    },
+    "files": ["nodejs-script.ts"]
+}

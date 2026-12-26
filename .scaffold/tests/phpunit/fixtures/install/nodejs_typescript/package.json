@@ -1,0 +1,58 @@
+@@ -16,17 +16,18 @@
+         "test": "tests"
+     },
+     "bin": {
+-        "force-crystal": "./nodejs-script"
++        "force-crystal": "./dist/nodejs-script.js"
+     },
+     "files": [
+-        "nodejs-script"
++        "dist/nodejs-script.js"
+     ],
+     "scripts": {
+-        "lint": "eslint nodejs-script tests/nodejs eslint.config.js && prettier --check nodejs-script \"tests/nodejs/**/*.js\" eslint.config.js",
+-        "lint-fix": "eslint --fix nodejs-script tests/nodejs eslint.config.js && prettier --write nodejs-script \"tests/nodejs/**/*.js\" eslint.config.js",
+-        "test": "node --test tests/nodejs/*.test.js",
+-        "test-coverage": "c8 node --test tests/nodejs/*.test.js",
+-        "reset": "rm -Rf node_modules package-lock.json"
++        "build": "tsc",
++        "lint": "tsc --noEmit && eslint nodejs-script.ts tests/nodejs eslint.config.js && prettier --check nodejs-script.ts \"tests/nodejs/**/*.js\" eslint.config.js",
++        "lint-fix": "eslint --fix nodejs-script.ts tests/nodejs eslint.config.js && prettier --write nodejs-script.ts \"tests/nodejs/**/*.js\" eslint.config.js",
++        "test": "npm run build && node --test tests/nodejs/*.test.js",
++        "test-coverage": "npm run build && c8 node --test tests/nodejs/*.test.js",
++        "reset": "rm -Rf dist node_modules package-lock.json"
+     },
+     "engines": {
+         "npm": "__VERSION__",
+@@ -35,11 +36,14 @@
+     "dependencies": {},
+     "devDependencies": {
+         "@eslint/js": "__VERSION__",
++        "@types/node": "__VERSION__",
+         "c8": "__VERSION__",
+         "eslint": "__VERSION__",
+         "eslint-config-prettier": "__VERSION__",
+         "globals": "__VERSION__",
+-        "prettier": "__VERSION__"
++        "prettier": "__VERSION__",
++        "typescript": "__VERSION__",
++        "typescript-eslint": "__VERSION__"
+     },
+     "overrides": {
+         "test-exclude": {
+@@ -48,14 +52,6 @@
+         }
+     },
+     "prettier": {
+-        "singleQuote": true,
+-        "overrides": [
+-            {
+-                "files": "nodejs-script",
+-                "options": {
+-                    "parser": "babel"
+-                }
+-            }
+-        ]
++        "singleQuote": true
+     }
+ }

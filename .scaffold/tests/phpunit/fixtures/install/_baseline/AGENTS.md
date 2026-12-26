@@ -81,13 +81,14 @@ composer test-coverage
 Single-file CLI script structure:
 
 - **Location:** `nodejs-script` file (or custom name)
+- **Modules:** ES modules - use `import` and `export`, not `require()`
 - **Dependencies:** None - self-contained
 - **Use for:** Simple utilities, deployment scripts, one-off tasks
 
 ### Environment Variables
 
 - `SCRIPT_QUIET=1` - Suppress output (useful in tests)
-- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when requiring file)
+- `SCRIPT_RUN_SKIP=1` - Skip execution (useful when importing file)
 
 ### Testing Standalone Scripts
 
@@ -100,13 +101,11 @@ The script uses a testable pattern:
 Example test:
 
 ```js
-const assert = require('node:assert');
+import assert from 'node:assert';
+import { runMain } from './_helper.js';
 
-process.env.SCRIPT_QUIET = '1';
-process.env.SCRIPT_RUN_SKIP = '1';
-const { main, verbose } = require('./nodejs-script');
-main(['nodejs-script', 'arg1'], 2);
-assert.ok(verbose('').some((line) => line.includes('expected')));
+const output = await runMain('arg1');
+assert.ok(output.some((line) => line.includes('expected')));
 ```
 
 ### Commands

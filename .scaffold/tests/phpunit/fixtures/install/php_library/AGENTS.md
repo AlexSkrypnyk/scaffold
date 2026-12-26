@@ -34,7 +34,7 @@
  ### Namespace Structure
  
  - Source code: `YodasHut\App\`
-@@ -136,15 +132,6 @@
+@@ -135,15 +131,6 @@
  
  
  ```bash
@@ -50,7 +50,7 @@
  # Clean and reinstall dependencies
  composer reset # removes installed dependencies and composer.lock
  composer install
-@@ -211,8 +198,6 @@
+@@ -210,8 +197,6 @@
  Key workflows:
  
  - `.github/workflows/test-php.yml` - PHP testing

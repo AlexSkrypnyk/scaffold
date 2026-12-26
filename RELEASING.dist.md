@@ -141,6 +141,10 @@ To set up trusted publishing before the first release:
 2. From your machine, publish the version that `package.json` holds. The workflow publishes every later version:
 
    ```bash
+[//]: # (#;< TYPESCRIPT)
+   npm install
+   npm run build
+[//]: # (#;> TYPESCRIPT)
    npm publish --access public
    ```
 

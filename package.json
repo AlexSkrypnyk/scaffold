@@ -9,6 +9,7 @@
         "url": "https://yournamespace.com"
     },
     "contributors": [],
+    "type": "module",
     "repository": "github:yournamespace/yourproject",
     "bugs": "https://github.com/yournamespace/yourproject/issues",
     "directories": {

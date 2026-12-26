@@ -94,7 +94,13 @@ Content blocks can be conditionally included/excluded using special tokens:
   tag-push steps of `RELEASING.dist.md`
 - `NODEJS_LIBRARY` - The commented `/package-lock.json` rule in `.gitignore`,
   uncommented for a NodeJS library (`--nodejs-library`), and the npm install
-  step of `test-nodejs.yml`. Both are removed for an application
+  step of `test-nodejs.yml` and, with TypeScript, `release-nodejs.yml`. All are
+  removed for an application
+- `TYPESCRIPT` - What applies only to a Node.js project in TypeScript
+  (`--nodejs-typescript`); `!TYPESCRIPT` marks its JavaScript counterpart.
+  They aren't named `NODEJS_*`, because removing `NODEJS` would prefix-match
+  them. Every block sits inside a `NODEJS` block or a Node.js file, so
+  `remove_nodejs()` removes them with it
 - `REGISTRY_GHCR` and `REGISTRY_DOCKERHUB` - The registry login steps, the
   `packages: write` permission and the registry notes of the Docker workflows
   and docs. `process_docker_registry()` keeps the family of the selected
@@ -238,10 +244,35 @@ and `test-nodejs.yml` installs with `npm ci`.
 The **Is it a library** prompt follows **Use NodeJS** (`--nodejs-library`,
 off by default). For a Node.js library, `process_nodejs_library()` deletes
 `package-lock.json`, uncomments `/package-lock.json` in the `NODEJS_LIBRARY`
-block of `.gitignore`, switches `test-nodejs.yml` to `npm install`, because
+block of `.gitignore`, switches the workflows to `npm install`, because
 `npm ci` refuses to run without a lock, and disables Renovate updates to the
 root `dependencies`. An application drops the blocks in
 `remove_nodejs_library()`. The script and its tests are the same in both.
+
+### TypeScript overlay
+
+The **Use TypeScript** prompt follows **Use NodeJS** (`--nodejs-typescript`,
+off by default). `.scaffold/nodejs-typescript/` holds the files that differ in
+a TypeScript project: the script, `package.json` with its lock file,
+`tsconfig.json` and `eslint.config.js`. `process_nodejs_typescript()` copies
+them over the root files, deletes `nodejs-script` and points `.c8rc.json` and
+`tests/nodejs/_helper.js` at `dist/nodejs-script.js`. The tests stay in
+JavaScript and run the compiled script. It runs before
+`process_nodejs_library()`, so the 2 options combine.
+
+- Apply every change of the root `nodejs-script`, `package.json` or
+  `eslint.config.js` to the overlay too. `NpmScriptsTest` fails when the shared
+  parts of the 2 manifests differ.
+- Pin `typescript` to an exact version, because a TypeScript library commits no
+  lock file and its release runs the compiler. Keep the version inside the range
+  that the `peerDependencies` of `typescript-eslint` allow.
+- `@types/node` stays on the lowest supported Node.js major.
+- Refresh the lock with `npm install --package-lock-only --ignore-scripts` and
+  check it with `npm audit --package-lock-only`, both with
+  `--prefix .scaffold/nodejs-typescript`. The overlay has no `.npmrc`, so add
+  `--min-release-age=3` to the install.
+
+### Library installs and dependency age
 
 `npm install` resolves fresh on every library run, so the `NODEJS_LIBRARY`
 step of `test-nodejs.yml` first installs npm at the `engines.npm` floor. The
@@ -341,9 +372,10 @@ The repository holds 2 groups of test suites. The template's own suites live in
 
 1. **Template PHPUnit suite** - `.scaffold/tests/phpunit/`
   - `InstallTest` runs `install.sh` and compares the result with the fixtures
-  - `ComposerScriptsTest`, `ReleaseWorkflowTest`, `ShellCoverageTest`,
-    `UpdateAssetsTest` and `WorkflowPolicyTest` cover the Composer scripts, the
-    release workflows, the coverage exclusion markers in the shell files,
+  - `ComposerScriptsTest`, `NpmScriptsTest`, `ReleaseWorkflowTest`,
+    `ShellCoverageTest`, `UpdateAssetsTest` and `WorkflowPolicyTest` cover the
+    Composer scripts, the npm scripts of generated projects, the release
+    workflows, the coverage exclusion markers in the shell files,
     `update-assets.php` and the workflow policy
 
 2. **Template BATS suite** - `.scaffold/tests/bats/`
@@ -497,12 +529,12 @@ tracked `.gitattributes` and warns about a patch in it.
 
 Each test scenario in `InstallTest.php` validates a specific configuration:
 
-- `_baseline` - Default answers. Docker, GitHub Actions linting, Windows and the
-  Node.js library are off by default
+- `_baseline` - Default answers. Docker, GitHub Actions linting, Windows, the
+  Node.js library and TypeScript are off by default
 - `name` - Custom namespace/project/author names
 - `license_mit`, `license_proprietary` - Licenses other than the GPL-3.0 default
 - `php_command`, `php_script`, `php_library`, `nodejs`, `nodejs_library`,
-  `shell` - Individual language selections
+  `nodejs_typescript`, `shell` - Individual language selections
 - `no_languages` - No languages selected
 - `docker`, `docker_custom_image_name`, `docker_dockerhub` - Docker enabled,
   with the default and a custom image name on GHCR, and on Docker Hub

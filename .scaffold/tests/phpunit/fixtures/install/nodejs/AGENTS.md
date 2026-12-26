@@ -69,7 +69,7 @@
  ## NodeJS Application Architecture
  
  ### Standalone Single-File Script
-@@ -124,99 +60,6 @@
+@@ -123,99 +59,6 @@
  # Run tests with coverage (reports in .logs/)
  npm run test-coverage
  ```

@@ -1,0 +1,57 @@
+{
+    "name": "@yournamespace/yourproject",
+    "version": "0.1.0",
+    "description": "Provides yourproject functionality.",
+    "license": "GPL-3.0-or-later",
+    "author": {
+        "name": "Your Name",
+        "email": "yourproject@yournamespace.com",
+        "url": "https://yournamespace.com"
+    },
+    "contributors": [],
+    "type": "module",
+    "repository": "github:yournamespace/yourproject",
+    "bugs": "https://github.com/yournamespace/yourproject/issues",
+    "directories": {
+        "test": "tests"
+    },
+    "bin": {
+        "yourproject": "./dist/nodejs-script.js"
+    },
+    "files": [
+        "dist/nodejs-script.js"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "lint": "tsc --noEmit && eslint nodejs-script.ts tests/nodejs eslint.config.js && prettier --check nodejs-script.ts \"tests/nodejs/**/*.js\" eslint.config.js",
+        "lint-fix": "eslint --fix nodejs-script.ts tests/nodejs eslint.config.js && prettier --write nodejs-script.ts \"tests/nodejs/**/*.js\" eslint.config.js",
+        "test": "npm run build && node --test tests/nodejs/*.test.js",
+        "test-coverage": "npm run build && c8 node --test tests/nodejs/*.test.js",
+        "reset": "rm -Rf dist node_modules package-lock.json"
+    },
+    "engines": {
+        "npm": ">=11.21.3",
+        "node": "^22.13.0 || >=24"
+    },
+    "dependencies": {},
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/node": "^22.20.8",
+        "c8": "^12.0.0",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "globals": "^17.15.1",
+        "prettier": "^3.10.3",
+        "typescript": "6.0.3",
+        "typescript-eslint": "^8.77.0"
+    },
+    "overrides": {
+        "test-exclude": {
+            "glob": "^14.0.9",
+            "minimatch": "^11.0.22"
+        }
+    },
+    "prettier": {
+        "singleQuote": true
+    }
+}

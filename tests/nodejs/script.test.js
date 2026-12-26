@@ -1,13 +1,11 @@
-'use strict';
-
 /**
  * @file
  * Unit tests for nodejs-script.
  */
 
-const { test } = require('node:test');
-const assert = require('node:assert');
-const { runMain } = require('./_helper');
+import assert from 'node:assert';
+import { test } from 'node:test';
+import { runMain } from './_helper.js';
 
 const cases = [
   { args: 'help', expected: 'NodeJS CLI script template.' },
@@ -30,14 +28,14 @@ const cases = [
 ];
 
 for (const item of cases) {
-  test(`main() with ${JSON.stringify(item.args)}`, () => {
+  test(`main() with ${JSON.stringify(item.args)}`, async () => {
     if (item.error) {
-      assert.throws(() => runMain(item.args), { message: item.error });
+      await assert.rejects(runMain(item.args), { message: item.error });
 
       return;
     }
 
-    const output = runMain(item.args);
+    const output = await runMain(item.args);
     assert.ok(
       output.some((line) => line.includes(item.expected)),
       `Expected output to contain "${item.expected}".`,

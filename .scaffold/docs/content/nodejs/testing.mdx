@@ -17,6 +17,8 @@ To run all the tests, run the following command in your project root:
 npm run test
 ```
 
+In a [TypeScript project](./README.mdx#javascript-or-typescript), this command first compiles `nodejs-script.ts`, and the tests run the compiled `dist/nodejs-script.js`.
+
 Confirm that the summary at the end of the output reports `fail 0` and that the command exits with code `0`.
 
 ## Write tests
@@ -25,7 +27,7 @@ Confirm that the summary at the end of the output reports `fail 0` and that the 
 
 [`_helper.js`](https://github.com/AlexSkrypnyk/scaffold/blob/main/tests/nodejs/_helper.js) provides 2 helpers that run the script:
 
-- `runMain()` loads the script with `require()` and calls `main()` in the test process. It returns the buffered output, so a test asserts on it without spawning a process.
+- `runMain()` loads the script with `import()` and calls `main()` in the test process. It returns a promise of the buffered output, so call it with `await`.
 - `runScript()` runs the script as a separate process. It returns the exit code and the output.
 
 Each example test file uses 1 of the helpers:
@@ -45,7 +47,7 @@ To run the tests and generate the coverage reports, run the following command af
 npm run test-coverage
 ```
 
-With the settings in [`.c8rc.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.c8rc.json), c8 measures coverage of `nodejs-script` and writes the following reports:
+With the settings in [`.c8rc.json`](https://github.com/AlexSkrypnyk/scaffold/blob/main/.c8rc.json), c8 measures coverage of `nodejs-script`, or of `dist/nodejs-script.js` in a TypeScript project, and writes the following reports:
 
 | Format | Output |
 |--------|--------|
