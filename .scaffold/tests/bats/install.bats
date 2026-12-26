@@ -3166,44 +3166,6 @@ EOF
   assert_failure
 }
 
-@test "bootstrapped_script prefers install.sh" {
-  local tmpdir="${BATS_TEST_TMPDIR}/both"
-  mkdir -p "${tmpdir}"
-  touch "${tmpdir}/install.sh" "${tmpdir}/init.sh"
-
-  pushd "${tmpdir}" >/dev/null || return 1
-  run bootstrapped_script
-  popd >/dev/null || return 1
-
-  assert_success
-  assert_output "./install.sh"
-}
-
-@test "bootstrapped_script falls back to init.sh" {
-  local tmpdir="${BATS_TEST_TMPDIR}/legacy"
-  mkdir -p "${tmpdir}"
-  touch "${tmpdir}/init.sh"
-
-  pushd "${tmpdir}" >/dev/null || return 1
-  run bootstrapped_script
-  popd >/dev/null || return 1
-
-  assert_success
-  assert_output "./init.sh"
-}
-
-@test "bootstrapped_script defaults to install.sh" {
-  local tmpdir="${BATS_TEST_TMPDIR}/none"
-  mkdir -p "${tmpdir}"
-
-  pushd "${tmpdir}" >/dev/null || return 1
-  run bootstrapped_script
-  popd >/dev/null || return 1
-
-  assert_success
-  assert_output "./install.sh"
-}
-
 @test "resolve_archive_url prefers SCAFFOLD_ARCHIVE_URL" {
   SCAFFOLD_ARCHIVE_URL="file:///tmp/local.tar.gz"
   archive_ref="1.2.3"
@@ -3315,6 +3277,7 @@ EOF
 create_template_tarball() {
   local out="${1}"
   local with_scaffold="${2:-1}"
+  local with_installer="${3:-1}"
   local src="${BATS_TEST_TMPDIR}/template_src"
   rm -rf "${src}"
   mkdir -p "${src}/pkg"
@@ -3322,6 +3285,10 @@ create_template_tarball() {
   if [ "${with_scaffold}" = "1" ]; then
     mkdir -p "${src}/pkg/.scaffold"
     touch "${src}/pkg/.scaffold/README.md"
+  fi
+  if [ "${with_installer}" = "1" ]; then
+    # shellcheck disable=SC2016
+    echo 'echo "Installed with: $*"' >"${src}/pkg/install.sh"
   fi
   tar -czf "${out}" -C "${src}" pkg
 }
@@ -3360,6 +3327,24 @@ create_template_tarball() {
   assert_file_not_exists "${target}/composer.json"
 }
 
+@test "fetch_and_stage_template fails on a template without install.sh" {
+  local archive="${BATS_TEST_TMPDIR}/no_installer.tar.gz"
+  create_template_tarball "${archive}" 1 0
+
+  local target="${BATS_TEST_TMPDIR}/no_installer_target"
+  mkdir -p "${target}"
+
+  pushd "${target}" >/dev/null || return 1
+  run fetch_and_stage_template "file://${archive}"
+  popd >/dev/null || return 1
+
+  assert_failure
+  assert_output_contains "Error: the downloaded archive has no 'install.sh'. Use Scaffold 1.5.0 or later."
+  assert_dir_not_exists "${target}/.scaffold-bootstrap"
+  assert_dir_not_exists "${target}/.scaffold"
+  assert_file_not_exists "${target}/composer.json"
+}
+
 @test "fetch_and_stage_template fails when the download fails" {
   local target="${BATS_TEST_TMPDIR}/download_fail_target"
   mkdir -p "${target}"
@@ -3371,6 +3356,25 @@ create_template_tarball() {
   assert_failure
   assert_output_contains "failed to download"
   assert_dir_not_exists "${target}/.scaffold-bootstrap"
+}
+
+@test "bootstrap_template runs install.sh of the archive with the same arguments" {
+  local archive="${BATS_TEST_TMPDIR}/bootstrap.tar.gz"
+  create_template_tarball "${archive}"
+
+  local target="${BATS_TEST_TMPDIR}/bootstrap_target"
+  mkdir -p "${target}"
+  SCAFFOLD_ARCHIVE_URL="file://${archive}"
+  interactive=0
+
+  pushd "${target}" >/dev/null || return 1
+  run bootstrap_template --name=acme-app --yes
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_output_contains "Downloading Scaffold from file://${archive}"
+  assert_output_contains "Installed with: --name=acme-app --yes"
+  assert_dir_exists "${target}/.scaffold"
 }
 
 @test "bootstrap_template fails without tar" {

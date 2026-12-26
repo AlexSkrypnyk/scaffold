@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEV_INSTALLER, STATIC_DIR, TARGETS, copyInstaller } from '../../scripts/copy-installer';
+import { DEV_INSTALLER, STATIC_DIR, copyInstaller } from '../../scripts/copy-installer';
 
 describe('copyInstaller', () => {
   let copy;
@@ -19,17 +19,17 @@ describe('copyInstaller', () => {
   test.each([
     ['an unset version', undefined],
     ['an empty version', ''],
-  ])('copies the development installer to every target with %s', (name, version) => {
+  ])('copies the development installer with %s', (name, version) => {
     expect(copyInstaller(version, '/site/static')).toBe(DEV_INSTALLER);
 
-    expect(copy.mock.calls).toEqual(TARGETS.map((target) => [DEV_INSTALLER, path.join('/site/static', target)]));
+    expect(copy.mock.calls).toEqual([[DEV_INSTALLER, path.join('/site/static', 'install.sh')]]);
     expect(remove).not.toHaveBeenCalled();
   });
 
-  test('removes every target in a release build', () => {
+  test('removes the installer in a release build', () => {
     expect(copyInstaller('1.5.0', '/site/static')).toBeNull();
 
-    expect(remove.mock.calls).toEqual(TARGETS.map((target) => [path.join('/site/static', target), { force: true }]));
+    expect(remove.mock.calls).toEqual([[path.join('/site/static', 'install.sh'), { force: true }]]);
     expect(copy).not.toHaveBeenCalled();
   });
 
@@ -38,10 +38,6 @@ describe('copyInstaller', () => {
 
     expect(copy).toHaveBeenCalledWith(DEV_INSTALLER, path.join(STATIC_DIR, 'install.sh'));
   });
-});
-
-test('serves the installer as install.sh and init.sh', () => {
-  expect(TARGETS).toEqual(['install.sh', 'init.sh']);
 });
 
 test('the development installer exists', () => {
