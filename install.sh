@@ -2617,16 +2617,16 @@ github_read_linked_projects() {
 }
 
 ##
-# Check whether an open project is linked to the repository.
+# Check whether an open project is, or can be, linked to the repository.
 #
-# A repository without the Projects setting is not read. Projects that the
-# token cannot read count as not linked.
+# A repository without the Projects setting is not read. A failed read counts
+# as linked, because the token may have no access to the projects.
 #
 github_has_linked_project() {
   [ "$(github_state has_projects)" = "true" ] || return 1
 
   local output
-  output="$(github_read_linked_projects 'any(.data.repositoryOwner.repository.projectsV2.nodes[]?; . != null and (.closed | not))')" || return 1
+  output="$(github_read_linked_projects 'any(.data.repositoryOwner.repository.projectsV2.nodes[]?; . != null and (.closed | not))')" || return 0
 
   [ "${output}" = "true" ]
 }

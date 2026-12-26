@@ -2251,7 +2251,8 @@ new_In review In review PURPLE"
   GH_FAIL_MATCH="api graphql *"
   GH_FAIL_OUTPUT="gh: Resource not accessible by personal access token"
   run github_desired_settings
-  assert_output_contains "has_projects=false"
+  assert_success
+  assert_output_not_contains "has_projects"
 
   github_project="y"
   run github_desired_settings
