@@ -148,6 +148,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     case "$*" in
       "release view "*" --json assets "*) cat "${STUB_DIR}/assets" ;;
       "release view "*" --json isDraft "*) echo 'draft' ;;
+      "api "*"/compare/main...abc "*) echo 'behind' ;;
       "run list --workflow release-php.yml "*) echo '1' ;;
       "run download "*) mkdir -p "${RUNNER_TEMP}/assets" ;;
       "api "*"/commits/refs/tags/"*) echo "${GITHUB_SHA}" ;;
@@ -171,6 +172,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
       'RUNNER_TEMP' => $dir . '/runner',
       'GH_REPO' => 'yodashut/force-crystal',
       'GITHUB_SHA' => 'abc',
+      'DEFAULT_BRANCH' => 'main',
       'TAG' => '1.2.3',
     ]);
 
