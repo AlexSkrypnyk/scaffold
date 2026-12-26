@@ -105,6 +105,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     part of this surface, because `update` runs their installers with the project's answers. Enforced: `install.sh`
     `update_generate`.
   - I38 Migration notes are printed and never run. Enforced: `install.sh` `update_print_migrations`.
+  - I40 A run started by hand adds no required check to the default branch ruleset. Enforced: `install.sh`
+    `github_compute_checks`.
 - sinks: `tar` extraction and re-exec, the installers that `update` runs, files of the updated project, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
 
@@ -146,7 +148,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S3 CI workflows
 - paths: `.github/workflows/test-*.yml`, `.github/workflows/scaffold-test.yml`, `.github/workflows/audit.yml`, `.github/workflows/assign-author.yml`
 - reached by: P1, P2, P3
-- input: PR code, titles, file names, test and coverage output, third-party tools
+- input: PR code, titles, file names, test and coverage output, third-party tools, and the head branch name, which only
+  selects the test matrix entries in an expression
 - invariants:
   - I9 Every workflow sets `permissions: {}`, every job its own permissions, every action a commit SHA and every
     checkout `persist-credentials: false`. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
