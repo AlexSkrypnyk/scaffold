@@ -14,9 +14,9 @@ Scaffold ships configuration for AI coding agents, so an agent can work in a gen
 
 `AGENTS.md` holds the project's architecture and coding conventions for AI coding agents. It also lists the commands that lint, test and build the project. The file follows the [AGENTS.md](https://agents.md/) convention. `install.sh` trims the template's [`AGENTS.md`](https://github.com/AlexSkrypnyk/scaffold/blob/main/AGENTS.md) to the features you select.
 
-The generated file's "Updating from the template" section holds the steps for pulling the template's latest infrastructure into the project. When you ask your agent to "update scaffold", the agent fetches the `update-consumer-scaffold` skill into `.claude/skills/update-consumer-scaffold/` and runs it. The project's `.gitignore` lists that directory, so the skill stays out of commits.
+The generated file's "Updating from the template" section holds the steps for pulling the template's latest infrastructure into the project. When you ask your agent to "update scaffold", the agent fetches the `update-consumer-scaffold` skill into `.claude/skills/update-consumer-scaffold/` and follows it. The project's `.gitignore` lists that directory, so the skill stays out of commits.
 
-The skill takes the project's answers from [`.scaffold.json`](./README.mdx#repeat-an-install). A project created before Scaffold 2.0 has no such file, so the skill works the answers out from the project's files, asks you to confirm them and saves them for the next update.
+With the skill, the agent runs the [`install.sh update`](./update.mdx) command, resolves the conflicts, runs the project's checks and opens a pull request. It asks you to confirm the versions before it changes a file.
 
 ## `CLAUDE.md`
 

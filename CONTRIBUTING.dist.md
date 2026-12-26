@@ -112,10 +112,18 @@ To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of openi
 
 Only the project's maintainers need the steps in this section.
 
-[//]: # (#;< AI)
 ### Update from the template
 
-To pull the latest infrastructure from the Scaffold template into this project, ask Claude Code to "update scaffold". Claude Code follows the instructions in [`AGENTS.md`](AGENTS.md).
+To merge the changes of the latest Scaffold release into this project, run the following command in the project's root directory, on a new branch with no uncommitted changes:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+```
+
+The command never commits. It marks a clash with a local edit with git conflict markers, and its summary lists the files to compare by hand. [Update a project](https://getscaffold.dev/update) describes the steps after it.
+
+[//]: # (#;< AI)
+Or ask your AI agent to "update scaffold". The agent follows the instructions in [`AGENTS.md`](AGENTS.md).
 
 [//]: # (#;> AI)
 ### Configure the GitHub repository

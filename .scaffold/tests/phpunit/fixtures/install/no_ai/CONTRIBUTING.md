@@ -1,10 +1,8 @@
-@@ -73,10 +73,6 @@
+@@ -83,8 +83,6 @@
  
- Only the project's maintainers need the steps in this section.
+ The command never commits. It marks a clash with a local edit with git conflict markers, and its summary lists the files to compare by hand. [Update a project](https://getscaffold.dev/update) describes the steps after it.
  
--### Update from the template
--
--To pull the latest infrastructure from the Scaffold template into this project, ask Claude Code to "update scaffold". Claude Code follows the instructions in [`AGENTS.md`](AGENTS.md).
+-Or ask your AI agent to "update scaffold". The agent follows the instructions in [`AGENTS.md`](AGENTS.md).
 -
  ### Configure the GitHub repository
  

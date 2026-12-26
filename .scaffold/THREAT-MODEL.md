@@ -3,7 +3,8 @@
 
 ## System
 Scaffold is a GitHub template repository. `install.sh` turns a copy of it into a PHP, Node.js or shell project and,
-with `./install.sh github`, configures that project's GitHub repository. It is also fetched and piped into `bash`
+with `./install.sh github`, configures that project's GitHub repository. `install.sh update` runs the installers of 2
+versions and merges their difference into an existing project. It is also fetched and piped into `bash`
 from getscaffold.dev and from the release assets. The template ships CI and release workflows, release and security
 docs, AI agent settings and skills, and example code into every generated project. `.scaffold/` (tests, fixtures,
 the getscaffold.dev docs site, maintainer skills) is deleted at init, but its workflows and docs site run in this
@@ -71,7 +72,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S1 Installer
 - paths: `install.sh`, `.scaffold/installer/**`
 - reached by: P3, P5, and P1 and P2 through a merged change to a project's `.scaffold.json`
-- input: the template archive, options and prompt answers, the answers file passed as `--answers`, `SCAFFOLD_ARCHIVE_URL`,
+- input: the template archive, options and prompt answers, the answers file passed as `--answers` or read by `update`,
+  the files of the updated project, `SCAFFOLD_ARCHIVE_URL`,
   `SCAFFOLD_GITHUB_TOKEN`, and the titles, fields and options of GitHub projects linked to the repository, which P2 can edit
 - invariants:
   - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
@@ -93,7 +95,17 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     `apply_answers`.
   - I34 A custom file name or Docker image name holds only characters that are safe in a path, a workflow command
     and a permission rule. Enforced: `install.sh` `validate_custom_names`.
-- sinks: `tar` extraction and re-exec, `gh api` writes to repository settings, GraphQL mutations that create, link and
+  - I35 An update takes only a release version from `.scaffold.json`, never a commit, because GitHub serves the commits
+    of forks under the template's URL. Enforced: `install.sh` `update_resolve_from`.
+  - I36 An update writes only to regular files inside the project, never through a symbolic link, and never replaces a
+    file that git doesn't track. Enforced: `install.sh` `update_file`, `update_lock`.
+  - I37 The installers that an update runs get neither the token nor `SCAFFOLD_ARCHIVE_URL`. Enforced: `install.sh`
+    `update_generate`.
+  - I39 An update passes no answer with `!` to an installer that doesn't escape its `sed` values. Older releases are
+    part of this surface, because `update` runs their installers with the project's answers. Enforced: `install.sh`
+    `update_generate`.
+  - I38 Migration notes are printed and never run. Enforced: `install.sh` `update_print_migrations`.
+- sinks: `tar` extraction and re-exec, the installers that `update` runs, files of the updated project, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
 
 ### S2 Release workflows
@@ -167,11 +179,11 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S6 Agent settings and skills
 - paths: `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `.scaffold/skills/**`
 - reached by: P6, P1, P3
-- input: text the agent reads, permission entries, the PHP namespace the update skill copies from `composer.json` into
-  the `install.sh` command, the answers in the project's `.scaffold.json`
+- input: text the agent reads, permission entries, the summary and the migration notes that `install.sh update` prints,
+  the answers in the project's `.scaffold.json`
 - invariants:
   - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
-  - I14 The update skill grants exact commands and removes them. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 13.
+  - I14 The update skill grants exact commands and removes them. `update` with `--from` or `--ref` always prompts. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 7.
 - sinks: `.claude/settings.local.json`, commands run without approval
 
 ### S7 Example code

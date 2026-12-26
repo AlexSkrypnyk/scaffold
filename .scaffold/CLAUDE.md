@@ -26,8 +26,8 @@ The initialization script performs 3 main operations:
   - `YourNamespace\YourProject` → PHP namespace, replaced as 1 unit in its PHP
     form and in its JSON form (`\\`). `php_namespace_default()` joins the
     namespace and the project name, or keeps the namespace alone when both
-    match. `--php-namespace` overrides it, which the `update-consumer-scaffold`
-    skill uses to keep the namespace of an existing project
+    match. `--php-namespace` overrides it, which the `update` command uses to
+    keep the namespace of an existing project
   - `Your Name` → User's author name
   - `yournamespace/yourdockerimage` → Docker image reference, used only in
     Docker references (Docker workflows, `DOCKER` blocks, Claude `docker`
@@ -47,11 +47,29 @@ When `install.sh` runs without the template present (for example fetched and pip
 
 Every install ends with `write_answers()`, which saves the template version and every answer to `.scaffold.json` in the project. `--answers=FILE` reads the file back: `load_answers()` turns each key into the option of the same name, and `parse_args()` parses those options before the command-line ones, so the command line wins. The file is flat JSON with 1 key per line, because `install.sh` can't rely on `jq`.
 
-- **Adding an `install.sh` option that changes the project means adding a row to `ANSWERS`.** The table drives the writer, the reader and the check for missing answers. Give a yes/no option both its `--x` and `--no-x` forms. Add the option to the detection table of the `update-consumer-scaffold` skill too.
+- **Adding an `install.sh` option that changes the project means adding a row to `ANSWERS`.** The table drives the writer, the reader and the check for missing answers. Give a yes/no option both its `--x` and `--no-x` forms. An update stops and asks for the answer when the project's file has none.
 - Never add a variable that holds a secret. Leave out the GitHub options, because they describe the repository. The owner also reaches links and `CODEOWNERS`, but `origin` supplies it on an update, and a saved one would stop the update of a transferred repository.
 - An absent key means that the file predates the option. `require_answers()` then stops the run and asks for the option, because its default could change the project. An empty string means that the answer didn't apply.
 
 `resolve_template_source()` finds the version. `.scaffold/archive.txt` carries git `export-subst` placeholders, set in `.scaffold/.gitattributes`, so every archive GitHub builds names its own tag and commit. A release installer overwrites the file with its stamped version after it downloads the archive. A clone of the template asks git instead. A repository made with **Use this template** has neither, so it records `dev` and no commit.
+
+### Project updates
+
+`install.sh update` merges the template's changes into an existing project. `update_main()` generates the project's version (the base) and the new version (the target) under `.git/scaffold-update-<pid>/`, each with its own installer and the same answers. `update_merge()` then merges every file that differs between them with `git merge-file`. The project's working tree gets only the result.
+
+- **Project-owned files.** `update_is_project_file()` lists the files an update never touches: the example code, its tests, the docs content and `LICENSE`. Add a new example file to it, or an update brings the example back into every project.
+- **Lock files.** `update_lock()` takes the template's lock file only when the project didn't change the manifest. Otherwise the summary prints the command that refreshes it.
+- **Versions.** Only a release version is read from `.scaffold.json`. GitHub serves the commits of forks under the template's own URL, so a commit in that file could hold any code, and the user has to pass it as `--from`.
+- **Projects without `.scaffold.json`.** `detect_answers()` reads the answers from the project's files. It covers the options of 1.x only, so a new option needs no detection.
+- **Older installers.** `update_generate()` drops the options that a version's installer doesn't have. Keep the `--name)` and `--name=*)` case patterns of `parse_args()`, because `installer_supports()` looks for them.
+
+`UpdateTest` runs updates of whole projects, 1.x tags included, and `install-update.bats` covers the functions.
+
+#### Migrations
+
+A merge applies every change of a file that the template owns, so those need no migration. Describe any other step in `.scaffold/migrations/<version>.md`, such as a change the project has to make in its own code. An update prints the notes of every version after the project's own, up to the new one.
+
+Notes are text only, and an update never runs code from them. Start the file with a `Steps for Scaffold <version>` line, then write 1 bullet per step. Open each bullet with the projects it applies to, and name the exact command or edit.
 
 ### Token system for conditional content
 
@@ -182,8 +200,8 @@ current year, and `process_internal()` replaces `Your Name`. The fixtures hold
 `__YEAR__` in place of the year.
 
 To add a license, add its value to `LICENSES`, its text to `.scaffold/licenses/`,
-a row to `dataProviderInstallLicense()`, and the value to the `--help` text, the
-docs and the `update-consumer-scaffold` skill.
+a row to `dataProviderInstallLicense()`, and the value to the `--help` text and
+the docs.
 
 ### Sweep scope and the `.claude` allowlist
 
@@ -198,9 +216,7 @@ then searches the only template-owned `.claude` file, `.claude/settings.json`,
 explicitly.
 
 `.claude` needs that split because it is the one directory holding both
-template-owned and consumer-owned files. The `update-consumer-scaffold` skill
-carries the consumer's `.claude` across its clean-the-root step and then extracts
-a fresh template on top, so `install.sh` runs over a merged tree. Sweeping the whole
+template-owned and consumer-owned files. Sweeping the whole
 of `.claude` rewrites the consumer's own skills, agents and local settings -
 including the fetched copy of the update skill, which then names the consumer's
 repository and makes the next update pull the wrong project. Excluding the whole
@@ -382,6 +398,8 @@ The repository holds 2 groups of test suites. The template's own suites live in
 
 1. **Template PHPUnit suite** - `.scaffold/tests/phpunit/`
   - `InstallTest` runs `install.sh` and compares the result with the fixtures
+  - `UpdateTest` runs `install.sh update` on generated projects. Its 1.x cases
+    read the release tags, so fetch the tags first
   - `ComposerScriptsTest`, `NpmScriptsTest`, `ReleaseWorkflowTest`,
     `ShellCoverageTest`, `UpdateAssetsTest` and `WorkflowPolicyTest` cover the
     Composer scripts, the npm scripts of generated projects, the release
@@ -390,6 +408,7 @@ The repository holds 2 groups of test suites. The template's own suites live in
 
 2. **Template BATS suite** - `.scaffold/tests/bats/`
   - `install.bats` - the `install.sh` functions
+  - `install-update.bats` - the `update` command of `install.sh`
   - `install-github.bats` - the GitHub repository configuration in `install.sh`
   - `verify-release.bats` - `.scaffold/installer/verify-release.sh`
   - `sign-checksums.bats` and `check-release-tag.bats` - the shared actions in
