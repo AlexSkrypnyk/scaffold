@@ -5294,6 +5294,7 @@ detect_answers() {
     [ "${use_php_command}" != "y" ] || : "${php_command_name:=${value}}"
     [ "${use_php_script}" != "y" ] || : "${php_script_name:=${value}}"
     : "${use_php_command_build:=$(exists_yesno box.json)}"
+    : "${use_php_mutation:=$(exists_yesno infection.json5)}"
   fi
 
   : "${use_nodejs:=$(exists_yesno package.json)}"

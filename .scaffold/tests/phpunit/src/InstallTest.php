@@ -866,7 +866,7 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
-   * A project without mutation testing holds nothing but the saved answer.
+   * A project without mutation testing holds no trace of it.
    *
    * @param list<string> $arguments
    *   Command-line arguments passed to install.sh.
@@ -879,14 +879,13 @@ final class InstallTest extends UnitTestCase {
     $this->assertProcessSuccessful();
 
     $this->assertFileDoesNotExist(self::$sut . DIRECTORY_SEPARATOR . 'infection.json5');
-    $this->assertStringContainsString('"php-mutation": false', (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . '.scaffold.json'));
 
     // The metadata of other packages in the lock file mentions Infection.
     $lock = self::$sut . DIRECTORY_SEPARATOR . 'composer.lock';
     $this->assertStringNotContainsString('"name": "infection/', file_exists($lock) ? (string) file_get_contents($lock) : '');
 
     // 'grep' exits with 1 when it finds nothing.
-    $this->processRun('grep', ['-rliE', 'infection|mutation', '.', '--exclude=.scaffold.json', '--exclude=composer.lock', '--exclude-dir=.git', '--exclude-dir=vendor', '--exclude-dir=node_modules']);
+    $this->processRun('grep', ['-rliE', 'infection|mutation', '.', '--exclude=composer.lock', '--exclude-dir=.git', '--exclude-dir=vendor', '--exclude-dir=node_modules']);
     $this->assertSame(1, $this->processGet()->getExitCode());
     $this->assertProcessOutputNotContains('./');
   }

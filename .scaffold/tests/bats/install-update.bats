@@ -375,6 +375,7 @@ JSON
 --php-command-name=run
 --no-phar
 --no-php-script
+--no-php-mutation
 --no-nodejs
 --no-nodejs-typescript
 --no-nodejs-library
@@ -393,7 +394,7 @@ JSON
 --no-ai
 --keep"
 
-  assert_file_contains output.txt "Answers read from the project's files (27):"
+  assert_file_contains output.txt "Answers read from the project's files (28):"
   assert_file_contains output.txt "  --php-command-name=run"
   assert_file_contains output.txt "To correct an answer, run the command again with the right option."
 }
