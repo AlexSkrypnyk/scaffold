@@ -119,6 +119,9 @@ Content blocks can be conditionally included/excluded using special tokens:
   `AGENTS.md`. `remove_unused_release_approval()` removes it, after the Docker
   selection is applied, from a project with no PHP, Node.js, Shell or Docker
   release workflow
+- `TEST_MATRIX` - The pre-release test step of `RELEASING.dist.md`.
+  `remove_unused_test_matrix()` removes it from a project with no PHP, Node.js
+  or Shell test workflow
 - `SHELL` - Shell script features; `!SHELL` marks what applies only without
   Shell, such as the `Release PHP` publish step, and `remove_non_shell()`
   removes it when Shell stays
@@ -167,6 +170,17 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `phpstan.neon` - Conditional analysis paths
 - `rector.php` - Conditional entry points
 - `.github/workflows/` - Conditional CI jobs
+
+### Test matrix
+
+`test-php.yml`, `test-nodejs.yml` and `test-shell.yml` list their jobs as
+`entry` objects. A job-level `if` can't read `matrix`, so the `exclude` list
+drops every entry with `on-push: false` before the matrix expands. On a manual
+run and on a pull request from a `release/*` branch, the `exclude` value is
+`'none'`, which matches no entry, so all of them run. `main: true` marks the
+entry that also lints and reports coverage. When a new language version becomes
+the main job, move both values to its entry and update the job names in
+`.scaffold/docs/content/`.
 
 ### String conversion functions
 

@@ -27,6 +27,26 @@ The following table lists each release workflow, the event that starts it and th
 
 A PHP class library and a PHP command app built with `--no-phar` have no asset to attach, so they have no release workflow. In a project with no `Release PHP`, `Release Node.js` or `Release Shell` workflow, publish the draft release on the **Releases** page.
 
+## Test before a release
+
+On pull requests and pushes, the PHP, Node.js and Shell test workflows run only their [main job](test.mdx#main-job). Run the jobs for the other versions and runners before you tag a release.
+
+To run every job:
+
+1. Create a release branch named after the version from an up-to-date `main`, and push it:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c release/1.4.0
+   git push -u origin release/1.4.0
+   ```
+
+2. On the **Actions** tab, open `Test PHP`, `Test Node.js` and `Test shell`, or those that your project has. In each one, click **Run workflow**, select the release branch and start the run. Confirm that every job passes.
+3. If a job fails, commit the fixes to the release branch and open 1 pull request from it into `main`. Each push to that pull request runs every job again. Merge it only after every job passes, because the ruleset requires only the main jobs.
+
+Hold every other merge into `main` until you push the version tag, so the release holds the code you tested.
+
 ## Release checks
 
 A version tag is 3 numbers with an optional suffix, such as `1.4.0`, `26.5.1` or `1.4.0-rc.1`. Release PHP, Release Node.js, Release Shell and Release Docker start only on a version tag, and they check the tag before they build anything:
@@ -50,7 +70,8 @@ To release a fix from a version branch:
    git pull
    ```
 
-3. Follow the release steps for your stack on this branch, in place of `main`: [PHP](../php/release.mdx#release-a-version), [Node.js](../nodejs/release.mdx#release-a-version) or [Shell](../shell/release.mdx#release-a-version). Skip the step that edits the draft's notes.
+3. Run every test job, as [Test before a release](#test-before-a-release) describes, with this branch in place of `main`.
+4. Follow the release steps for your stack on this branch, in place of `main`: [PHP](../php/release.mdx#release-a-version), [Node.js](../nodejs/release.mdx#release-a-version) or [Shell](../shell/release.mdx#release-a-version). Skip the step that edits the draft's notes.
 
 A release of a commit that is only on the version branch leaves the draft of the default branch alone. It gets notes since the previous release of its major version.
 

@@ -22,18 +22,44 @@ When you push to a pull request while a workflow is still running for it, the ne
 
 To leave out the scheduled run, answer no to **Use scheduled builds** or pass `--no-schedule` to `install.sh`. In an existing project, delete the `schedule` block from each `.github/workflows/test-*.yml` file.
 
+## Main job
+
+The PHP, Node.js and Shell workflows each run 1 main job on every event: the latest language version on `ubuntu-latest`. The main job runs the linters, the tests, the coverage checks and the coverage uploads. The jobs for the other versions and runners run the tests before a release.
+
+The following table lists which jobs each event starts:
+
+| Event | Jobs |
+|---|---|
+| Pull request, push or scheduled run | Entries with `on-push: true` |
+| Run started by hand from the **Actions** tab | All |
+| Pull request from a branch that begins with `release/` | All |
+
+To run every job before you release, follow [Test before a release](release.mdx#test-before-a-release). To check a risky change early, start the workflow by hand on its branch.
+
+### Run another job on every event
+
+Each entry of a workflow's matrix has an `on-push` value. To run an entry on every event, set its value to `true`:
+
+```yaml
+- {php-versions: '8.5', deps: 'normal', os: 'ubuntu-latest', on-push: true}
+```
+
+To make pull requests wait for the new job, [update the required status checks](../github.mdx#required-status-checks) after it has run on the default branch.
+
+In the PHP and Node.js workflows, `main: true` marks the main job. Keep it on 1 entry only, because each main job posts its own coverage comment.
+
 ## Windows
 
-The PHP, Node.js and Shell workflows can each add 1 job on `windows-latest`. The PHP and Node.js jobs use the versions of the lint job: PHP 8.4 with `Deps normal`, and Node.js 24. `install.sh` leaves Windows out of new projects by default. To add it, answer yes to **Use Windows in CI** or pass `--windows`.
+The PHP, Node.js and Shell workflows can each add 1 job on `windows-latest`. The PHP job uses PHP 8.4 with `Deps normal`, and the Node.js job uses Node.js 24. They run only when [every job runs](#main-job). `install.sh` leaves Windows out of new projects by default. To add it, answer yes to **Use Windows in CI** or pass `--windows`.
 
-Each job name ends with its runner, such as `PHP 8.4, Deps normal, windows-latest`. Linting, the coverage threshold and the coverage uploads run on `ubuntu-latest` only.
+Each job name ends with its runner, such as `PHP 8.4, Deps normal, windows-latest`. Only the main job, on `ubuntu-latest`, runs linting, the coverage threshold and the coverage uploads.
 
 <details>
 <summary>Windows-only steps, and removing Windows from a project</summary>
 
 On Windows, each job turns off Git's line ending conversion before the checkout, so scripts and fixtures keep LF line endings. The Node.js jobs also run the npm scripts with Git Bash, because `cmd.exe` doesn't expand the `tests/nodejs/*.test.js` glob.
 
-To remove Windows from an existing project, delete the `windows-latest` matrix entries, including any `include` block that holds them, and the Windows-only steps from each `.github/workflows/test-*.yml` file.
+To remove Windows from an existing project, delete the `windows-latest` matrix entries and the Windows-only steps from each `.github/workflows/test-*.yml` file.
 
 </details>
 
@@ -41,21 +67,21 @@ To remove Windows from an existing project, delete the `windows-latest` matrix e
 
 ## Test PHP
 
-The `Test PHP` workflow runs 8 jobs on `ubuntu-latest`: PHP 8.3, 8.4, 8.5 and 8.6, each with 2 dependency sets:
+The [main job](#main-job) of the `Test PHP` workflow is `PHP 8.6, Deps normal, ubuntu-latest`. The full matrix has 8 jobs on `ubuntu-latest`: PHP 8.3, 8.4, 8.5 and 8.6, each with 2 dependency sets:
 
 - `Deps normal` installs the versions in `composer.lock`. A class library has no `composer.lock`, so its `Deps normal` jobs install the latest allowed versions.
 - `Deps lowest` installs the lowest versions `composer.json` allows.
 
-With [Windows](#windows) on, 1 more job runs on `windows-latest`: PHP 8.4 with `Deps normal`.
+With [Windows](#windows) on, the full matrix has 1 more job on `windows-latest`: PHP 8.4 with `Deps normal`.
 
 The following table lists which jobs run each check:
 
 | Check | Jobs |
 |---|---|
 | `composer validate` and `composer normalize --dry-run` | All |
-| Linting with `composer lint` | `PHP 8.4, Deps normal, ubuntu-latest` |
+| Linting with `composer lint` | Main job |
 | Tests with coverage through `composer test-coverage` | All |
-| Line coverage of at least the [`CI_CODE_COVERAGE_THRESHOLD`](#repository-variables) value | `PHP 8.4, Deps normal, ubuntu-latest` |
+| Line coverage of at least the [`CI_CODE_COVERAGE_THRESHOLD`](#repository-variables) value | Main job |
 
 Every job uploads the `.logs` directory as an artifact. For the coverage comment and the Codecov upload, see [Code coverage](#code-coverage).
 
@@ -74,15 +100,15 @@ Composer installs with `--no-scripts`. On PHP 8.5 and 8.6, it also passes `--ign
 
 ## Test Node.js
 
-The `Test Node.js` workflow runs 3 jobs on `ubuntu-latest`: Node.js 22, 24 and 26. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. With [Windows](#windows) on, 1 more job runs on `windows-latest`: Node.js 24.
+The [main job](#main-job) of the `Test Node.js` workflow is `Node.js 26, ubuntu-latest`. The full matrix has 3 jobs on `ubuntu-latest`: Node.js 22, 24 and 26. Each job installs the dependencies in `package-lock.json` with `npm ci --ignore-scripts`. With [Windows](#windows) on, the full matrix has 1 more job on `windows-latest`: Node.js 24.
 
 The following table lists which jobs run each check:
 
 | Check | Jobs |
 |---|---|
-| Linting with `npm run lint` | `Node.js 24, ubuntu-latest` |
+| Linting with `npm run lint` | Main job |
 | Tests with coverage through `npm run test-coverage` | All |
-| Line coverage of at least the [`CI_CODE_COVERAGE_THRESHOLD`](#repository-variables) value | `Node.js 24, ubuntu-latest` |
+| Line coverage of at least the [`CI_CODE_COVERAGE_THRESHOLD`](#repository-variables) value | Main job |
 
 Every job uploads the `.logs` directory as an artifact. For the coverage comment and the Codecov upload, see [Code coverage](#code-coverage).
 
@@ -99,17 +125,17 @@ A Node.js library has no `package-lock.json`, so its jobs install the latest all
 
 ## Test shell
 
-The `Test shell` workflow runs 1 job on each of these runners: `ubuntu-latest`, `ubuntu-24.04` and `macos-latest`. With [Windows](#windows) on, 1 more job runs on `windows-latest` under Git Bash. On macOS, the job first installs the current Bash with Homebrew. Every job installs the BATS testing framework with `npm ci --ignore-scripts` in `tests/bats`.
+The [main job](#main-job) of the `Test shell` workflow is `Shell, ubuntu-latest`. The full matrix has 1 job on each of these runners: `ubuntu-latest`, `ubuntu-24.04` and `macos-latest`. With [Windows](#windows) on, it has 1 more job on `windows-latest` under Git Bash. On macOS, the job first installs the current Bash with Homebrew. Every job installs the BATS testing framework with `npm ci --ignore-scripts` in `tests/bats`.
 
 The following table lists which jobs run each check:
 
 | Check | Jobs |
 |---|---|
-| Linting with ShellCheck and shfmt | `Shell, ubuntu-latest` |
-| BATS tests, with coverage measured by kcov | `Shell, ubuntu-latest` |
+| Linting with ShellCheck and shfmt | Main job |
+| BATS tests, with coverage measured by kcov | Main job |
 | BATS tests | Every other runner |
 
-The `Shell, ubuntu-latest` job uploads the `.logs` directory as an artifact. For the coverage comment and the Codecov upload, see [Code coverage](#code-coverage).
+The main job uploads the `.logs` directory as an artifact. For the coverage comment and the Codecov upload, see [Code coverage](#code-coverage).
 
 [//]: # (#;> SHELL)
 
@@ -143,8 +169,8 @@ The following table lists the job in each workflow that reports coverage:
 
 | Workflow | Job | Coverage report |
 |---|---|---|
-| `Test PHP` | `PHP 8.4, Deps normal, ubuntu-latest` | `.logs/cobertura.xml` |
-| `Test Node.js` | `Node.js 24, ubuntu-latest` | `.logs/cobertura-coverage.xml` |
+| `Test PHP` | `PHP 8.6, Deps normal, ubuntu-latest` | `.logs/cobertura.xml` |
+| `Test Node.js` | `Node.js 26, ubuntu-latest` | `.logs/cobertura-coverage.xml` |
 | `Test shell` | `Shell, ubuntu-latest` | `.logs/.coverage-html` |
 
 On a pull request, each of these jobs posts the summary from `.logs/coverage.txt` as a new comment and hides its own previous one. Each comment holds the summary for 1 stack:

@@ -19,9 +19,9 @@ What stays fixed is the **support floor**: the versions of PHP, Composer, Node.j
 
 | Floor | Where it's set |
 |---|---|
-| PHP | `php` in `composer.json` and `.scaffold/tests/phpunit/composer.json`, the `php-versions` matrix in `test-php.yml` |
+| PHP | `php` in `composer.json` and `.scaffold/tests/phpunit/composer.json`, the lowest `php-versions` value in the matrix of `test-php.yml` |
 | Composer | `composer` in `composer.json` `require-dev` |
-| Node.js and npm | the lowest entry of the `node` matrix in `test-nodejs.yml`, carried by `engines` in `package.json` |
+| Node.js and npm | the lowest `node` value in the matrix of `test-nodejs.yml`, carried by `engines` in `package.json` |
 
 The docs sites are private and never installed by users, so their `engines.node` only mirrors the root one. When it lags behind the root value, Step 5 raises it to match before updating, and the PR says so.
 
