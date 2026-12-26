@@ -124,7 +124,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
   }
 
   public static function dataProviderTestMatrix(): \Iterator {
-    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'];
+    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later'];
 
     yield 'without Windows' => [$identity, FALSE];
     yield 'with Windows' => [[...$identity, '--windows'], TRUE];
