@@ -340,7 +340,8 @@ Example for a class-only PHP library with no entry point:
 ```
 
 Build the command from the Step 1 detection. Do not pass `--keep`: the refreshed
-`install.sh` should be removed exactly as it was on the initial setup.
+`install.sh` should be removed exactly as it was on the initial setup. Only a
+`.scaffold.json` with `"keep": true` keeps the script in the project.
 
 Both forms write `.scaffold.json` with the answers and the new version. Read it
 and confirm that `version` is the version you picked in Step 2, or that `commit`

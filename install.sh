@@ -169,7 +169,6 @@ ANSWERS_FILE=".scaffold.json"
 # Answers saved in ANSWERS_FILE as "key|variable|type|parent". A key is the
 # name of the option that sets the answer. Types:
 #   text: a string
-#   name: a file name
 #   flag: "y" or "n", saved as true or false
 #   not:  a flag saved as its opposite
 # An answer with a parent variable is saved as an empty string unless the
@@ -183,15 +182,15 @@ ANSWERS=(
   "php|use_php|flag|"
   "php-namespace|php_namespace|text|use_php"
   "php-command|use_php_command|flag|"
-  "php-command-name|php_command_name|name|use_php_command"
+  "php-command-name|php_command_name|text|use_php_command"
   "phar|use_php_command_build|flag|"
   "php-script|use_php_script|flag|"
-  "php-script-name|php_script_name|name|use_php_script"
+  "php-script-name|php_script_name|text|use_php_script"
   "nodejs|use_nodejs|flag|"
   "nodejs-typescript|use_nodejs_typescript|flag|"
   "nodejs-library|use_nodejs_library|flag|"
   "shell|use_shell|flag|"
-  "shell-command-name|shell_command_name|name|use_shell"
+  "shell-command-name|shell_command_name|text|use_shell"
   "docker|use_docker|flag|"
   "docker-registry|docker_registry|text|use_docker"
   "docker-image-name|docker_image_name|text|use_docker"
@@ -702,12 +701,57 @@ validate_author() {
     return 1
   }
 
+  [[ ${1} != *[[:cntrl:]]* ]] || {
+    echo "Error: Author name cannot contain control characters" >&2
+    return 1
+  }
+
   # The name is written into JSON strings, a quoted Dockerfile label and a
   # JavaScript template literal, where these characters are special.
   [[ ${1} != *[\"\\\`\$]* ]] || {
     echo "Error: Author name cannot contain double quotes, backslashes, backticks or dollar signs" >&2
     return 1
   }
+}
+
+##
+# Validate a file name that an option or a prompt sets.
+#
+# The name is the target of a moved file, and it is written into workflow
+# commands and Claude Code permission rules.
+#
+# @param $1 string File name
+# @param $2 string Label, e.g. "Shell command name"
+#
+validate_file_name() {
+  [[ ${1} =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || {
+    echo "Error: ${2} must hold only letters, digits, dots, hyphens and underscores, and start with a letter, a digit or an underscore: '${1}'" >&2
+    return 1
+  }
+}
+
+##
+# Validate a Docker image name.
+#
+# The name is written into workflow commands and Claude Code permission rules.
+#
+# @param $1 string Image name
+#
+validate_docker_image_name() {
+  [[ ${1} =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]] || {
+    echo "Error: Docker image name must be an image name (e.g., acme/my-image): '${1}'" >&2
+    return 1
+  }
+}
+
+##
+# Validate the custom names of the selected features.
+#
+validate_custom_names() {
+  [ "${use_php_command}" != "y" ] || validate_file_name "${php_command_name}" "CLI command name" || return 1
+  [ "${use_php_script}" != "y" ] || validate_file_name "${php_script_name}" "CLI script name" || return 1
+  [ "${use_shell}" != "y" ] || validate_file_name "${shell_command_name}" "Shell command name" || return 1
+  [ "${use_docker}" != "y" ] || validate_docker_image_name "${docker_image_name}" || return 1
 }
 
 validate_php_mode() {
@@ -922,16 +966,10 @@ load_answers() {
     case "${type}:${value}" in
       flag:true | not:true) answers_args+=("--${key}") ;;
       flag:false | not:false) answers_args+=("--no-${key}") ;;
-      text:\"*\" | name:\"*\")
+      text:\"*\")
         value="${value#\"}"
         value="$(printf '%s' "${value%\"}" | sed 's/\\\(["\\/]\)/\1/g')"
         [ -n "${value}" ] || continue
-
-        # The name ends up in the path of a moved file.
-        if [ "${type}" = "name" ] && [[ ${value} == */* ]]; then
-          echo "Error: Invalid value for '${key}' in ${file}: ${value}. Use a file name without a directory." >&2
-          return 1
-        fi
 
         answers_args+=("--${key}=${value}")
         ;;
@@ -4892,6 +4930,8 @@ collect_interactive() {
 
   apply_docker_image_default
 
+  validate_custom_names || exit 1
+
   print_summary
 
   print_reproduce_command
@@ -4922,6 +4962,8 @@ collect_noninteractive() {
   collect_github_noninteractive
 
   apply_docker_image_default
+
+  validate_custom_names || exit 1
 
   print_summary
 }

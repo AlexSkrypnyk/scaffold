@@ -70,9 +70,9 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ## Surfaces
 ### S1 Installer
 - paths: `install.sh`, `.scaffold/installer/**`
-- reached by: P3, P5
-- input: the template archive, options and prompt answers, the answers file passed as `--answers`, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`, and the
-  titles, fields and options of GitHub projects linked to the repository, which P2 can edit
+- reached by: P3, P5, and P1 and P2 through a merged change to a project's `.scaffold.json`
+- input: the template archive, options and prompt answers, the answers file passed as `--answers`, `SCAFFOLD_ARCHIVE_URL`,
+  `SCAFFOLD_GITHUB_TOKEN`, and the titles, fields and options of GitHub projects linked to the repository, which P2 can edit
 - invariants:
   - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
   - I2 The token stays out of xtrace and the command line. Enforced: `install.sh` `xtrace_suspend`, `github_token_set`,
@@ -89,8 +89,10 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     files. Enforced: `install.sh` `validate_php_namespace`.
   - I32 `.scaffold.json` holds only the answers listed in `ANSWERS`, never the token. Enforced: `install.sh`
     `write_answers`.
-  - I33 A value read from an answers file passes the checks of the option it stands for, and a file name in it holds
-    no directory. Enforced: `install.sh` `load_answers`, `parse_args`.
+  - I33 A value read from an answers file passes the checks of the option it stands for. Enforced: `install.sh`
+    `apply_answers`.
+  - I34 A custom file name or Docker image name holds only characters that are safe in a path, a workflow command
+    and a permission rule. Enforced: `install.sh` `validate_custom_names`.
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
 
@@ -166,7 +168,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 - paths: `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `.scaffold/skills/**`
 - reached by: P6, P1, P3
 - input: text the agent reads, permission entries, the PHP namespace the update skill copies from `composer.json` into
-  the `install.sh` command
+  the `install.sh` command, the answers in the project's `.scaffold.json`
 - invariants:
   - I13 Shipped `.claude/settings.json` has no tool-wide wildcards. Enforced: `InstallTest.php` (`$wildcards`).
   - I14 The update skill grants exact commands and removes them. Enforced: `update-consumer-scaffold/SKILL.md` Step 0, Step 13.

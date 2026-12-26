@@ -73,7 +73,7 @@ The file holds the Scaffold version, then 1 answer per line. Each answer has the
 
 - `commit` holds the template's commit when `version` is `dev`, which marks an unreleased version. A project started with **Use this template** on GitHub has no known commit, so the value is empty.
 - An empty answer didn't apply, such as the script name of a project without a PHP script.
-- The file holds no GitHub setup options and no token.
+- The file holds no GitHub setup options and no token. In a git repository, the links and the code owner in the project come from its GitHub `origin` remote. In an empty directory, pass `--github-owner` and `--github-repo` when they differ from the namespace and the name.
 
 To create the same project again, run the following command in a new empty directory, with the path to your file:
 

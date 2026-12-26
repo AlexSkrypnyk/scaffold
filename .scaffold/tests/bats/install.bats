@@ -1247,6 +1247,16 @@ GITIGNORE
   done
 }
 
+@test "validate_author rejects control characters" {
+  local value
+
+  for value in $'Jane\tDoe' $'Jane\nDoe'; do
+    run validate_author "${value}"
+    assert_failure
+    assert_output_contains "Error: Author name cannot contain control characters"
+  done
+}
+
 @test "validate_author rejects names that would break the generated files" {
   local name
 
@@ -3429,7 +3439,6 @@ apply_answers_from() {
     's/"name": .*/"name": 12,/' "Invalid value for 'name' in saved.json: 12."
     's/"license": "MIT"/"license": "WTFPL"/' "Invalid value for --license: WTFPL"
     's/"docker-registry": ""/"docker-registry": "quay"/' "Invalid value for --docker-registry: quay"
-    's#"shell-command-name": .*#"shell-command-name": "../tool",#' "Invalid value for 'shell-command-name' in saved.json: ../tool. Use a file name without a directory."
   )
   local i
 
@@ -3439,6 +3448,55 @@ apply_answers_from() {
     assert_failure
     assert_output_contains "${cases[i + 1]}"
   done
+}
+
+@test "validate_custom_names accepts valid names" {
+  local value
+
+  for value in tool my-tool my_tool.php _tool 3d Tool; do
+    run validate_file_name "${value}" "Shell command name"
+    assert_success
+  done
+
+  for value in acme/api ghcr.io/acme/api localhost:5000/acme/api Acme/API; do
+    run validate_docker_image_name "${value}"
+    assert_success
+  done
+}
+
+@test "invalid custom names stop the install from options and from saved answers" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  # Option, options that select its feature.
+  local cases=(
+    "php-command-name" ""
+    "php-script-name" "--no-php-command"
+    "shell-command-name" ""
+    "docker-image-name" "--docker"
+  )
+  local i value
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    # shellcheck disable=SC2086
+    (resolve_answers ${cases[i + 1]} && write_answers)
+
+    # shellcheck disable=SC2016
+    for value in '..' '.git' './tool' '../tool' 'x; id #' '$(id)' 'x)' '-x'; do
+      # shellcheck disable=SC2086
+      run resolve_answers ${cases[i + 1]} "--${cases[i]}=${value}"
+      assert_failure
+      assert_output_contains "'${value}'"
+
+      sed -e "s|\"${cases[i]}\": .*|\"${cases[i]}\": \"${value}\",|" .scaffold.json >saved.json
+      run install_from_answers saved.json
+      assert_failure
+      assert_output_contains "'${value}'"
+    done
+  done
+}
+
+install_from_answers() {
+  apply_answers_from "${1}"
+  collect_noninteractive
 }
 
 @test "parse_args rejects an unreadable answers file" {
