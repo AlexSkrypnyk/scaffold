@@ -174,6 +174,9 @@ ANSWERS_FILE=".scaffold.json"
 # An answer with a parent variable is saved as an empty string unless the
 # parent is "y".
 # Only the listed variables are saved, so never list one that holds a secret.
+#
+# kcov cannot trace the rows of a multi-line array.
+# LCOV_EXCL_START
 ANSWERS=(
   "namespace|namespace|text|"
   "name|project|text|"
@@ -207,6 +210,7 @@ ANSWERS=(
   "ai|use_ai|flag|"
   "keep|remove_self|not|"
 )
+# LCOV_EXCL_STOP
 
 # File to read the answers from, passed as --answers.
 answers_path=""
