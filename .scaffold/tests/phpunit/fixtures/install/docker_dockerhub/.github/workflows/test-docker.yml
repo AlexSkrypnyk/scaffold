@@ -6,9 +6,11 @@ on:
   push:
     branches:
       - main
+      - '[0-9]+.x'
   pull_request:
     branches:
       - main
+      - '[0-9]+.x'
       - 'feature/**'
   workflow_dispatch:
 
@@ -53,7 +55,7 @@ jobs:
   push-canary-to-registry:
     name: Docker canary
     needs: test-docker
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-__VERSION__
 
     # The Docker Hub credentials are secrets of this environment, so its

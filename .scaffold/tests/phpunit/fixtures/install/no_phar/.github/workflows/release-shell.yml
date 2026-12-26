@@ -1,4 +1,4 @@
-@@ -178,19 +178,6 @@
+@@ -180,19 +180,6 @@
              gh run watch "${run}" > /dev/null || true
            done
  

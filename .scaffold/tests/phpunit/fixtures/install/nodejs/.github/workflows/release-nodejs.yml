@@ -1,4 +1,4 @@
-@@ -134,32 +134,6 @@
+@@ -136,32 +136,6 @@
            GH_REPO: ${{ github.repository }}
            TAG: ${{ github.ref_name }}
          run: |
