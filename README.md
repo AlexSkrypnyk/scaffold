@@ -208,7 +208,7 @@ To merge the changes of the latest Scaffold release into a generated project, cr
 curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=VERSION
 ```
 
-Replace `VERSION` with the Scaffold version that the project was created with or last updated to, such as `1.10.0`. The command keeps your own code and edits, and never commits. It marks a clash with git conflict markers, and its summary lists the files to compare by hand. To list the changes first, add `--dry-run`.
+Replace `VERSION` with the Scaffold version that the project was created with or last updated to, such as `1.10.0`. For a project created from the `main` branch, use the last release before that date. [Find your project's version](https://getscaffold.dev/update#find-your-projects-version) describes where to look. The command keeps your own code and edits, and never commits. It marks a clash with git conflict markers, and its summary lists the files to compare by hand. To list the changes first, add `--dry-run`.
 
 Or ask your AI agent to "update scaffold". The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill, which runs the command, resolves the conflicts and opens a pull request. [Update a project](https://getscaffold.dev/update) covers both ways.
 
