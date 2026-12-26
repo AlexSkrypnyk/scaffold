@@ -6,9 +6,9 @@ cspell: ignore PHPCBF
 
 # AI integration
 
-Scaffold ships configuration for AI coding agents, so an agent can work in a generated project from the first commit. This page is for developers who use those agents. It describes each file, explains which commands an agent runs without asking and shows how to keep the architecture documentation current.
+Scaffold ships configuration for AI coding agents, so an agent can work in a generated project from the first commit. This page is for developers who use those agents. It describes each file and explains which commands an agent runs without asking.
 
-`install.sh` keeps this configuration by default. To remove it, answer `n` to the **Use AI agents** prompt, or pass `--no-ai`. `install.sh` then deletes `CLAUDE.md`, `AGENTS.md`, the `.claude/` directory and the [architecture documentation](#architecture-documentation).
+`install.sh` keeps this configuration by default. To remove it, answer `n` to the **Use AI agents** prompt, or pass `--no-ai`. `install.sh` then deletes `CLAUDE.md`, `AGENTS.md` and the `.claude/` directory.
 
 ## `AGENTS.md`
 
@@ -27,7 +27,7 @@ The generated file's "Updating from the template" section holds the steps for pu
 Each entry is a rule in 1 of 2 forms:
 
 - Rules for `composer` and `npm` each match 1 exact command line, such as `Bash(composer test)`. The 2 `docker` rules that build and run the project's image work the same way. Claude Code asks before any other spelling, such as `composer run test`.
-- Rules for PHPCS, PHPCBF, PHPStan, Rector, PHPUnit, BATS, Hadolint and PlantUML end in `:*` and match any arguments. So `./vendor/bin/phpunit --filter testName` runs without a prompt.
+- Rules for PHPCS, PHPCBF, PHPStan, Rector, PHPUnit, BATS and Hadolint end in `:*` and match any arguments. So `./vendor/bin/phpunit --filter testName` runs without a prompt.
 
 `.claude/settings.local.json` holds your personal overrides, such as machine-specific or experimental permissions. To pre-approve a command for yourself only, add it to that file. The project's `.gitignore` lists the file, so it stays out of your commits.
 
@@ -38,40 +38,3 @@ Each entry is a rule in 1 of 2 forms:
 ## `llms.txt`
 
 The [documentation site](./documentation.mdx#serve-an-index-for-ai-agents) writes `llms.txt` and `llms-full.txt` at its root on every build. `llms.txt` links every page of the site with a short summary, and `llms-full.txt` holds the text of every page. An agent pointed at `/llms.txt` finds your documentation without crawling it. Both files come with the documentation site, so `--no-ai` keeps them. The Scaffold documentation serves its own index at [`getscaffold.dev/llms.txt`](https://getscaffold.dev/llms.txt).
-
-## Architecture documentation
-
-The architecture documentation is a walkthrough of how your project works, with diagrams an AI agent draws from the source code. It lives in `docs/content/architecture/README.md`, so the documentation site serves it with your other pages. Without the [documentation site](./documentation.mdx), `install.sh` moves `docs/content/architecture/` to `docs/architecture/` and rewrites every path that points to it.
-
-The feature adds the following:
-
-- `docs/content/architecture/README.md`: an initial walkthrough of the template's example code, trimmed to the stacks you select
-- `.claude/skills/update-architecture-docs/SKILL.md`: the Claude Code skill an agent follows to update the walkthrough
-- An "Architecture Documentation" section in `AGENTS.md`, with the instruction to update the walkthrough after any structural change
-
-### Pick a diagram format
-
-When you keep the AI configuration, `install.sh` asks for the **AI architecture docs** format. Pick the format that matches your toolchain:
-
-| Format | Option | Diagrams |
-|---|---|---|
-| `mermaid` (default) | `--ai-arch-docs` or `--ai-arch-docs=mermaid` | Mermaid code blocks in `README.md` |
-| `plantuml` | `--ai-arch-docs=plantuml` | Committed `.puml` sources, rendered to committed light-theme `.svg` files |
-| `none` | `--ai-arch-docs=none` or `--no-ai-arch-docs` | None: `install.sh` removes the feature |
-
-The `mermaid` format needs no extra tools. GitHub renders Mermaid blocks in its light and dark themes. The documentation site renders them through its bundled `@docusaurus/theme-mermaid` theme.
-
-The `plantuml` format needs PlantUML installed where the agent runs. For the other formats, `install.sh` removes the `Bash(plantuml:*)` rule from `.claude/settings.json`.
-
-### Update the walkthrough
-
-To update the walkthrough, ask your agent to "update architecture docs". The agent traces the codebase from its entry points and rewrites `docs/content/architecture/README.md`, or `docs/architecture/README.md` without the documentation site. The result has 1 component diagram for the overall structure and 1 sequence or flow diagram for each primary flow. When the walkthrough and the code disagree, the code wins.
-
-With the `plantuml` format, the agent also renders the diagrams with `plantuml -tsvg docs/content/architecture/*.puml`, or `docs/architecture/*.puml` without the documentation site. When PlantUML is missing, the agent updates the prose and `.puml` sources, skips rendering and reports how to install PlantUML.
-
-<details>
-<summary>How the agent checks for PlantUML</summary>
-
-The agent checks for PlantUML with `plantuml -version` before it renders. When the check fails, the agent reports that the `.svg` files weren't regenerated. The report includes the install commands: `brew install plantuml` on macOS and `apt-get install plantuml` on Debian or Ubuntu.
-
-</details>

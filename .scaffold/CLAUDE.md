@@ -61,7 +61,7 @@ Content blocks can be conditionally included/excluded using special tokens:
 
 - `install.sh` calls `remove_tokens_with_content()` for disabled features
 - Uses `sed` to delete lines between `#;< TOKEN` and `#;> TOKEN` markers
-- Removal prefix-matches token names (removing `AI` also removes `AI_ARCH_DOCS*` blocks), so blocks of the same token family must be siblings, never nested
+- Removal prefix-matches token names (removing `NODEJS` also removes `NODEJS_LIBRARY` blocks), so blocks of the same token family must be siblings, never nested
 - Prefix `!` inverts the condition
 - After removal, `remove_special_comments()` cleans up remaining `#;` markers
 
@@ -131,9 +131,6 @@ Content blocks can be conditionally included/excluded using special tokens:
 - `DOCS` - Documentation-site content outside `docs/`, such as the docs section
   of `CONTRIBUTING.dist.md`, removed by `remove_docs()`
 - `AI` - AI agents configuration (`CLAUDE.md`, `AGENTS.md`, `.claude/`)
-- `AI_ARCH_DOCS` - AI architecture documentation in `docs/content/architecture/` (relocated to `docs/architecture/` by `remove_docs()` when the docs site is disabled, with path references rewritten)
-- `AI_ARCH_DOCS_MERMAID` - Mermaid-specific sections of the `update-architecture-docs` skill
-- `AI_ARCH_DOCS_PLANTUML` - PlantUML-specific sections of the `update-architecture-docs` skill
 
 **Token usage locations:**
 
@@ -187,10 +184,8 @@ docs and the `update-consumer-scaffold` skill.
 (`uncomment_line()` isn't one of them - it edits the single file named in its
 argument.) `sweep_files()` searches the project root recursively, skipping
 `.git`, `.idea`, `.claude`, `vendor`, `node_modules` and every `composer.lock`,
-then searches the template-owned `.claude` paths explicitly:
-
-- `.claude/settings.json`
-- `.claude/skills/update-architecture-docs`
+then searches the only template-owned `.claude` file, `.claude/settings.json`,
+explicitly.
 
 `.claude` needs that split because it is the one directory holding both
 template-owned and consumer-owned files. The `update-consumer-scaffold` skill
@@ -199,8 +194,8 @@ a fresh template on top, so `install.sh` runs over a merged tree. Sweeping the w
 of `.claude` rewrites the consumer's own skills, agents and local settings -
 including the fetched copy of the update skill, which then names the consumer's
 repository and makes the next update pull the wrong project. Excluding the whole
-of `.claude` instead strands the `AI_ARCH_DOCS_MERMAID` / `AI_ARCH_DOCS_PLANTUML`
-blocks in the shipped `update-architecture-docs` skill.
+of `.claude` instead leaves the image placeholder in the `docker` rules of
+`.claude/settings.json`.
 
 **Shipping a new file under `.claude` means adding its path to `sweep_files()`.**
 `testInstallProcessesShippedClaudeFiles` fails when a shipped `.claude` file keeps a
@@ -547,8 +542,7 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
   with the default and a custom image name on GHCR, and on Docker Hub
 - Feature toggles: `no_release_drafter`, `no_pr_autoassign`, `no_funding`,
   `no_pr_template`, `no_renovate`, `no_docs`, `no_schedule`, `no_phar`,
-  `windows`, `no_audit`, `test_actions`
-- AI options: `no_ai`, `ai_arch_docs_plantuml`, `no_ai_arch_docs`, `no_docs_no_ai_arch_docs`
+  `windows`, `no_audit`, `no_ai`, `test_actions`
 
 #### Running init tests
 
