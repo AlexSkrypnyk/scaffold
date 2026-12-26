@@ -1,0 +1,29 @@
+name: Sign checksums
+description: Checks the signing key against keys.openpgp.org, then signs a checksum file with it.
+
+inputs:
+  checksums:
+    description: Path to the checksum file. The signature is written next to it with an '.asc' suffix.
+    required: true
+  gpg-private-key:
+    description: ASCII-armored private key. It must hold exactly 1 key.
+    required: true
+  gpg-passphrase:
+    description: Passphrase of the private key. Leave it empty for a key without one.
+    required: false
+    default: ''
+  gpg-key-email:
+    description: Address that keys.openpgp.org has confirmed for the key.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Sign checksums
+      shell: bash
+      env:
+        CHECKSUMS: ${{ inputs.checksums }}
+        GPG_PRIVATE_KEY: ${{ inputs.gpg-private-key }}
+        GPG_PASSPHRASE: ${{ inputs.gpg-passphrase }}
+        RELEASE_GPG_KEY_EMAIL: ${{ inputs.gpg-key-email }}
+      run: bash "${GITHUB_ACTION_PATH}/sign-checksums.sh"

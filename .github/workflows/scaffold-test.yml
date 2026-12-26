@@ -58,6 +58,9 @@ jobs:
           pipx install zizmor==1.33.1
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
 
+      - name: Check the security of the shared actions with Zizmor
+        run: zizmor --offline .scaffold/actions
+
       - name: Run PHPUnit tests
         run: composer test
         working-directory: .scaffold/tests/phpunit
@@ -92,7 +95,7 @@ jobs:
         run: |
           kcov \
             --include-pattern=.sh,.bash \
-            --include-path="$(pwd)/install.sh,$(pwd)/.scaffold/installer" \
+            --include-path="$(pwd)/install.sh,$(pwd)/.scaffold/installer,$(pwd)/.scaffold/actions" \
             --bash-parse-files-in-dir=. \
             --exclude-pattern=vendor,node_modules,.coverage-html,.scaffold-coverage-html,docs,tests \
             "$(pwd)"/.scaffold-coverage-html ./.scaffold/tests/bats/node_modules/.bin/bats .scaffold/tests/bats

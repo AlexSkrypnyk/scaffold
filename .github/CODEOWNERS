@@ -1,3 +1,7 @@
 # Changes to workflows and repository settings need the owner's review,
 # because they hold the release and CI controls.
 /.github/ @AlexSkrypnyk
+#;< META
+# Release jobs run these actions with access to the signing key.
+/.scaffold/actions/ @AlexSkrypnyk
+#;> META

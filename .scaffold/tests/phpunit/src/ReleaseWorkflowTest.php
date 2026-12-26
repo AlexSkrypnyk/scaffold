@@ -266,6 +266,85 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   }
 
   /**
+   * The inline steps run the same commands as the shared actions.
+   *
+   * @param string $workflow
+   *   File name of the workflow.
+   * @param string $step
+   *   Name of the inline step.
+   * @param string $script
+   *   Path to the script of the shared action, relative to '.scaffold/actions'.
+   * @param bool $exact
+   *   FALSE when the step can add statements, such as its asset names.
+   */
+  #[DataProvider('dataProviderReleaseStepsMatchActions')]
+  public function testReleaseStepsMatchActions(string $workflow, string $step, string $script, bool $exact): void {
+    self::$fixtures = NULL;
+
+    $inline = self::shellStatements($this->stepScript($workflow, $step));
+    $shared = array_values(array_diff(self::shellStatements((string) file_get_contents(self::$sut . '/.scaffold/actions/' . $script)), ['set -eo pipefail']));
+
+    $this->assertNotSame([], $shared);
+
+    if ($exact) {
+      $this->assertSame($shared, $inline);
+
+      return;
+    }
+
+    $this->assertSame([], array_values(array_diff($shared, $inline)));
+  }
+
+  public static function dataProviderReleaseStepsMatchActions(): \Iterator {
+    foreach (['release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', signing' => [$workflow, 'Sign checksums', 'sign-checksums/sign-checksums.sh', TRUE];
+    }
+
+    foreach (['release-docker.yml', 'release-nodejs.yml', 'release-php.yml', 'release-shell.yml', 'scaffold-release-docs.yml', 'scaffold-release-installer.yml'] as $workflow) {
+      yield $workflow . ', tag' => [$workflow, 'Check release tag', 'check-release-tag/check-release-tag.sh', FALSE];
+    }
+  }
+
+  /**
+   * @param string $script
+   *   The script to compare with 'echo "${KEY}" | gpg --import'.
+   * @param bool $expected
+   *   TRUE when both scripts hold the same statements.
+   */
+  #[DataProvider('dataProviderShellStatements')]
+  public function testShellStatements(string $script, bool $expected): void {
+    self::$fixtures = NULL;
+
+    $base = "[ -n \"\${KEY}\" ] || {\n  exit 1\n}\necho \"\${KEY}\" | gpg --import";
+
+    $this->assertSame($expected, self::shellStatements($base) === self::shellStatements($script));
+  }
+
+  public static function dataProviderShellStatements(): \Iterator {
+    yield 'one-line guard and comment' => ["# Comment.\n[ -n \"\${KEY}\" ] || { exit 1; }\n\n  echo \"\${KEY}\" | gpg --import\n", TRUE];
+    yield 'missing quotes' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \${KEY} | gpg --import", FALSE];
+    yield 'split option' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \"\${KEY}\" | gpg -- import", FALSE];
+    yield 'extra statement' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \"\${KEY}\" | gpg --import\nenv", FALSE];
+  }
+
+  /**
+   * Split a script into statements, without comments and shfmt's changes.
+   *
+   * Quotes and spaces stay, because they change what a command does.
+   *
+   * @return list<string>
+   *   The statements, in order.
+   */
+  protected static function shellStatements(string $script): array {
+    $code = (string) preg_replace('/^\s*#.*$/m', '', $script);
+    // shfmt joins '<<<' to its word and drops the quotes that '[[' ignores.
+    $code = (string) preg_replace(['/<<< /', '/\[\[ "(\$\{\w+\})" /'], ['<<<', '[[ $1 '], $code);
+    $statements = array_map(trim(...), preg_split('/\n|;\s|\{\s/', $code) ?: []);
+
+    return array_values(array_filter($statements, static fn(string $statement): bool => !in_array($statement, ['', '}'], TRUE)));
+  }
+
+  /**
    * A release from a version branch leaves the default branch's draft alone.
    *
    * @param string $workflow

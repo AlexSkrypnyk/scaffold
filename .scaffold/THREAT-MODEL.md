@@ -88,7 +88,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
 
 ### S2 Release workflows
-- paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`
+- paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`, `.scaffold/actions/**`
 - reached by: P2, P7, P3
 - input: the tag, dispatch inputs, PR titles, commit headlines and Git author and co-author names in release notes,
   the workflow file of the pushed ref, and the npm development dependencies that the `build` job of
@@ -109,6 +109,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
   - I25 The Docker image name matches an image-name pattern before it reaches `GITHUB_ENV`. Enforced: `Set image name`
     step of `release-docker.yml` and `test-docker.yml`.
   - I7 The signing key matches the key keys.openpgp.org confirmed. Enforced: `Sign checksums` step.
+  - I31 The inline signing and tag check steps run the same commands as the shared actions. Enforced:
+    `ReleaseWorkflowTest.php`.
   - I8 The docs release version holds only `[0-9A-Za-z._+-]`. Enforced: `release-docs.yml` `Set release version`.
   - I18 Every job that publishes a release uses the `release` environment or needs a job that does, so it waits for
     a required reviewer, and only version tags deploy to that environment. Enforced: `WorkflowPolicyTest.php`,
@@ -129,7 +131,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     checkout `persist-credentials: false`. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
   - I20 A pull request from a fork runs no step that reads a secret, such as the Codecov upload or the Netlify
     deploy. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
-  - I21 A change under `.github/` requests the code owner's review. Enforced: `.github/CODEOWNERS`.
+  - I21 A change under `.github/` or `.scaffold/actions/` requests the code owner's review. Enforced: `.github/CODEOWNERS`.
   - I28 A workflow that a push to a pull request starts carries the shared `concurrency` block, which cancels only
     that pull request's outdated run. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
 - sinks: `run:` scripts, `GITHUB_ENV`, PR comments, Codecov upload
