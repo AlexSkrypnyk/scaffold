@@ -942,7 +942,7 @@ final class InstallTest extends UnitTestCase {
 
     // 'grep' exits with 1 when it finds nothing.
     $this->processRun('grep', ['-rliE', 'infection|mutation', '.', '--exclude=.scaffold.json', '--exclude=composer.lock', '--exclude-dir=.git', '--exclude-dir=vendor', '--exclude-dir=node_modules']);
-    $this->assertProcessFailed();
+    $this->assertSame(1, $this->processGet()->getExitCode());
     $this->assertProcessOutputNotContains('./');
   }
 

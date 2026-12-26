@@ -6102,6 +6102,9 @@ process_project() {
   resolve_template_source
 
   if [ "${use_php}" = "y" ]; then
+    # Runs before the renames, so it never deletes a file with a custom name.
+    [ "${use_php_mutation:-n}" = "y" ] || remove_php_mutation
+
     if [ "${use_php_command}" = "y" ]; then
       if [ "${use_php_command_build:-n}" != "y" ]; then
         remove_php_command_build
@@ -6122,8 +6125,6 @@ process_project() {
     else
       process_php_library
     fi
-
-    [ "${use_php_mutation:-n}" = "y" ] || remove_php_mutation
   else
     remove_php
   fi
