@@ -18,11 +18,28 @@ The following table lists the metadata, dependency and autoloading sections:
 | Author and support | `authors`, `support` | The maintainer's details and the URLs for issues and source code. |
 | Dependencies | `require` | PHP `>=8.3` and `symfony/console`. Every PHP mode keeps both. |
 | Development dependencies | `require-dev` | The development tools, such as [PHP_CodeSniffer](https://github.com/squizlabs/PHP_CodeSniffer), [PHPStan](https://phpstan.org/), [Rector](https://getrector.com/) and [PHPUnit](https://phpunit.de/). The `composer` entry sets the minimum Composer version. See [Dependency policy](#dependency-policy-composer-211). |
-| Autoloading | `autoload` | PSR-4 autoloading of the `YourNamespace\App\` namespace from `src`. |
-| Development autoloading | `autoload-dev` | PSR-4 autoloading of the `YourNamespace\App\Tests\` namespace from `tests/phpunit`, plus a classmap of that directory. |
+| Autoloading | `autoload` | PSR-4 autoloading of the `YourNamespace\YourProject\` namespace from `src`. |
+| Development autoloading | `autoload-dev` | PSR-4 autoloading of the `YourNamespace\YourProject\Tests\` namespace from `tests/phpunit`, plus a classmap of that directory. |
 | Executables | `bin` | The entry point that Composer links into `vendor/bin` in projects that install the package: `bin/php-command` for a CLI command app or `php-script` for a CLI script. A library has no `bin` section. |
 
-`install.sh` replaces `YourNamespace` with your namespace and renames the entry point to the name you choose.
+`install.sh` replaces `YourNamespace\YourProject` with your [PHP namespace](#php-namespace) and renames the entry point to the name you choose.
+
+## PHP namespace
+
+`install.sh` joins your namespace and your project name, converted to PascalCase, into the PHP namespace of your code. The following table shows the result for 3 sets of options:
+
+| `--namespace` | `--name` | PHP namespace | Rule |
+|---------------|----------|---------------|------|
+| `Acme` | `http-client` | `Acme\HttpClient` | The project name follows the namespace. |
+| `AcmeApp` | `acme-app` | `AcmeApp` | When both match, ignoring case, the namespace stands alone. |
+| `Acme` | `3d-tools` | `Acme\_3dTools` | A project name that starts with a digit gets an underscore, because PHP rejects a leading digit. |
+
+To set the full PHP namespace yourself, pass `--php-namespace` in single quotes, so that the shell keeps the backslash:
+
+```bash
+./install.sh --namespace=Acme --name=http-client --author="Jane Doe" \
+  --php-namespace='Acme\Http'
+```
 
 ## Scripts
 

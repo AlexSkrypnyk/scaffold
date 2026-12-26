@@ -85,10 +85,9 @@ checkout for the full list).
 
 **Identity:**
 
-1. **Namespace** (PascalCase, e.g. `AcmeApp`): the PSR-4 prefix in
-   `composer.json` `autoload.psr-4` - the segment before `\App\` (e.g.
-   `"AcmeApp\\App\\"` -> `AcmeApp`). If there is no `composer.json`, derive it
-   from the `package.json` scope (`@acmeapp/...`) or ask the user.
+1. **Namespace** (PascalCase, e.g. `AcmeApp`): the first segment of the PHP
+   namespace (see below). If there is no `composer.json`, derive it from the
+   `package.json` scope (`@acmeapp/...`) or ask the user.
 2. **Name** (kebab-case, e.g. `acme-app`): the part after `/` in the
    `composer.json` `name` field, or the `package.json` `name`, or the
    command/script/shell file name. If unclear, ask the user.
@@ -109,6 +108,14 @@ checkout for the full list).
 
    An update never changes a project's license. When the manifests and `LICENSE`
    disagree, ask the user which one is right.
+5. **PHP namespace** (PHP projects only): the `composer.json` `autoload.psr-4`
+   key that maps to `src/`, whole and whatever its segments are. A project
+   without that key has it in `autoload-dev.psr-4`, before `\Tests\`. Write it
+   with single backslashes and no trailing one: `"AcmeApp\\App\\"` ->
+   `AcmeApp\App`, `"Acme\\HttpClient\\"` -> `Acme\HttpClient`. If unclear, ask
+   the user. Always pass it as `--php-namespace='<namespace>'`, in single
+   quotes. Without the option, `install.sh` derives a namespace from the
+   project name, and the refreshed files stop matching the project's own code.
 
 **Features** (detect from file/directory presence):
 
@@ -266,7 +273,7 @@ Put `--namespace=` first, so the command matches the entry Step 0 added.
 Example for a project that uses every default feature:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
+./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php-namespace='AcmeApp\App'
 ```
 
 Example for a shell-only project with a custom command name and no docs:
@@ -278,7 +285,7 @@ Example for a shell-only project with a custom command name and no docs:
 Example for a class-only PHP library with no entry point:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --no-php-command --no-php-script --no-nodejs --no-shell
+./install.sh --namespace=Acme --name=http-client --author="Jane Doe" --license=MIT --php-namespace='Acme\HttpClient' --php --no-php-command --no-php-script --no-nodejs --no-shell
 ```
 
 Build the command from the Step 1 detection. Do not pass `--keep`: the refreshed
@@ -290,6 +297,11 @@ Older releases ship the script as `init.sh`. When the extracted tree has
 Releases before 2.0 have no `--license` option. When
 `grep -e '--license=' install.sh` finds nothing, leave it out. Step 7 restores the
 project's license.
+
+Releases before 2.0 have no `--php-namespace` option and stop with
+`Unknown option`. Leave the option out for them: they always generate
+`<namespace>\App`. When the project uses another namespace, replace
+`<namespace>\App` with it in the refreshed files in Step 7.
 
 ## Step 7: Restore project-specific code from git
 
@@ -312,7 +324,8 @@ the project's dependencies and the template's refreshed infrastructure
 (dev-dependencies, scripts). Treat them as a three-way merge: keep the project's
 `license`, `require` and `autoload` entries, and take the template's updated
 dev-dependencies and scripts. Review the diff with `git diff HEAD -- composer.json` and reconcile
-by hand.
+by hand. The `autoload` and `autoload-dev` namespaces must be the ones the
+project had before the update, or its classes stop loading.
 
 The lock files follow the merged manifests. Restore each lock the project
 tracked before the update with its own command, so a missing one doesn't stop

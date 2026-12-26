@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App;
+namespace YourNamespace\YourProject;
 
 /**
  * Example library class.

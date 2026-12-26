@@ -9,8 +9,8 @@
 declare(strict_types=1);
 
 use Symfony\Component\Console\Application;
-use YourNamespace\App\Command\RollDiceCommand;
-use YourNamespace\App\Command\SayHelloCommand;
+use YourNamespace\YourProject\Command\RollDiceCommand;
+use YourNamespace\YourProject\Command\SayHelloCommand;
 
 foreach ([
   $GLOBALS['_composer_autoload_path'] ?? NULL,

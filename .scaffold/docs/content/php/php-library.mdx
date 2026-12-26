@@ -10,7 +10,7 @@ In library mode, your project is a Composer package that ships classes and no ex
 To select library mode, turn off both entry points, the [CLI command](./php-command.mdx) app and the [CLI script](./php-script.mdx), when you run `install.sh`:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT \
+./install.sh --namespace=Acme --name=http-client --author="Jane Doe" --license=MIT \
   --php --no-php-command --no-php-script
 ```
 
@@ -37,7 +37,7 @@ PHP_CodeSniffer and PHPStan both report an error when `src` and `tests/phpunit` 
 
 To replace the placeholder pair with your classes:
 
-1. Add your classes under `src/`, in the `AcmeApp\App\` namespace. `AcmeApp` is your `--namespace` value, and `App` stays as is.
+1. Add your classes under `src/`, in the `Acme\HttpClient\` namespace. `Acme` is your `--namespace` value, and `HttpClient` is your `--name` value in PascalCase. To choose another namespace, see [PHP namespace](./composer.mdx#php-namespace).
 2. Cover each class with a test in `tests/phpunit/Unit/`. Give each test class a `#[CoversClass]` attribute, because `composer test` fails when a test has no coverage metadata.
 3. Delete `src/Example.php` and `tests/phpunit/Unit/ExampleUnitTest.php`.
 4. Run the tests:

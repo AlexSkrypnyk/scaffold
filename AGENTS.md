@@ -97,8 +97,8 @@ class, as the linters report an error when the project holds no PHP file.
 
 ### Namespace Structure
 
-- Source code: `YourNamespace\App\`
-- Tests: `YourNamespace\App\Tests\`
+- Source code: `YourNamespace\YourProject\`
+- Tests: `YourNamespace\YourProject\Tests\`
 - Autoloading: PSR-4 through Composer
 
 ## Commands

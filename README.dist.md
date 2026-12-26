@@ -118,7 +118,7 @@ vendor/bin/php-script
 Call the PHP library's classes from your code:
 
 ```php
-use YourNamespace\App\Example;
+use YourNamespace\YourProject\Example;
 
 echo (new Example())->greet('World');
 ```

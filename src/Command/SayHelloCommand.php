@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YourNamespace\App\Command;
+namespace YourNamespace\YourProject\Command;
 
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
