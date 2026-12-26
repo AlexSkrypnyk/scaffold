@@ -991,16 +991,16 @@ load_answers() {
 #
 require_answers() {
   local entry key variable type parent
-  local missing=""
+  local unanswered=""
 
   for entry in ${answers_missing[@]+"${answers_missing[@]}"}; do
     IFS='|' read -r key variable type parent <<<"${entry}"
-    [ -n "${!variable:-}" ] || missing="${missing:+${missing} }--${key}"
+    [ -n "${!variable:-}" ] || unanswered="${unanswered:+${unanswered} }--${key}"
   done
 
-  [ -n "${missing}" ] || return 0
+  [ -n "${unanswered}" ] || return 0
 
-  echo "Error: ${answers_path} has no answer for: ${missing}" >&2
+  echo "Error: ${answers_path} has no answer for: ${unanswered}" >&2
   echo "Pass each option, or its --no- form, to match what the project does today." >&2
   return 1
 }
