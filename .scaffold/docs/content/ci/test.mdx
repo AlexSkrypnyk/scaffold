@@ -18,6 +18,8 @@ Every test workflow, including the Docker and documentation workflows, runs on t
 
 Of these, you can start only the PHP, Node.js, Shell and Docker workflows by hand from the **Actions** tab.
 
+When you push to a pull request while a workflow is still running for it, the new run cancels the old one. Runs on `main` or a version branch, scheduled runs and manual runs always finish.
+
 To leave out the scheduled run, answer no to **Use scheduled builds** or pass `--no-schedule` to `install.sh`. In an existing project, delete the `schedule` block from each `.github/workflows/test-*.yml` file.
 
 ## Windows

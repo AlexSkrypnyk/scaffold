@@ -17,7 +17,8 @@ use Symfony\Component\Yaml\Yaml;
  * a project that commits 'package-lock.json' installs with "npm ci". Every
  * release job waits for the approval of the 'release' environment, and every
  * release secret is read only in the environments that hold it. A pull request
- * from a fork runs no step that reads a secret.
+ * from a fork runs no step that reads a secret. A push to a pull request
+ * cancels its outdated run, and never a run of another event.
  */
 final class WorkflowPolicyTest extends UnitTestCase {
 
@@ -30,6 +31,14 @@ final class WorkflowPolicyTest extends UnitTestCase {
     'RELEASE_GPG_KEY_EMAIL' => ['release'],
     'DOCKER_USER' => ['release', 'canary'],
     'DOCKER_PASS' => ['release', 'canary'],
+  ];
+
+  /**
+   * The concurrency settings of a workflow that a push to a pull request starts.
+   */
+  protected const PULL_REQUEST_CONCURRENCY = [
+    'group' => '${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
+    'cancel-in-progress' => TRUE,
   ];
 
   /**
@@ -158,7 +167,7 @@ final class WorkflowPolicyTest extends UnitTestCase {
       }
     }
 
-    return array_merge($violations, self::environmentViolations($name, $workflow), self::forkViolations($name, $workflow));
+    return array_merge($violations, self::environmentViolations($name, $workflow), self::forkViolations($name, $workflow), self::concurrencyViolations($name, $workflow));
   }
 
   /**
@@ -357,6 +366,71 @@ final class WorkflowPolicyTest extends UnitTestCase {
     }
 
     return $violations;
+  }
+
+  /**
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   * @param list<string> $expected
+   *   The expected violation messages.
+   */
+  #[DataProvider('dataProviderConcurrencyViolations')]
+  public function testConcurrencyViolations(array $workflow, array $expected): void {
+    $this->assertSame($expected, self::concurrencyViolations('test.yml', $workflow));
+  }
+
+  public static function dataProviderConcurrencyViolations(): \Iterator {
+    $concurrency = self::PULL_REQUEST_CONCURRENCY;
+    $violation = 'test.yml: "concurrency" does not cancel only the outdated run of a pull request.';
+
+    yield 'pull request with the settings' => [['on' => ['pull_request' => ['branches' => ['main']]], 'concurrency' => $concurrency], []];
+    yield 'pull request without the settings' => [['on' => ['pull_request' => ['branches' => ['main']]]], [$violation]];
+    yield 'pull request in an event list' => [['on' => ['push', 'pull_request']], [$violation]];
+    yield 'pull_request_target without the settings' => [['on' => ['pull_request_target' => NULL]], [$violation]];
+    yield 'group shared by the runs of a branch' => [['on' => 'pull_request', 'concurrency' => ['group' => '${{ github.workflow }}-${{ github.ref }}'] + $concurrency], [$violation]];
+    yield 'outdated run not cancelled' => [['on' => 'pull_request', 'concurrency' => ['cancel-in-progress' => FALSE] + $concurrency], [$violation]];
+    yield 'group only' => [['on' => 'pull_request', 'concurrency' => $concurrency['group']], [$violation]];
+    yield 'settings in another order' => [['on' => 'pull_request', 'concurrency' => array_reverse($concurrency)], []];
+    yield 'pull request types with a push' => [['on' => ['pull_request' => ['types' => ['opened', 'synchronize']]]], [$violation]];
+    yield 'single pull request type with a push' => [['on' => ['pull_request' => ['types' => 'synchronize']]], [$violation]];
+    yield 'pull request types without a push' => [['on' => ['pull_request' => ['types' => ['opened', 'reopened']]]], []];
+    yield 'no pull request trigger' => [['on' => ['push' => ['branches' => ['main']]]], []];
+  }
+
+  /**
+   * Checks that a push to a pull request cancels only its outdated run.
+   *
+   * @param array<mixed> $workflow
+   *   The parsed workflow.
+   *
+   * @return list<string>
+   *   1 message per violation.
+   */
+  protected static function concurrencyViolations(string $name, array $workflow): array {
+    $triggers = self::triggers($workflow);
+
+    foreach (['pull_request', 'pull_request_target'] as $event) {
+      if (!array_key_exists($event, $triggers)) {
+        continue;
+      }
+
+      // GitHub includes "synchronize", the push event, in the default types.
+      $types = is_array($triggers[$event]) ? $triggers[$event]['types'] ?? 'synchronize' : 'synchronize';
+
+      if (!in_array('synchronize', (array) $types, TRUE)) {
+        continue;
+      }
+
+      $concurrency = is_array($workflow['concurrency'] ?? NULL) ? $workflow['concurrency'] : [];
+      ksort($concurrency);
+
+      $expected = self::PULL_REQUEST_CONCURRENCY;
+      ksort($expected);
+
+      return $concurrency === $expected ? [] : [sprintf('%s: "concurrency" does not cancel only the outdated run of a pull request.', $name)];
+    }
+
+    return [];
   }
 
   /**

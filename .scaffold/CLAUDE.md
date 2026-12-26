@@ -694,8 +694,11 @@ or, in a project that commits `package-lock.json`, uses anything but `npm ci`
 outside a global tool install, a Composer install or update lacks
 `--no-scripts`, a tag-push job publishes outside the `release` environment
 or without needing a job that uses it, a job reads a release secret outside
-its environment, or a pull-request workflow runs a step that reads a secret
-without `!github.event.pull_request.head.repo.fork` in its condition.
+its environment, a pull-request workflow runs a step that reads a secret
+without `!github.event.pull_request.head.repo.fork` in its condition, or a
+workflow that a push to a pull request starts lacks the shared `concurrency`
+block. Copy the block from `test-php.yml`: it cancels the pull request's
+outdated run and lets every other run finish.
 
 Unlike the other `scaffold-*` maintenance workflows, this one is a **selectable
 consumer feature**: `install.sh` offers "Use GitHub Actions linting" (off by
