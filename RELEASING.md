@@ -14,7 +14,35 @@ Make sure you have the following:
 - A place among the **Required reviewers** of the `release` environment, so you can approve the release runs
 - The `DOCKER_USER` and `DOCKER_PASS` secrets in the `release` and `canary` environments, which `Release Docker` and the canary push of `Test Docker` sign in to Docker Hub with, as [Store the Docker Hub credentials](#store-the-docker-hub-credentials) describes
 
+## Test before a release
+
+Pull requests and pushes to `main` run 1 main job per language: PHP 8.6, Node.js 26 and Shell, each on `ubuntu-latest`. Run the jobs for the other versions and operating systems before you tag a release on `main`. On `1.x`, every pull request already runs all of its jobs.
+
+Hold every other merge into `main` from the first step until you push the version tag, so the release holds the code you tested. To run every job:
+
+1. Create a release branch named after the version from an up-to-date `main`, and push it:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c release/1.2.3
+   git push -u origin release/1.2.3
+   ```
+
+2. Start the 3 test workflows on the release branch:
+
+   ```bash
+   gh workflow run test-php.yml --ref release/1.2.3 --repo AlexSkrypnyk/scaffold
+   gh workflow run test-nodejs.yml --ref release/1.2.3 --repo AlexSkrypnyk/scaffold
+   gh workflow run test-shell.yml --ref release/1.2.3 --repo AlexSkrypnyk/scaffold
+   ```
+
+3. On the **Actions** tab, open the `Test PHP`, `Test Node.js` and `Test shell` runs for the release branch. Confirm that every job passes.
+4. If a job fails, commit the fixes to the release branch and open 1 pull request from it into `main`. Each push to that pull request runs every job again. Merge it only after every job passes, because the `main` ruleset requires only the main jobs.
+
 ## Release a version
+
+Before you tag a release on `main`, run every test job, as [Test before a release](#test-before-a-release) describes.
 
 You release a version by pushing its tag. Pushing the tag starts the release workflows, which attach the assets to the draft release and then publish it. The `Draft release notes` workflow runs Release Drafter to update that draft, with notes for the pull requests merged into `main` and the commits pushed to it without one.
 
