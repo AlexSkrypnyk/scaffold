@@ -1,4 +1,4 @@
-@@ -79,12 +79,3 @@
+@@ -85,12 +85,3 @@
        - name: Scan code for vulnerabilities with CodeQL
          uses: github/codeql-action/analyze@__HASH__ # __VERSION__
  

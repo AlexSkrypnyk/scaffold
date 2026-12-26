@@ -42,6 +42,8 @@ The workflow runs on the following events:
 - A weekly scheduled run on Mondays at 05:37 UTC, which keeps the Scorecard result current. The `install.sh` option `--no-schedule` removes only the daily runs of the test workflows, so this weekly run stays.
 - A change to the repository's branch protection rules.
 
+A new push to a pull request cancels the run still in progress for it. Every other run finishes.
+
 ## Read the results
 
 Each job uploads its findings to code scanning. To see them, open your repository's **Security** tab and click **Code scanning**.

@@ -122,6 +122,8 @@ site run in this repository. Every file that ships is a default that many projec
   - I20 A pull request from a fork runs no step that reads a secret, such as the Codecov upload or the Netlify
     deploy. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
   - I21 A change under `.github/` requests the code owner's review. Enforced: `.github/CODEOWNERS`.
+  - I28 A workflow that a push to a pull request starts carries the shared `concurrency` block, which cancels only
+    that pull request's outdated run. Enforced: `.scaffold/tests/phpunit/src/WorkflowPolicyTest.php`.
 - sinks: `run:` scripts, `GITHUB_ENV`, PR comments, Codecov upload
 
 ### S4 Docs sites
