@@ -412,6 +412,7 @@ JSON
   create_update
   write_versions same "a\n" "a\n" "local\n"
   write_versions changed "a\n" "b\n" "a\n"
+  write_versions image "a\0a" "b\0b" "a\0a"
   write_versions merged "1\n2\n3\n4\n5\n" "1\n2\n3\n4\nT\n" "P\n2\n3\n4\n5\n"
   write_versions finished "a\n" "b\n" "b\n"
   write_versions deleted "a\n" "b\n" -
@@ -421,11 +422,11 @@ JSON
   write_versions new/added - "new\n" -
 
   local file
-  for file in same changed merged finished deleted gone dir/removed new/added; do
+  for file in same changed image merged finished deleted gone dir/removed new/added; do
     update_file "${file}"
   done
 
-  assert_equal "${update_changed[*]}" "changed merged"
+  assert_equal "${update_changed[*]}" "changed image merged"
   assert_equal "${update_added[*]}" "new/added"
   assert_equal "${update_removed[*]}" "dir/removed"
   assert_equal "${update_deleted[*]}" "deleted"
@@ -433,6 +434,7 @@ JSON
 
   assert_equal "$(cat same)" "local"
   assert_equal "$(cat changed)" "b"
+  cmp image "${update_dir}/target/image"
   assert_equal "$(tr '\n' ' ' <merged)" "P 2 3 4 T "
   assert_equal "$(cat new/added)" "new"
   assert_file_not_exists deleted
@@ -706,6 +708,29 @@ create_updatable_project() {
   update_read_target "${update_dir}/target"
   assert_equal "${update_to}" "main"
   assert_equal "${template_version}" "dev"
+}
+
+@test "update_read_target ignores the release of the running installer" {
+  create_update
+  mkdir -p "${update_dir}/target/.scaffold"
+  SCAFFOLD_VERSION="2.0.0"
+  archive_ref="1.10.0"
+  update_to="1.10.0"
+
+  update_read_target "${update_dir}/target"
+  assert_equal "${update_to}" "1.10.0"
+  assert_equal "${template_version}" "1.10.0"
+  assert_equal "${SCAFFOLD_VERSION}" "2.0.0"
+}
+
+@test "main update rejects --answers" {
+  create_project
+  echo "{}" >"${BATS_TEST_TMPDIR}/answers.json"
+
+  run main update --answers="${BATS_TEST_TMPDIR}/answers.json"
+  assert_failure
+  assert_output_contains "Error: --answers doesn't work with the 'update' command"
+  assert_equal "$(cat "${BATS_TEST_TMPDIR}/answers.json")" "{}"
 }
 
 @test "main rejects --from without the update command" {

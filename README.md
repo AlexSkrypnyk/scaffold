@@ -207,7 +207,7 @@ To merge the changes of the latest Scaffold release into a generated project, cr
 curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
 ```
 
-The command keeps your own code and edits, marks each clash as a git conflict and never commits. To list the changes first, add `--dry-run`. For a project created before Scaffold 2.0, add its version, such as `--from=1.10.0`.
+The command keeps your own code and edits, and never commits. It marks a clash with git conflict markers, and its summary lists the files to compare by hand. To list the changes first, add `--dry-run`. For a project created before Scaffold 2.0, add its version, such as `--from=1.10.0`.
 
 Or ask your AI agent to "update scaffold". The agent follows the [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill, which runs the command, resolves the conflicts and opens a pull request. [Update a project](https://getscaffold.dev/update) covers both ways.
 

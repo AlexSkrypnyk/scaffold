@@ -54,13 +54,19 @@ If none are missing, go to step 1. Otherwise:
 
 ## Step 1: Preview the update
 
-1. Download the installer of the latest release into this skill's directory, which git ignores:
+1. Confirm with `git status` that the working tree is clean. Switch to the default branch, which `git symbolic-ref --short refs/remotes/origin/HEAD` prints after `origin/`, and pull it. Then create the branch, so the preview shows the state that the update changes:
+
+   ```bash
+   git switch -c feature/update-scaffold
+   ```
+
+2. Download the installer of the latest release into this skill's directory, which git ignores:
 
    ```bash
    curl -fsSL https://getscaffold.dev/install.sh -o .claude/skills/update-consumer-scaffold/install.sh
    ```
 
-2. Preview the update:
+3. Preview the update:
 
    ```bash
    bash .claude/skills/update-consumer-scaffold/install.sh update --dry-run
@@ -76,15 +82,9 @@ Use the same options in step 2.
 
 ## Step 2: Confirm and run the update
 
-1. When the new major version is higher than the project's, list the releases in between with `gh release list --repo AlexSkrypnyk/scaffold`, and read the notes of each one with `gh release view --repo AlexSkrypnyk/scaffold TAG`. Tell the user which breaking changes they list. Ask whether to move to the new major version, or to stay on the latest release of the current one with `--ref=VERSION`. Never pick for them.
+1. When the new major version is higher than the project's, list the releases in between with `gh release list --repo AlexSkrypnyk/scaffold`, and read the notes of each one with `gh release view --repo AlexSkrypnyk/scaffold TAG`. Tell the user which breaking changes they list. Ask whether to move to the new major version, or to stay on the latest release of the current one with `--ref=VERSION`. Never pick for them. When they stay, preview again with that `--ref`.
 2. Tell the user the 2 versions, any detected answers and the conflicts to expect, and ask them to confirm.
-3. Switch to the default branch, which `git symbolic-ref --short refs/remotes/origin/HEAD` prints after `origin/`, and pull it. Then create the branch:
-
-   ```bash
-   git switch -c feature/update-scaffold
-   ```
-
-4. Run the update with the options from step 1:
+3. Run the update with every option of the confirmed preview, `--from` and `--ref` included, but without `--dry-run`:
 
    ```bash
    bash .claude/skills/update-consumer-scaffold/install.sh update

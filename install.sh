@@ -5667,6 +5667,9 @@ update_generate() {
 # @param $1 string Directory of the target template
 #
 update_read_target() {
+  # The release of this script says nothing about a target chosen by --ref.
+  local SCAFFOLD_VERSION="dev"
+
   cd "${1}"
   resolve_template_source
   cd "${update_project}"
@@ -5816,7 +5819,12 @@ update_file() {
     mode="${target}"
   fi
 
-  git merge-file -p -L "Project" -L "Scaffold ${update_from}" -L "Scaffold ${update_to}" "${file}" "${base}" "${target}" >"${update_dir}/merged" 2>/dev/null || status=$?
+  # Git merges no binary file, not even one that only the template changed.
+  if cmp -s "${file}" "${base}"; then
+    cat "${target}" >"${update_dir}/merged"
+  else
+    git merge-file -p -L "Project" -L "Scaffold ${update_from}" -L "Scaffold ${update_to}" "${file}" "${base}" "${target}" >"${update_dir}/merged" 2>/dev/null || status=$?
+  fi
 
   # The status is the number of conflicts, up to 127, or an error.
   if [ "${status}" -gt 127 ]; then
@@ -5973,7 +5981,12 @@ update_print_summary() {
 # @return int 2 when the project has conflicts to resolve.
 #
 update_main() {
-  : "${answers_path:=${ANSWERS_FILE}}"
+  if [ -n "${answers_path}" ]; then
+    echo "Error: --answers doesn't work with the 'update' command, which reads ${ANSWERS_FILE}." >&2
+    exit 1
+  fi
+
+  answers_path="${ANSWERS_FILE}"
   update_project="${PWD}"
 
   update_check_project || exit 1
