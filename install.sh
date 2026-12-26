@@ -4450,7 +4450,10 @@ bootstrap_template() {
   # non-interactive and CI runs, where /dev/tty exists but cannot be opened, are
   # unaffected.
   if [ "${interactive}" = "1" ] && : 2>/dev/null </dev/tty; then
+    # The tests have no terminal.
+    # LCOV_EXCL_START
     exec bash ./install.sh "$@" </dev/tty
+    # LCOV_EXCL_STOP
   fi
 
   exec bash ./install.sh "$@"

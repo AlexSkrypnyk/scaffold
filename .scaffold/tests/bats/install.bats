@@ -3287,7 +3287,7 @@ create_template_tarball() {
     touch "${src}/pkg/.scaffold/README.md"
   fi
   if [ "${with_installer}" = "1" ]; then
-    touch "${src}/pkg/install.sh"
+    echo "echo \"Installed with: \$*\"" >"${src}/pkg/install.sh"
   fi
   tar -czf "${out}" -C "${src}" pkg
 }
@@ -3355,6 +3355,25 @@ create_template_tarball() {
   assert_failure
   assert_output_contains "failed to download"
   assert_dir_not_exists "${target}/.scaffold-bootstrap"
+}
+
+@test "bootstrap_template runs install.sh of the archive with the same arguments" {
+  local archive="${BATS_TEST_TMPDIR}/bootstrap.tar.gz"
+  create_template_tarball "${archive}"
+
+  local target="${BATS_TEST_TMPDIR}/bootstrap_target"
+  mkdir -p "${target}"
+  SCAFFOLD_ARCHIVE_URL="file://${archive}"
+  interactive=0
+
+  pushd "${target}" >/dev/null || return 1
+  run bootstrap_template --name=acme-app --yes
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_output_contains "Downloading Scaffold from file://${archive}"
+  assert_output_contains "Installed with: --name=acme-app --yes"
+  assert_dir_exists "${target}/.scaffold"
 }
 
 @test "bootstrap_template fails without tar" {
