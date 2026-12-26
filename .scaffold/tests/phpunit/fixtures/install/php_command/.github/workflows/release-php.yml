@@ -15,7 +15,7 @@
  
        - name: Generate checksums
          working-directory: .release
-@@ -262,3 +262,50 @@
+@@ -271,3 +271,50 @@
            fi
  
            gh release upload "${TAG}" .release/* --clobber

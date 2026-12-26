@@ -1,6 +1,6 @@
 @@ -8,8 +8,6 @@
  
- A version tag is 3 numbers with an optional suffix, such as `__VERSION__` or `__VERSION__`, with no `v`. A version tag starts the release workflows. Each workflow that publishes to the release or to a registry checks the tag before it builds anything. It stops when the tag doesn't match the version format or the tagged commit is on neither `main` nor the branch of its major version, such as `1.x` for `__VERSION__`. Before you release from such a branch, protect it with a ruleset that has the rules and required checks of the `main` ruleset.
+ A version tag is 3 numbers with an optional suffix, such as `__VERSION__` or `__VERSION__`, with no `v`. A version tag starts the release workflows. Each workflow that publishes to the release or to a registry checks the tag before it builds anything. It stops when the tag doesn't match the version format or the tagged commit is on neither `main` nor the branch of its major version, such as `1.x` for `__VERSION__`. Before you release from such a branch, confirm that the ruleset of `main` covers it too. The `default-branch` ruleset of [GitHub repository setup](https://getscaffold.dev/github) does.
  
 -The `Draft release notes` workflow keeps a draft release, with notes for every pull request merged into `main` and every commit pushed to it without one.
 -
