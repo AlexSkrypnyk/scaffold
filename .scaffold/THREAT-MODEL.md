@@ -114,8 +114,10 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 - paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`, `.scaffold/actions/**`
 - reached by: P2, P7, P3
 - input: the tag, dispatch inputs, PR titles, commit headlines and Git author and co-author names in release notes,
-  the workflow file of the pushed ref, and the npm development dependencies that the `build` job of
-  `release-nodejs.yml` installs to compile a TypeScript project
+  the workflow file of the pushed ref, the npm development dependencies that the `build` job of
+  `release-nodejs.yml` installs to compile a TypeScript project, and the Composer development dependencies and
+  plugins that `release-php.yml` installs to build a PHAR, including `infection/extension-installer` in a project
+  with mutation testing
 - invariants:
   - I5 The tag is a version on the default branch or on the `N.x` branch of its major version. Enforced: `Check
     release tag` step of each release workflow except `release-docs.yml`, `ReleaseWorkflowTest.php`. The ruleset of
@@ -148,7 +150,8 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S3 CI workflows
 - paths: `.github/workflows/test-*.yml`, `.github/workflows/scaffold-test.yml`, `.github/workflows/audit.yml`, `.github/workflows/assign-author.yml`
 - reached by: P1, P2, P3
-- input: PR code, titles, file names, test and coverage output, third-party tools, and the head branch name, which only
+- input: PR code, titles, file names, test and coverage output, third-party tools, the `CI_MUTATION_SCORE_THRESHOLD`
+  repository variable, which reaches a `run:` script through `env` in quotes, and the head branch name, which only
   selects the test matrix entries in an expression
 - invariants:
   - I9 Every workflow sets `permissions: {}`, every job its own permissions, every action a commit SHA and every
