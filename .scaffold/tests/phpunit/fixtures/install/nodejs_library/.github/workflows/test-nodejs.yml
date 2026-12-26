@@ -1,6 +1,6 @@
-@@ -49,8 +49,13 @@
+@@ -57,8 +57,13 @@
          with:
-           node-version: ${{ matrix.node }}
+           node-version: ${{ matrix.entry.node }}
  
 +      # Only npm __VERSION__ or later applies 'min-release-age' from '.npmrc'.
 +      - name: Install npm from the 'engines' floor
@@ -12,4 +12,4 @@
 +        run: npm install --ignore-scripts
  
        - name: Check coding standards
-         if: matrix.node == 24 && matrix.os == 'ubuntu-__VERSION__'
+         if: matrix.entry.main

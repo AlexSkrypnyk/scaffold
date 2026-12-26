@@ -1,10 +1,13 @@
-@@ -37,8 +37,15 @@
-         os:
-           - ubuntu-__VERSION__
-         node: [22, 24, 26]
-+        include:
-+          - os: windows-__VERSION__
-+            node: 24
+@@ -41,6 +41,7 @@
+           - {node: 26, os: 'ubuntu-__VERSION__', on-push: true, main: true}
+           - {node: 24, os: 'ubuntu-__VERSION__', on-push: false}
+           - {node: 22, os: 'ubuntu-__VERSION__', on-push: false}
++          - {node: 24, os: 'windows-__VERSION__', on-push: false}
+         exclude:
+           # No entry has the value 'none', so it excludes nothing.
+           - entry:
+@@ -47,6 +48,10 @@
+               on-push: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/')) && 'none' || false }}
  
      steps:
 +      - name: Keep LF line endings on Windows
@@ -14,10 +17,10 @@
        - name: Checkout code
          uses: actions/checkout@__HASH__ # __VERSION__
          with:
-@@ -48,6 +55,11 @@
+@@ -56,6 +61,11 @@
          uses: actions/setup-node@__HASH__ # __VERSION__
          with:
-           node-version: ${{ matrix.node }}
+           node-version: ${{ matrix.entry.node }}
 +
 +      # 'cmd.exe' does not expand the test file globs in the npm scripts.
 +      - name: Run npm scripts with Bash on Windows
