@@ -70,6 +70,16 @@ final class InstallTest extends UnitTestCase {
         'author' => 'Obi-Wan Kenobi',
       ],
     ];
+    yield 'license mit' => [
+      [
+        'license' => 'MIT',
+      ],
+    ];
+    yield 'license proprietary' => [
+      [
+        'license' => 'proprietary',
+      ],
+    ];
     yield 'php command' => [
       [
         'use_php' => self::$tuiYes,
@@ -301,11 +311,19 @@ final class InstallTest extends UnitTestCase {
   }
 
   public static function dataProviderInstallNonInteractive(): \Iterator {
-    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'];
+    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later'];
 
     yield 'all defaults' => [
       $identity,
       self::BASELINE_DIR,
+    ];
+    yield 'license mit' => [
+      array_merge($identity, ['--license=MIT']),
+      'license_mit',
+    ];
+    yield 'license proprietary' => [
+      array_merge($identity, ['--license=proprietary']),
+      'license_proprietary',
     ];
     yield 'php library' => [
       array_merge($identity, ['--no-php-command', '--no-php-script']),
@@ -361,7 +379,7 @@ final class InstallTest extends UnitTestCase {
 
     $url = 'file://' . self::$sut . DIRECTORY_SEPARATOR . 'install.sh';
     $script = sprintf(
-      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --author=%s',
+      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
       escapeshellarg($url),
       escapeshellarg('Curl Author'),
     );
@@ -420,7 +438,7 @@ final class InstallTest extends UnitTestCase {
 
     $url = 'file://' . self::$sut . DIRECTORY_SEPARATOR . 'install.sh';
     $script = sprintf(
-      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --author=%s',
+      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
       escapeshellarg($url),
       escapeshellarg('Curl Author'),
     );
@@ -465,7 +483,7 @@ final class InstallTest extends UnitTestCase {
     $target = File::mkdir(self::$tmp . DIRECTORY_SEPARATOR . 'init-script-target');
 
     $script = sprintf(
-      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --author=%s',
+      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
       escapeshellarg('file://' . $piped),
       escapeshellarg('Curl Author'),
     );
@@ -498,7 +516,7 @@ final class InstallTest extends UnitTestCase {
 
     $url = 'file://' . self::$sut . DIRECTORY_SEPARATOR . 'install.sh';
     $script = sprintf(
-      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --author=%s',
+      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
       escapeshellarg($url),
       escapeshellarg('Curl Author'),
     );
@@ -570,7 +588,7 @@ final class InstallTest extends UnitTestCase {
 
     $url = 'file://' . self::$sut . DIRECTORY_SEPARATOR . 'install.sh';
     $script = sprintf(
-      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --author=%s',
+      'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
       escapeshellarg($url),
       escapeshellarg('Curl Author'),
     );
@@ -602,6 +620,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
     ]);
 
     $this->assertProcessSuccessful();
@@ -633,6 +652,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
     ]);
 
     $this->assertProcessSuccessful();
@@ -644,40 +664,99 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
-   * The initialised project keeps a LICENSE matching its declared metadata.
+   * The license file, the manifests and the README badge agree.
    *
-   * install.sh must not delete LICENSE: without it GitHub cannot detect the
-   * project's license and the README badge renders "not identified", while
-   * composer.json and package.json still declare GPL-3.0-or-later. A
-   * regression here must fail rather than be silently re-baselined by
-   * update-snapshots.
+   * GitHub reads the license from LICENSE, and package managers read it from
+   * the manifests, so a mismatch publishes a package under 2 licenses.
+   *
+   * @param list<string> $expected
+   *   Strings expected in LICENSE.
    */
-  public function testInstallKeepsLicense(): void {
+  #[DataProvider('dataProviderInstallLicense')]
+  public function testInstallLicense(string $license, string $npm_license, array $expected, bool $expected_badge = TRUE): void {
     self::$fixtures = NULL;
+
+    $sources = [];
+    foreach (['package-lock.json', 'tests/bats/package-lock.json'] as $file) {
+      $sources[$file] = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file), TRUE, 512, JSON_THROW_ON_ERROR);
+    }
 
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', [
       '--namespace=AcmeApp',
       '--name=acme-app',
-      '--author=Jane Doe',
+      '--author=Jane & Joe Doe',
+      '--license=' . $license,
     ]);
 
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains('Initialization complete.');
 
-    $license_path = self::$sut . DIRECTORY_SEPARATOR . 'LICENSE';
-    $this->assertFileExists($license_path);
-    $license = (string) file_get_contents($license_path);
-    $this->assertStringContainsString('GNU GENERAL PUBLIC LICENSE', $license);
-    $this->assertStringContainsString('Version 3', $license);
+    $content = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'LICENSE');
+    foreach ($expected as $string) {
+      $this->assertStringContainsString($string, $content);
+    }
+    $this->assertStringNotContainsString('[year]', $content);
+    $this->assertStringNotContainsString('Your Name', $content);
+
+    $manifests = [
+      'composer.json' => $license,
+      'package.json' => $npm_license,
+      'tests/bats/package.json' => $npm_license,
+    ];
+    foreach ($manifests as $file => $value) {
+      $manifest = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file), TRUE, 512, JSON_THROW_ON_ERROR);
+      $this->assertIsArray($manifest);
+      $this->assertSame($value, $manifest['license'], $file);
+    }
+
+    foreach ($sources as $file => $source) {
+      $lock = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . $file), TRUE, 512, JSON_THROW_ON_ERROR);
+      $this->assertIsArray($lock);
+      $this->assertIsArray($source);
+      $this->assertIsArray($lock['packages']);
+      $this->assertIsArray($source['packages']);
+      $this->assertIsArray($lock['packages']['']);
+      $this->assertSame($npm_license, $lock['packages']['']['license'], $file);
+
+      unset($lock['packages'][''], $source['packages']['']);
+      $this->assertSame($source['packages'], $lock['packages'], $file . ' keeps the licenses of the dependencies.');
+    }
+
+    $readme = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'README.md');
+    $this->assertSame($expected_badge, str_contains($readme, 'https://img.shields.io/github/license/'));
+  }
+
+  public static function dataProviderInstallLicense(): \Iterator {
+    yield 'GPL' => ['GPL-3.0-or-later', 'GPL-3.0-or-later', ['GNU GENERAL PUBLIC LICENSE', 'Version 3']];
+    yield 'MIT' => ['MIT', 'MIT', ['MIT License', 'Copyright (c) ' . date('Y') . ' Jane & Joe Doe']];
+    yield 'Apache' => ['Apache-2.0', 'Apache-2.0', ['Apache License', 'Version 2.0, January 2004']];
+    yield 'BSD' => ['BSD-3-Clause', 'BSD-3-Clause', ['BSD 3-Clause License', 'Copyright (c) ' . date('Y') . ', Jane & Joe Doe']];
+    yield 'proprietary' => ['proprietary', 'UNLICENSED', ['Copyright (c) ' . date('Y') . ' Jane & Joe Doe. All rights reserved.'], FALSE];
+  }
+
+  /**
+   * A missing or unknown license stops the install before it changes a file.
+   *
+   * @param list<string> $arguments
+   *   Command-line arguments passed to install.sh.
+   */
+  #[DataProvider('dataProviderInstallLicenseInvalid')]
+  public function testInstallLicenseInvalid(array $arguments, string $expected): void {
+    self::$fixtures = NULL;
 
     $composer = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json');
-    $this->assertStringContainsString('"license": "GPL-3.0-or-later"', $composer);
 
-    $package = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'package.json');
-    $this->assertStringContainsString('"license": "GPL-3.0-or-later"', $package);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
 
-    $bats_package = (string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR . 'bats' . DIRECTORY_SEPARATOR . 'package.json');
-    $this->assertStringContainsString('"license": "GPL-3.0-or-later"', $bats_package);
+    $this->assertProcessFailed();
+    $this->assertProcessErrorOutputContains($expected);
+    $this->assertDirectoryExists(self::$sut . DIRECTORY_SEPARATOR . '.scaffold');
+    $this->assertSame($composer, file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'composer.json'));
+  }
+
+  public static function dataProviderInstallLicenseInvalid(): \Iterator {
+    yield 'missing' => [[], 'Missing required option(s) in non-interactive mode: --license'];
+    yield 'unknown' => [['--license=WTFPL'], 'Invalid value for --license: WTFPL. Allowed values: GPL-3.0-or-later, MIT, Apache-2.0, BSD-3-Clause, proprietary.'];
   }
 
   /**
@@ -695,6 +774,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
       '--php',
       '--no-php-command',
       '--no-php-script',
@@ -747,7 +827,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallRenovateRequireRule(array $arguments, bool $expected, bool $npm_expected = FALSE): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
 
     $this->assertProcessSuccessful();
 
@@ -795,7 +875,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallRenovateRuntimeRules(array $arguments, array $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
 
     $this->assertProcessSuccessful();
 
@@ -859,7 +939,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallRenovateLockFileMaintenance(array $arguments, bool $composer_rule, bool $npm_age): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
 
     $this->assertProcessSuccessful();
 
@@ -908,7 +988,7 @@ final class InstallTest extends UnitTestCase {
     self::$fixtures = NULL;
 
     if ($arguments !== NULL) {
-      $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+      $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
       $this->assertProcessSuccessful();
     }
 
@@ -949,7 +1029,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallPhpLibraryWithoutRenovate(): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--no-php-command', '--no-php-script', '--no-renovate']);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later', '--no-php-command', '--no-php-script', '--no-renovate']);
 
     $this->assertProcessSuccessful();
     $this->assertFileDoesNotExist(self::$sut . DIRECTORY_SEPARATOR . 'renovate.json');
@@ -966,7 +1046,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallPharBuildScaffolding(array $arguments, bool $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
 
     $this->assertProcessSuccessful();
 
@@ -1008,7 +1088,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallLockFiles(array $arguments, bool $composer_lock, bool $package_lock, bool $library, bool $nodejs_library = FALSE): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments));
 
     $this->assertProcessSuccessful();
     $this->assertProcessOutputNotContains('Composer could not refresh composer.lock');
@@ -1090,7 +1170,7 @@ final class InstallTest extends UnitTestCase {
     File::dump($bin . DIRECTORY_SEPARATOR . 'composer', "#!/usr/bin/env bash\nexit 1\n");
     chmod($bin . DIRECTORY_SEPARATOR . 'composer', 0755);
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], [], ['PATH' => $bin . PATH_SEPARATOR . getenv('PATH')]);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], [], ['PATH' => $bin . PATH_SEPARATOR . getenv('PATH')]);
 
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains("Warning: Composer could not refresh composer.lock, so it was removed. Run 'composer update' and commit composer.lock.");
@@ -1116,7 +1196,7 @@ final class InstallTest extends UnitTestCase {
       $this->markTestSkipped('The "zizmor" binary is not available.');
     }
 
-    $arguments = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--test-actions'];
+    $arguments = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--test-actions'];
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
     $this->assertProcessSuccessful();
 
@@ -1138,7 +1218,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallAuditLanguages(array $arguments, array $present, array $absent): void {
     self::$fixtures = NULL;
 
-    $arguments = array_merge(['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker'], $arguments);
+    $arguments = array_merge(['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later'], $arguments);
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
     $this->assertProcessSuccessful();
 
@@ -1166,7 +1246,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallWithoutAuditRemovesWorkflow(): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--no-audit']);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later', '--no-audit']);
     $this->assertProcessSuccessful();
 
     $this->assertFileDoesNotExist(self::$sut . '/.github/workflows/audit.yml');
@@ -1187,7 +1267,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallClaudeSettings(array $arguments, array $present, array $absent): void {
     self::$fixtures = NULL;
 
-    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments);
+    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments);
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
     $this->assertProcessSuccessful();
 
@@ -1281,7 +1361,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallClaudeSettingsRemovedWithoutAi(): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--no-ai']);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later', '--no-ai']);
     $this->assertProcessSuccessful();
 
     $this->assertFileDoesNotExist(self::$sut . DIRECTORY_SEPARATOR . '.claude' . DIRECTORY_SEPARATOR . 'settings.json');
@@ -1315,6 +1395,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
       '--php-command-name=acme-cli',
     ]);
 
@@ -1379,7 +1460,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallProcessesShippedClaudeFiles(array $arguments, string $present, string $absent): void {
     self::$fixtures = NULL;
 
-    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments);
+    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments);
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
 
     $this->assertProcessSuccessful();
@@ -1424,6 +1505,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
     ]);
 
     $this->assertProcessSuccessful();
@@ -1459,6 +1541,7 @@ final class InstallTest extends UnitTestCase {
       '--namespace=AcmeApp',
       '--name=acme-app',
       '--author=Jane Doe',
+      '--license=GPL-3.0-or-later',
     ]);
 
     $this->assertProcessSuccessful();
@@ -1490,7 +1573,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallDockerImageName(array $arguments, array $present, array $absent): void {
     self::$fixtures = NULL;
 
-    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments);
+    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments);
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
 
     $this->assertProcessSuccessful();
@@ -1629,7 +1712,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallCodeOwners(array $arguments, string $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', ...$arguments]);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later', ...$arguments]);
     $this->assertProcessSuccessful();
 
     $content = (string) file_get_contents(self::$sut . '/.github/CODEOWNERS');
@@ -1654,7 +1737,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallGithubReferences(array $arguments, string $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=JaneDoe', '--name=acme-app', '--author=Jane Doe', ...$arguments]);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', ['--namespace=JaneDoe', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later', ...$arguments]);
     $this->assertProcessSuccessful();
 
     $contents = [
@@ -1696,7 +1779,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallEntrypointTest(array $arguments, bool $expected): void {
     self::$fixtures = NULL;
 
-    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments);
+    $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments);
     $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
 
     $this->assertProcessSuccessful();
@@ -1725,6 +1808,7 @@ final class InstallTest extends UnitTestCase {
       'namespace' => 'YodasHut',
       'project' => 'force-crystal',
       'author' => 'Luke Skywalker',
+      'license' => self::TUI_DEFAULT,
       'use_php' => self::TUI_DEFAULT,
       'use_php_command' => self::TUI_DEFAULT,
       'php_command_name' => self::TUI_DEFAULT,

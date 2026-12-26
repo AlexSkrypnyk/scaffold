@@ -102,6 +102,8 @@ Content blocks can be conditionally included/excluded using special tokens:
   because removing `DOCKER` would prefix-match them. Both families stay live
   in the template repository, which publishes through `DOCKER_IMAGE` to
   Docker Hub
+- `LICENSE_BADGE` - The license badge of `README.dist.md`, removed by
+  `process_license()` for a proprietary project
 - `SCHEDULE` - Daily scheduled "is it buildable?" trigger in the test workflows
 - `WINDOWS` - The `windows-latest` matrix entries and Windows-only steps in the
   PHP, Node.js and Shell test workflows, removed by `remove_windows()` unless
@@ -146,6 +148,24 @@ takes 1 of 2 conversion types:
 - `remove_string_content()` - Remove lines starting with token
 - `remove_string_content_line()` - Remove lines containing token
 - `uncomment_line()` - Activate commented configuration
+
+### Project license
+
+The `--license` option and the **License** prompt take a value from `LICENSES` in
+`install.sh`. The option is required in a non-interactive run, so no project gets
+a license by accident. `process_license()` writes the license to `LICENSE`,
+`composer.json`, both `package.json` files and the project's own entry in both
+`package-lock.json` files. A proprietary project gets `UNLICENSED` in the npm
+files.
+
+`.scaffold/licenses/` holds 1 text per license, named after its value. GPL-3.0
+has none, because the template's own `LICENSE` is that text. `[year]` becomes the
+current year, and `process_internal()` replaces `Your Name`. The fixtures hold
+`__YEAR__` in place of the year.
+
+To add a license, add its value to `LICENSES`, its text to `.scaffold/licenses/`,
+a row to `dataProviderInstallLicense()`, and the value to the `--help` text, the
+docs and the `update-consumer-scaffold` skill.
 
 ### Sweep scope and the `.claude` allowlist
 
@@ -302,9 +322,10 @@ After a dependency change in the root manifests, regenerate the lock files with
 `test-exclude` release still pins vulnerable ranges. Drop the override once
 `npm audit` passes without it.
 
-The install tests copy the whole repository, `.artifacts/` included, into every
-test sandbox. Keep large scratch output out of `.artifacts/` while running
-them, or each install run slows past the `update-snapshots` timeout.
+The install tests copy the repository into every test sandbox, and `install.sh`
+searches every copied file. `UnitTestCase::setUp()` skips `.artifacts/`, so keep
+large scratch output there, or each install run slows past the
+`update-snapshots` timeout.
 
 `php-script` and `bin/php-command` have no `.php` extension, so `phpcs.xml`,
 `phpstan.neon` and `rector.php` list them by name inside `PHP_SCRIPT` and
@@ -479,6 +500,7 @@ Each test scenario in `InstallTest.php` validates a specific configuration:
 - `_baseline` - Default answers. Docker, GitHub Actions linting, Windows and the
   Node.js library are off by default
 - `name` - Custom namespace/project/author names
+- `license_mit`, `license_proprietary` - Licenses other than the GPL-3.0 default
 - `php_command`, `php_script`, `php_library`, `nodejs`, `nodejs_library`,
   `shell` - Individual language selections
 - `no_languages` - No languages selected
@@ -829,7 +851,7 @@ composer build
 
 # Test install.sh. It turns the current checkout into a project and deletes
 # .scaffold/, so run it in a copy of the repository.
-./install.sh --namespace=TestProject --name=test-project --author="Test Author"
+./install.sh --namespace=TestProject --name=test-project --author="Test Author" --license=MIT
 ```
 
 ## Template release process

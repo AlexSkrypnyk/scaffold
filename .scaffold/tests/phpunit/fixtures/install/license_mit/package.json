@@ -1,0 +1,9 @@
+@@ -2,7 +2,7 @@
+     "name": "@yodashut/force-crystal",
+     "version": "__VERSION__",
+     "description": "Provides force-crystal functionality.",
+-    "license": "GPL-3.0-or-later",
++    "license": "MIT",
+     "author": {
+         "name": "Luke Skywalker",
+         "email": "force-crystal@yodashut.com",

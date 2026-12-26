@@ -150,11 +150,11 @@ To verify the install script and run it:
 <details>
 <summary>Run without prompts</summary>
 
-Pass options to `install.sh` to skip the prompts, for example in automation or from an AI agent. Any option switches the script to non-interactive mode. The `--author` option is always required. The `--namespace` and `--name` options are required unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. Every other choice uses its default:
+Pass options to `install.sh` to skip the prompts, for example in automation or from an AI agent. Any option switches the script to non-interactive mode. The `--author` and `--license` options are always required. The `--namespace` and `--name` options are required unless the GitHub repository supplies them: the namespace comes from `--github-owner` and the name from `--github-repo`, and a GitHub `origin` remote supplies both. The license is `GPL-3.0-or-later`, `MIT`, `Apache-2.0`, `BSD-3-Clause` or `proprietary`. Every other choice uses its default:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | \
-  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  bash -s -- --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT
 ```
 
 To pin a tag, branch or commit in place of the latest release, add `--ref` after `bash -s --`, for example `--ref=1.2.3`. To list every option, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
@@ -168,7 +168,7 @@ To create a project from a GitHub repository:
 
 1. On GitHub, click **Use this template > Create a new repository**.
 2. Clone your new repository.
-3. In the repository root, run [`./install.sh`](install.sh) and answer the prompts. The same options work here, such as `./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe"`.
+3. In the repository root, run [`./install.sh`](install.sh) and answer the prompts. The same options work here, such as `./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT`.
 
 </details>
 

@@ -1,0 +1,4 @@
+Copyright (c) [year] Your Name. All rights reserved.
+
+This software is proprietary. No part of it may be used, copied, modified or
+distributed without the prior written permission of the copyright holder.

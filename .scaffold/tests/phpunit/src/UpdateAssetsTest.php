@@ -47,6 +47,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Namespace (PascalCase)" "MyNs"',
       'reply "Project" "myproj"',
       'reply "Author" "Jane"',
+      'reply "License"',
       'reply "Use PHP"',
       'reply "Use CLI command app"',
       'reply "CLI command name"',

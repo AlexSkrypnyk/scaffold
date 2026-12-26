@@ -81,6 +81,8 @@ site run in this repository. Every file that ships is a default that many projec
     Enforced: `install.sh` `github_find_default_branch_ruleset`.
   - I23 An update of the default branch ruleset keeps the required checks of other apps and names each check it
     removes. Enforced: `install.sh` `github_ruleset_update_filter`, `github_upsert_ruleset`.
+  - I29 The license value is an entry of the fixed `LICENSES` list before it reaches a file path or a sed expression.
+    Enforced: `install.sh` `match_choice`.
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings
 
 ### S2 Release workflows

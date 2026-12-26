@@ -31,6 +31,7 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
 
     static::locationsCopy('../../../', static::$sut, [], [
       '*.png',
+      '.artifacts',
       '.idea',
       '.logs',
       '.phpunit.cache',
@@ -68,6 +69,12 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
    */
   protected function snapshotUpdateBefore(string $actual): void {
     File::getReplacer()->addVersionReplacements()->replaceInDir($actual);
+
+    // The license notice holds the current year, so the fixtures replace it.
+    if (File::exists($actual . '/LICENSE')) {
+      $license = (string) file_get_contents($actual . '/LICENSE');
+      File::dump($actual . '/LICENSE', (string) preg_replace('/^(Copyright \(c\)) \d{4}\b/m', '$1 __YEAR__', $license));
+    }
 
     // Git parses every tracked '.gitattributes', and a fixture diff of that
     // file isn't valid attribute syntax, so the fixtures drop the leading dot.

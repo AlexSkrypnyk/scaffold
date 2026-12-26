@@ -10,11 +10,11 @@ In library mode, your project is a Composer package that ships classes and no ex
 To select library mode, turn off both entry points, the [CLI command](./php-command.mdx) app and the [CLI script](./php-script.mdx), when you run `install.sh`:
 
 ```bash
-./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" \
+./install.sh --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT \
   --php --no-php-command --no-php-script
 ```
 
-Replace the namespace, name and author with your own. In interactive mode, answer `n` to both the **Use CLI command app** and **Use simple script** prompts.
+Replace the namespace, name, author and license with your own. In interactive mode, answer `n` to both the **Use CLI command app** and **Use simple script** prompts.
 
 ## What you get
 

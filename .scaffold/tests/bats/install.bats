@@ -1333,13 +1333,63 @@ TOKENS
   assert_output "mermaid"
 }
 
+@test "ask_choice returns the value as spelled in the list" {
+  run ask_choice "License" "MIT" "MIT Apache-2.0" <<<'apache-2.0'
+  assert_success
+  assert_output "Apache-2.0"
+
+  run ask_choice "License" "MIT" "MIT Apache-2.0" <<<''
+  assert_success
+  assert_output "MIT"
+}
+
+@test "match_choice rejects a value outside the list" {
+  local value
+
+  for value in "" "bogus" "MIT Apache-2.0" "Apache" "*"; do
+    run match_choice "${value}" "MIT Apache-2.0"
+    assert_failure
+    assert_output ""
+  done
+}
+
+@test "parse_args --license accepts every license in any case" {
+  # Input, expected license.
+  local cases=(
+    "GPL-3.0-or-later" "GPL-3.0-or-later"
+    "MIT" "MIT"
+    "mit" "MIT"
+    "apache-2.0" "Apache-2.0"
+    "BSD-3-Clause" "BSD-3-Clause"
+    "Proprietary" "proprietary"
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    parse_args "--license=${cases[i]}"
+    assert_equal "${license}" "${cases[i + 1]}"
+    assert_equal "${interactive}" "0"
+  done
+}
+
+@test "parse_args fails on an invalid --license value" {
+  local value
+
+  for value in "WTFPL" "UNLICENSED" "GPL-3.0" ""; do
+    run parse_args "--license=${value}"
+    assert_failure
+    assert_output_contains "Error: Invalid value for --license: ${value}. Allowed values: GPL-3.0-or-later, MIT, Apache-2.0, BSD-3-Clause, proprietary."
+    assert_output_contains "Run with --help for usage."
+  done
+}
+
 @test "parse_args without arguments keeps interactive mode" {
   parse_args
   assert_equal "${interactive}" "1"
 }
 
 @test "parse_args sets identity values and disables interactive mode" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   assert_equal "${namespace}" "AcmeApp"
   assert_equal "${project}" "acme-app"
   assert_equal "${author}" "Jane Doe"
@@ -1633,6 +1683,20 @@ TOKENS
   assert_output_contains "Missing required option"
 }
 
+@test "collect_noninteractive requires a license" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  run collect_noninteractive
+  assert_failure
+  assert_output_contains "Error: Missing required option(s) in non-interactive mode: --license"
+}
+
+@test "collect_noninteractive prints the license in the summary" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=mit
+  run collect_noninteractive
+  assert_success
+  assert_output_contains "License                          : MIT"
+}
+
 @test "normalize_inputs canonicalizes identity values" {
   namespace="Acme App"
   project="Acme App"
@@ -1644,7 +1708,7 @@ TOKENS
 }
 
 @test "collect_noninteractive applies defaults and prints a summary" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Summary"
@@ -1653,21 +1717,21 @@ TOKENS
 }
 
 @test "collect_noninteractive keeps the NodeJS project an application by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "  Is it a library                : n"
 }
 
 @test "collect_noninteractive selects the NodeJS library on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --nodejs-library
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --nodejs-library
   run collect_noninteractive
   assert_success
   assert_output_contains "  Is it a library                : y"
 }
 
 @test "collect_noninteractive drops the NodeJS library without NodeJS" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-nodejs --nodejs-library
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-nodejs --nodejs-library
   run collect_noninteractive
   assert_success
   assert_output_contains "Use NodeJS                       : n"
@@ -1675,14 +1739,14 @@ TOKENS
 }
 
 @test "collect_noninteractive honors the script sub-mode" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --php-script
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --php-script
   run collect_noninteractive
   assert_success
   assert_output_contains "Use simple script              : y"
 }
 
 @test "collect_noninteractive falls back to the script when only the command app is declined" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-php-command
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-php-command
   run collect_noninteractive
   assert_success
   assert_output_contains "Use CLI command app            : n"
@@ -1691,7 +1755,7 @@ TOKENS
 }
 
 @test "collect_noninteractive keeps the command app when only the script is declined" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-php-script
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-php-script
   run collect_noninteractive
   assert_success
   assert_output_contains "Use CLI command app            : y"
@@ -1699,7 +1763,7 @@ TOKENS
 }
 
 @test "collect_noninteractive selects the library when both entry points are declined" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-php-command --no-php-script
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-php-command --no-php-script
   run collect_noninteractive
   assert_success
   assert_output_contains "Use PHP                          : y"
@@ -1710,7 +1774,7 @@ TOKENS
 }
 
 @test "collect_noninteractive disables features on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-php --docker
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-php --docker
   run collect_noninteractive
   assert_success
   assert_output_contains "Use PHP                          : n"
@@ -1720,63 +1784,63 @@ TOKENS
 }
 
 @test "collect_noninteractive keeps GitHub Actions linting off by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Use GitHub Actions linting       : n"
 }
 
 @test "collect_noninteractive enables GitHub Actions linting on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --test-actions
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --test-actions
   run collect_noninteractive
   assert_success
   assert_output_contains "Use GitHub Actions linting       : y"
 }
 
 @test "collect_noninteractive keeps the security audit on by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Use security audit               : y"
 }
 
 @test "collect_noninteractive disables the security audit on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-audit
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-audit
   run collect_noninteractive
   assert_success
   assert_output_contains "Use security audit               : n"
 }
 
 @test "collect_noninteractive keeps scheduled builds on by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Use scheduled builds             : y"
 }
 
 @test "collect_noninteractive disables scheduled builds on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-schedule
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-schedule
   run collect_noninteractive
   assert_success
   assert_output_contains "Use scheduled builds             : n"
 }
 
 @test "collect_noninteractive keeps Windows in CI off by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Use Windows in CI                : n"
 }
 
 @test "collect_noninteractive enables Windows in CI on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --windows
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --windows
   run collect_noninteractive
   assert_success
   assert_output_contains "Use Windows in CI                : y"
 }
 
 @test "collect_noninteractive keeps AI agents on by default" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe"
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later
   run collect_noninteractive
   assert_success
   assert_output_contains "Use AI agents                    : y"
@@ -1784,7 +1848,7 @@ TOKENS
 }
 
 @test "collect_noninteractive disables AI agents and architecture docs on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --no-ai
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --no-ai
   run collect_noninteractive
   assert_success
   assert_output_contains "Use AI agents                    : n"
@@ -1792,7 +1856,7 @@ TOKENS
 }
 
 @test "collect_noninteractive selects the PlantUML architecture docs on request" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --ai-arch-docs=plantuml
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=GPL-3.0-or-later --ai-arch-docs=plantuml
   run collect_noninteractive
   assert_success
   assert_output_contains "AI architecture docs             : plantuml"
@@ -2127,6 +2191,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_nodejs="y"
@@ -2154,6 +2219,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_nodejs="y"
@@ -2178,6 +2244,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_nodejs="n"
@@ -2244,6 +2311,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_php="n"
@@ -2295,6 +2363,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
 
@@ -2322,6 +2391,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_audit="y"
@@ -2349,6 +2419,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_docker="y"
@@ -2364,6 +2435,82 @@ RELEASING
   assert_file_contains "${tmpdir}/README.md" "composer require acmeapp/acme-app"
   assert_file_contains "${tmpdir}/package-meta.json" '"name": "acmeapp/acme-app"'
   assert_file_not_contains "${tmpdir}/package-meta.json" "acme/api-image"
+}
+
+@test "process_license writes the selected license to every file" {
+  local root="${PWD}"
+  local tmpdir
+  local year
+  local i
+  local file
+  year="$(date +%Y)"
+
+  # License, npm license, expected line in 'LICENSE'.
+  local cases=(
+    "GPL-3.0-or-later" "GPL-3.0-or-later" "Template license"
+    "MIT" "MIT" "Copyright (c) ${year} Your Name"
+    "Apache-2.0" "Apache-2.0" "Apache License"
+    "BSD-3-Clause" "BSD-3-Clause" "Copyright (c) ${year}, Your Name"
+    "proprietary" "UNLICENSED" "Copyright (c) ${year} Your Name. All rights reserved."
+  )
+
+  for ((i = 0; i < ${#cases[@]}; i += 3)); do
+    tmpdir="${BATS_TEST_TMPDIR}/process_license_${i}"
+    mkdir -p "${tmpdir}/tests/bats" "${tmpdir}/.scaffold"
+    cp -R "${root}/.scaffold/licenses" "${tmpdir}/.scaffold/licenses"
+    echo "Template license" >"${tmpdir}/LICENSE"
+    printf 'keep\n[//]: # (#;< LICENSE_BADGE)\nbadge\n[//]: # (#;> LICENSE_BADGE)\n' >"${tmpdir}/README.md"
+
+    for file in composer.json package.json tests/bats/package.json; do
+      printf '{\n    "license": "GPL-3.0-or-later",\n    "type": "library"\n}\n' >"${tmpdir}/${file}"
+    done
+
+    for file in package-lock.json tests/bats/package-lock.json; do
+      printf '{\n    "packages": {\n        "": {\n            "license": "GPL-3.0-or-later"\n        },\n        "node_modules/dep": {\n            "license": "ISC"\n        }\n    }\n}\n' >"${tmpdir}/${file}"
+    done
+
+    license="${cases[i]}"
+    pushd "${tmpdir}" >/dev/null || return 1
+    process_license
+    popd >/dev/null || return 1
+
+    assert_file_contains "${tmpdir}/LICENSE" "${cases[i + 2]}"
+    assert_file_not_contains "${tmpdir}/LICENSE" "[year]"
+    assert_file_contains "${tmpdir}/composer.json" "\"license\": \"${cases[i]}\","
+
+    for file in package.json tests/bats/package.json; do
+      assert_file_contains "${tmpdir}/${file}" "\"license\": \"${cases[i + 1]}\","
+    done
+
+    for file in package-lock.json tests/bats/package-lock.json; do
+      assert_file_contains "${tmpdir}/${file}" "\"license\": \"${cases[i + 1]}\""
+      assert_file_contains "${tmpdir}/${file}" '"license": "ISC"'
+    done
+
+    assert_file_contains "${tmpdir}/README.md" "keep"
+    if [ "${license}" = "proprietary" ]; then
+      assert_file_not_contains "${tmpdir}/README.md" "badge"
+    else
+      assert_file_contains "${tmpdir}/README.md" "badge"
+    fi
+  done
+}
+
+@test "process_license skips the manifests a project does not have" {
+  local root="${PWD}"
+  local tmpdir="${BATS_TEST_TMPDIR}/process_license_no_manifests"
+  mkdir -p "${tmpdir}/.scaffold"
+  cp -R "${root}/.scaffold/licenses" "${tmpdir}/.scaffold/licenses"
+
+  license="MIT"
+  pushd "${tmpdir}" >/dev/null || return 1
+  process_license
+  popd >/dev/null || return 1
+
+  assert_file_contains "${tmpdir}/LICENSE" "MIT License"
+  assert_file_not_exists "${tmpdir}/composer.json"
+  assert_file_not_exists "${tmpdir}/package.json"
+  assert_file_not_exists "${tmpdir}/package-lock.json"
 }
 
 @test "process_docker_registry keeps only the selected registry" {
@@ -2415,6 +2562,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_docker="y"
@@ -2449,6 +2597,7 @@ RELEASING
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_php="y"
@@ -2509,6 +2658,7 @@ create_release_project() {
   namespace="AcmeApp"
   project="acme-app"
   author="Jane Doe"
+  license="GPL-3.0-or-later"
   project_pascalcase="AcmeApp"
   remove_self="n"
   use_php="y"
@@ -2651,7 +2801,7 @@ EOF
 }
 
 @test "collect_interactive declines both entry points without asking for a script name" {
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\ny\nn\nn\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\ny\nn\nn\n')"
 
   assert_success
   assert_output_contains "Use CLI command app            : n"
@@ -2660,7 +2810,7 @@ EOF
 }
 
 @test "collect_interactive shows the PHP features as declined without PHP" {
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\nn\nn\n')"
 
   assert_success
   assert_output_contains "Use PHP                          : n"
@@ -2670,7 +2820,7 @@ EOF
 }
 
 @test "collect_interactive asks whether the NodeJS project is a library" {
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\ny\ny\nn\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\ny\ny\nn\n')"
 
   assert_success
   assert_output_contains "Use NodeJS                       : y"
@@ -2679,7 +2829,7 @@ EOF
 }
 
 @test "collect_interactive skips the NodeJS library question without NodeJS" {
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\nn\nn\n')"
 
   assert_success
   assert_output_contains "Use NodeJS                       : n"
@@ -2687,19 +2837,26 @@ EOF
   assert_output_contains "Use Shell                        : n"
 }
 
+@test "collect_interactive asks for the license" {
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nWTFPL\nbsd-3-clause\n')"
+  assert_success
+  assert_output_contains "License                          : BSD-3-Clause"
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=BSD-3-Clause'
+}
+
 @test "collect_interactive publishes Docker images to GHCR by default" {
   local tmpdir="${BATS_TEST_TMPDIR}/collect_interactive_docker_ghcr"
   mkdir -p "${tmpdir}"
 
   pushd "${tmpdir}" >/dev/null || return 1
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\ny\n\n\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\nn\nn\ny\n\n\n')"
   popd >/dev/null || return 1
 
   assert_success
   assert_output_contains "Use Docker                       : y"
   assert_output_contains "  Docker registry                : ghcr"
   assert_output_contains "  Docker image name              : acmeapp/acme-app"
-  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --no-php --no-nodejs --no-shell --docker'
+  assert_output_contains './install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --no-php --no-nodejs --no-shell --docker'
 }
 
 @test "collect_interactive asks for the Docker registry and image name" {
@@ -2707,7 +2864,7 @@ EOF
   mkdir -p "${tmpdir}"
 
   pushd "${tmpdir}" >/dev/null || return 1
-  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\nn\nn\nn\ny\ndockerhub\nacme/api-image\n')"
+  run collect_interactive <<<"$(printf 'AcmeApp\nacme-app\nJane Doe\n\nn\nn\nn\ny\ndockerhub\nacme/api-image\n')"
   popd >/dev/null || return 1
 
   assert_success
