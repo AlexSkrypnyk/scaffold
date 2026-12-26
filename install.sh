@@ -113,6 +113,9 @@ github_push=""
 github_wait_checks=""
 github_wait_timeout=""
 github_release_reviewers=""
+github_project=""
+github_project_name=""
+github_project_number=""
 dry_run=0
 
 # Seconds between CI polls, and seconds the first CI run may take to appear.
@@ -172,6 +175,27 @@ GITHUB_LABELS=(
   "UPSTREAM|FBCA04|Issue or pull request is related to an upstream project"
   "URGENT|D93F0B|Pull request needs to be urgently reviewed"
 )
+
+# Single-select fields of the GitHub project as
+# "field|option|color|description", grouped by field.
+GITHUB_PROJECT_OPTIONS=(
+  "Status|Backlog|GREEN|This item hasn't been started"
+  "Status|Ready|BLUE|This is ready to be picked up"
+  "Status|In progress|YELLOW|This is actively being worked on"
+  "Status|In review|PURPLE|This item is in review"
+  "Status|Done|ORANGE|This has been completed"
+  "Priority|P0|RED|"
+  "Priority|P1|ORANGE|"
+  "Priority|P2|YELLOW|"
+  "Size|XS|GREEN|"
+  "Size|S|PURPLE|"
+  "Size|M|RED|"
+  "Size|L|YELLOW|"
+  "Size|XL|PINK|"
+)
+
+# Token access that the GitHub project calls need, named in skip messages.
+GITHUB_PROJECT_PERMISSION="the project scope, or Projects: write on the organization"
 
 # Ruleset that protects the default branch.
 GITHUB_RULESET_NAME="default-branch"
@@ -650,6 +674,25 @@ validate_github_merge() {
     echo "Error: --github-merge needs at least 1 of: merge, squash, rebase." >&2
     return 1
   }
+}
+
+##
+# Validate the number of a GitHub project.
+#
+# @param $1 string Project number
+#
+validate_github_project_number() {
+  [[ ${1} =~ ^[1-9][0-9]*$ ]] || {
+    echo "Error: Invalid value for --github-project-number: ${1}. Pass the number from the project's URL." >&2
+    return 1
+  }
+}
+
+validate_github_project() {
+  if [ -n "${github_project_name}" ] && [ -n "${github_project_number}" ]; then
+    echo "Error: --github-project-name and --github-project-number cannot be used together." >&2
+    return 1
+  fi
 }
 
 ##
@@ -1807,6 +1850,7 @@ github_apply_defaults() {
   : "${github_push:=y}"
   : "${github_wait_checks:=y}"
   : "${github_wait_timeout:=1800}"
+  : "${github_project:=n}"
 }
 
 ##
@@ -1881,12 +1925,16 @@ github_section_error() {
   local permission="${2}"
   local output="${3//$'\n'/ }"
 
+  # A failed GraphQL call prints the response body before the message.
+  [[ ${output} != *"}gh: "* ]] || output="gh: ${output##*\}gh: }"
+
   if [[ ${output} == *"Upgrade to GitHub Pro"* ]]; then
     echo "  ${label}: skipped (needs GitHub Pro or a public repository)"
     return 2
   fi
 
-  if [[ ${output} == *"HTTP 403"* ]]; then
+  # GraphQL reports a missing permission with HTTP 200 and 1 of 2 messages.
+  if [[ ${output} == *"HTTP 403"* || ${output} == *"has not been granted the required scopes"* || ${output} == *"Resource not accessible by"* ]]; then
     echo "  ${label}: skipped (token lacks ${permission})"
     return 2
   fi
@@ -1970,7 +2018,14 @@ github_desired_settings() {
   echo "delete_branch_on_merge=true"
   echo "has_issues=true"
   echo "has_wiki=false"
-  echo "has_projects=false"
+
+  # Turning the setting off would hide the board of a linked project.
+  if [ "${github_project}" = "y" ]; then
+    echo "has_projects=true"
+  elif ! github_has_linked_project; then
+    echo "has_projects=false"
+  fi
+
   echo "has_discussions=false"
 
   # An empty description is never sent, so an existing one is never blanked.
@@ -2537,6 +2592,303 @@ github_apply_immutable_releases() {
 
   echo "  Immutable releases: failed (still disabled after ${attempt} attempts)" >&2
   return 1
+}
+
+##
+# Read the repository owner, the repository and the projects linked to it.
+#
+# @param $1 string jq filter for the response
+#
+github_read_linked_projects() {
+  # GitHub answers with an error for a repository that a dry run would create,
+  # so only the owner is read.
+  if [ "${github_repo_exists}" = "n" ]; then
+    # shellcheck disable=SC2016
+    gh_run api graphql -f "owner=${github_owner}" -f 'query=query($owner: String!) { repositoryOwner(login: $owner) { __typename id } }' --jq "${1}" 2>&1
+    return
+  fi
+
+  # shellcheck disable=SC2016
+  gh_run api graphql -f "owner=${github_owner}" -f "repo=${github_repo}" -f 'query=query($owner: String!, $repo: String!) { repositoryOwner(login: $owner) { __typename id repository(name: $repo) { id projectsV2(first: 100) { nodes { id url closed title } } } } }' --jq "${1}" 2>&1
+}
+
+##
+# Check whether an open project is linked to the repository.
+#
+# A repository without the Projects setting is not read. Projects that the
+# token cannot read count as not linked.
+#
+github_has_linked_project() {
+  [ "$(github_state has_projects)" = "true" ] || return 1
+
+  local output
+  output="$(github_read_linked_projects 'any(.data.repositoryOwner.repository.projectsV2.nodes[]?; . != null and (.closed | not))')" || return 1
+
+  [ "${output}" = "true" ]
+}
+
+##
+# Check whether SCAFFOLD_GITHUB_TOKEN is a fine-grained token, without tracing
+# its value.
+#
+github_token_fine_grained() {
+  local status=0
+
+  xtrace_suspend
+  # LCOV_EXCL_START
+  [[ ${SCAFFOLD_GITHUB_TOKEN:-} == github_pat_* ]] || status=1
+  xtrace_restore
+  # LCOV_EXCL_STOP
+
+  return "${status}"
+}
+
+##
+# Print the project fields and their options as a JSON array.
+#
+github_project_fields_json() {
+  local json=""
+  local current=""
+  local entry field option color description
+
+  for entry in "${GITHUB_PROJECT_OPTIONS[@]}"; do
+    IFS='|' read -r field option color description <<<"${entry}"
+
+    if [ "${field}" != "${current}" ]; then
+      [ -z "${json}" ] || json="${json}]}, "
+      json="${json}{\"name\": \"${field}\", \"options\": ["
+      current="${field}"
+    else
+      json="${json}, "
+    fi
+
+    json="${json}{\"name\": \"${option}\", \"color\": \"${color}\", \"description\": \"${description}\"}"
+  done
+
+  echo "[${json}]}]"
+}
+
+##
+# Print the jq filter that works out the change of each project field.
+#
+# The filter prints 1 line per field with 5 tab-separated values: the action,
+# the field name, the field ID, the names of the options to add and the full
+# list of options as JSON. The action is "create", "update", "same", or "taken"
+# when a field of another type has the name. An unused value is "-".
+#
+# An update replaces every option, and an option sent without its ID loses its
+# items, so the existing options are sent back unchanged. Names match
+# case-insensitively.
+#
+# A new project gets the options in the listed order. The options GitHub
+# created it with keep their IDs, because its built-in workflows refer to
+# them, and "Todo" becomes "Backlog".
+#
+# @param $1 string "true" for a project this run created, "false" otherwise
+#
+github_project_fields_filter() {
+  cat <<JQ
+[.data.node.fields.nodes[]? | select(.name != null)] as \$fields
+| $(github_project_fields_json)[] as \$wanted
+| ([\$fields[] | select((.name | ascii_downcase) == (\$wanted.name | ascii_downcase))][0]) as \$field
+| if \$field == null then
+    ["create", \$wanted.name, "-", (\$wanted.options | map(.name) | join(", ")), (\$wanted.options | tojson)]
+  elif \$field.options == null then
+    ["taken", \$wanted.name, "-", "-", "-"]
+  else
+    [\$wanted.options[] | select((.name | ascii_downcase) as \$name | all(\$field.options[]; (.name | ascii_downcase) != \$name))] as \$missing
+    | if \$missing == [] then
+        ["same", \$wanted.name, "-", "-", "-"]
+      elif ${1} then
+        [\$wanted.options[] | . as \$option | ([\$field.options[] | (.name | ascii_downcase) as \$name | select(\$name == (\$option.name | ascii_downcase) or (\$option.name == "Backlog" and \$name == "todo")) | {id}][0] // {}) + \$option] as \$options
+        | [\$field.options[] | select(.id as \$id | all(\$options[]; .id != \$id))] as \$others
+        | ["update", \$wanted.name, \$field.id, (\$missing | map(.name) | join(", ")), (\$options + \$others | tojson)]
+      else
+        ["update", \$wanted.name, \$field.id, (\$missing | map(.name) | join(", ")), (\$field.options + \$missing | tojson)]
+      end
+  end
+| join("\t")
+JQ
+}
+
+##
+# Add the missing fields and options to a project.
+#
+# @param $1 string Project ID
+# @param $2 string "true" for a project this run created, "false" otherwise
+#
+github_apply_project_fields() {
+  local label="Project fields"
+  local project_id="${1}"
+  local output
+
+  # shellcheck disable=SC2016
+  if ! output="$(gh_run api graphql -f "id=${project_id}" -f 'query=query($id: ID!) { node(id: $id) { ... on ProjectV2 { fields(first: 100) { nodes { ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name color description } } } } } } }' --jq "$(github_project_fields_filter "${2}")" 2>&1)"; then
+    github_section_error "${label}" "${GITHUB_PROJECT_PERMISSION}" "${output}"
+    return $?
+  fi
+
+  local changes=""
+  local action name id added options body
+
+  while IFS=$'\t' read -r action name id added options; do
+    # shellcheck disable=SC2016
+    case "${action}" in
+      create)
+        body='{"query": "mutation($id: ID!, $name: String!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) { createProjectV2Field(input: {projectId: $id, dataType: SINGLE_SELECT, name: $name, singleSelectOptions: $options}) { clientMutationId } }", "variables": {"id": "'"${project_id}"'", "name": "'"${name}"'", "options": '"${options}"'}}'
+        ;;
+      update)
+        body='{"query": "mutation($id: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) { updateProjectV2Field(input: {fieldId: $id, singleSelectOptions: $options}) { clientMutationId } }", "variables": {"id": "'"${id}"'", "options": '"${options}"'}}'
+        ;;
+      taken)
+        echo "  ${label}: skipped ${name} (a field of another type has this name)"
+        continue
+        ;;
+      *) continue ;;
+    esac
+
+    github_call "${label}" "${GITHUB_PROJECT_PERMISSION}" api graphql --silent --input - <<<"${body}" || return $?
+    changes="${changes:+${changes}, }${name} (${added})"
+  done <<<"${output}"
+
+  if [ -z "${changes}" ]; then
+    echo "  ${label}: unchanged"
+    return 0
+  fi
+
+  github_report "${label}" "would add" "added" "${changes}"
+}
+
+##
+# Create a project linked to the repository, with its fields.
+#
+# @param $1 string Owner ID
+# @param $2 string Repository ID, empty for a repository a dry run would create
+# @param $3 string Project name
+#
+github_create_project() {
+  local label="Project"
+  local output
+
+  # shellcheck disable=SC2016
+  if ! output="$(gh_write api graphql -f "ownerId=${1}" -f "repositoryId=${2:-REPOSITORY_ID}" -f "title=${3}" -f 'query=mutation($ownerId: ID!, $repositoryId: ID!, $title: String!) { createProjectV2(input: {ownerId: $ownerId, repositoryId: $repositoryId, title: $title}) { projectV2 { id url } } }' --jq '.data.createProjectV2.projectV2 | "\(.id)\t\(.url)"' 2>&1)"; then
+    github_section_error "${label}" "${GITHUB_PROJECT_PERMISSION}" "${output}"
+    return $?
+  fi
+
+  if [ "${dry_run}" = "1" ]; then
+    echo "${output}"
+    echo "  ${label}: would create ${3}"
+    echo "  Project fields: would add Status, Priority, Size"
+    return 0
+  fi
+
+  local url="${output#*$'\t'}"
+
+  echo "  ${label}: created ${3} (${url})"
+  # No API call turns on a built-in workflow.
+  echo "  ${label}: to add new issues automatically, turn on 'Auto-add to project' at ${url}/workflows"
+
+  github_apply_project_fields "${output%%$'\t'*}" true
+}
+
+##
+# Create or update the GitHub project of the repository.
+#
+# The project is the one with github_project_number, or the open project linked
+# to the repository that has the wanted name. Without either, a new one is
+# created. A repository linked only to projects of other names is skipped
+# unless a name was given, so it does not end up with 2 boards.
+#
+# @return int 0 on success, 2 when skipped, 1 otherwise.
+#
+github_apply_project() {
+  local label="Project"
+  local name="${github_project_name:-${github_repo}}"
+  local output=""
+
+  # Prints the owner and the repository, then 1 line per open linked project.
+  if ! output="$(github_read_linked_projects '.data.repositoryOwner | "\(.__typename)\t\(.id)\t\(.repository.id // "")", (.repository.projectsV2.nodes[]? | select(. != null and (.closed | not)) | "\(.id)\t\(.url)\t\(.title)")')"; then
+    github_section_error "${label}" "${GITHUB_PROJECT_PERMISSION}" "${output}"
+    return $?
+  fi
+
+  local owner_type owner_id repo_id
+  IFS=$'\t' read -r owner_type owner_id repo_id <<<"${output%%$'\n'*}"
+
+  if [ "${owner_type}" = "User" ] && github_token_fine_grained; then
+    echo "  ${label}: skipped (a fine-grained token cannot access the projects of a personal account; use a classic token with the project scope)"
+    return 2
+  fi
+
+  local linked=()
+  local line
+
+  while IFS= read -r line; do
+    linked+=("${line}")
+  done < <(sed 1d <<<"${output}")
+
+  local project=""
+  local others=""
+  local is_linked=0
+  local title
+
+  if [ -n "${github_project_number}" ]; then
+    # shellcheck disable=SC2016
+    if ! project="$(gh_run api graphql -f "owner=${github_owner}" -F "number=${github_project_number}" -f 'query=query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner { projectV2(number: $number) { id url title } } } }' --jq '.data.repositoryOwner.projectV2 | "\(.id)\t\(.url)\t\(.title)"' 2>&1)"; then
+      github_section_error "${label}" "${GITHUB_PROJECT_PERMISSION}" "${project}"
+      return $?
+    fi
+
+    for line in ${linked[@]+"${linked[@]}"}; do
+      [ "${line%%$'\t'*}" != "${project%%$'\t'*}" ] || is_linked=1
+    done
+  else
+    for line in ${linked[@]+"${linked[@]}"}; do
+      title="${line#*$'\t'*$'\t'}"
+
+      if [ "$(to_lowercase "${title}")" != "$(to_lowercase "${name}")" ]; then
+        others="${others:+${others}; }${title}"
+        continue
+      fi
+
+      if [ -n "${project}" ]; then
+        echo "  ${label}: skipped (several projects named ${name} are linked to the repository. Pass --github-project-number)"
+        return 2
+      fi
+
+      project="${line}"
+      is_linked=1
+    done
+
+    if [ -z "${project}" ] && [ -n "${others}" ] && [ -z "${github_project_name}" ]; then
+      echo "  ${label}: skipped (the repository is linked to ${others}. Pass --github-project-number to use a project, or --github-project-name to create another)"
+      return 2
+    fi
+  fi
+
+  if [ -z "${project}" ]; then
+    github_create_project "${owner_id}" "${repo_id}" "${name}" || return $?
+  else
+    if [ "${is_linked}" = "1" ]; then
+      echo "  ${label}: unchanged"
+    else
+      # shellcheck disable=SC2016
+      github_call "${label}" "${GITHUB_PROJECT_PERMISSION}" api graphql --silent -f "projectId=${project%%$'\t'*}" -f "repositoryId=${repo_id:-REPOSITORY_ID}" -f 'query=mutation($projectId: ID!, $repositoryId: ID!) { linkProjectV2ToRepository(input: {projectId: $projectId, repositoryId: $repositoryId}) { clientMutationId } }' || return $?
+      github_report "${label}" "would link" "linked" "${project#*$'\t'*$'\t'}"
+    fi
+
+    github_apply_project_fields "${project%%$'\t'*}" false || return $?
+  fi
+
+  # The general settings turn the setting on when they are applied. A new
+  # repository has it on.
+  if [ "${github_settings}" = "y" ] || [ "${github_repo_exists}" = "n" ] || [ "$(github_state has_projects)" = "true" ]; then
+    return 0
+  fi
+
+  github_call "Projects setting" "Administration: write" api --method PATCH "repos/${github_owner}/${github_repo}" --silent -F has_projects=true || return $?
+  github_report "Projects setting" "would enable" "enabled"
 }
 
 ##
@@ -3339,6 +3691,11 @@ configure_github() {
     github_run_section github_apply_immutable_releases || failed=1
   fi
 
+  # Before the ruleset, which can wait for CI.
+  if [ "${github_project}" = "y" ]; then
+    github_run_section github_apply_project || failed=1
+  fi
+
   if [ "${github_ruleset}" = "y" ] && [ "${github_created}" = "1" ]; then
     github_run_section github_apply_new_ruleset || failed=1
   elif [ "${github_ruleset}" = "y" ]; then
@@ -3407,6 +3764,20 @@ github_collect_interactive() {
     github_wait_checks="$(ask_yesno "    Wait for the first CI run and require its checks")"
   elif [ "${github_ruleset}" = "y" ]; then
     github_required_checks="$(ask_yesno "    Require checks from the latest CI run")"
+  fi
+
+  github_project="$(ask_yesno "  Create or update a GitHub project" "N")"
+  if [ "${github_project}" = "y" ]; then
+    while :; do
+      github_project_number="$(ask_optional "    Number of an existing project (optional)")"
+      [ -n "${github_project_number}" ] || break
+      validate_github_project_number "${github_project_number}" && break
+    done
+
+    if [ -z "${github_project_number}" ]; then
+      github_project_name="$(ask "    Project name" "${github_repo}")"
+      [ "${github_project_name}" != "${github_repo}" ] || github_project_name=""
+    fi
   fi
 
   github_apply_defaults
@@ -3562,7 +3933,8 @@ Features (enabled by default unless noted; use --no-<name> to disable):
 GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
   github                         Command: configure the GitHub repository of an
                                  existing project without touching its files.
-                                 Every section is on unless turned off.
+                                 Every section but the project is on unless
+                                 turned off.
   --github, --no-github          Configure the GitHub repository after init
                                  (default: off).
   --github-owner=VALUE           GitHub user or organisation (default: the
@@ -3608,6 +3980,16 @@ GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
   --github-required-checks, --no-github-required-checks
                                  Require the pull-request checks of the latest
                                  CI run on the default branch (default: on).
+  --github-project, --no-github-project
+                                 Create a GitHub project linked to the
+                                 repository, or add the missing Status,
+                                 Priority and Size options to the linked one
+                                 (default: off). The token needs the project
+                                 scope, or Projects: write on the organization.
+  --github-project-name=VALUE    Name of the project (default: the repository
+                                 name). Implies --github-project.
+  --github-project-number=VALUE  Number of an existing project to link and
+                                 update. Implies --github-project.
   --github-create, --no-github-create
                                  Create the repository when it does not exist:
                                  initialise git, commit, create and push
@@ -3775,6 +4157,20 @@ parse_args() {
       --no-github-ruleset) github_ruleset="n" ;;
       --github-required-checks) github_required_checks="y" ;;
       --no-github-required-checks) github_required_checks="n" ;;
+      --github-project) github_project="y" ;;
+      --no-github-project) github_project="n" ;;
+      --github-project-name=*)
+        github_project_name="${1#*=}"
+        github_project="y"
+        ;;
+      --github-project-number=*)
+        github_project_number="${1#*=}"
+        if ! validate_github_project_number "${github_project_number}"; then
+          echo "Run with --help for usage." >&2
+          exit 1
+        fi
+        github_project="y"
+        ;;
       --github-create)
         github_create="y"
         use_github="y"
@@ -3828,6 +4224,7 @@ parse_args() {
   done
 
   validate_php_mode || exit 1
+  validate_github_project || exit 1
 }
 
 #-------------------------------------------------------------------------------
@@ -3992,6 +4389,12 @@ print_summary() {
     echo "    Delete labels not in list    : ${github_labels_prune}"
     echo "  Security settings              : ${github_security}"
     echo "  Immutable releases             : ${github_immutable_releases}"
+    echo "  GitHub project                 : ${github_project}"
+    if [ "${github_project}" = "y" ] && [ -n "${github_project_number}" ]; then
+      echo "    Project number               : ${github_project_number}"
+    elif [ "${github_project}" = "y" ]; then
+      echo "    Project name                 : ${github_project_name:-${github_repo}}"
+    fi
     echo "  Default branch ruleset         : ${github_ruleset}"
     if [ "${github_ruleset}" = "y" ] && [ "${github_create}" = "y" ]; then
       echo "    Wait for CI, require checks  : ${github_wait_checks}"
@@ -4089,6 +4492,13 @@ print_reproduce_command() {
     [ "${github_labels_prune}" = "y" ] || [ "${github_labels}" != "y" ] || args+=("--no-github-labels-prune")
     [ "${github_security}" = "y" ] || args+=("--no-github-security")
     [ "${github_immutable_releases}" = "y" ] || args+=("--no-github-immutable-releases")
+    if [ -n "${github_project_number}" ]; then
+      args+=("--github-project-number=${github_project_number}")
+    elif [ -n "${github_project_name}" ]; then
+      args+=("--github-project-name=${github_project_name}")
+    elif [ "${github_project}" = "y" ]; then
+      args+=("--github-project")
+    fi
     [ "${github_ruleset}" = "y" ] || args+=("--no-github-ruleset")
     [ "${github_ruleset}" != "y" ] || [ "${github_create}" != "y" ] || [ "${github_wait_checks}" = "y" ] || args+=("--no-github-wait-checks")
     [ "${github_ruleset}" != "y" ] || [ "${github_create}" = "y" ] || [ "${github_required_checks}" = "y" ] || args+=("--no-github-required-checks")
