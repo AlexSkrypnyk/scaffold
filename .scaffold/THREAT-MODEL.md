@@ -71,7 +71,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
 ### S1 Installer
 - paths: `install.sh`, `.scaffold/installer/**`
 - reached by: P3, P5
-- input: the template archive, options and prompt answers, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`, and the
+- input: the template archive, options and prompt answers, the answers file passed as `--answers`, `SCAFFOLD_ARCHIVE_URL`, `SCAFFOLD_GITHUB_TOKEN`, and the
   titles, fields and options of GitHub projects linked to the repository, which P2 can edit
 - invariants:
   - I1 A release installer downloads the archive of its stamped commit. Enforced: `install.sh` `resolve_archive_url`.
@@ -87,6 +87,10 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
     Enforced: `install.sh` `match_choice`.
   - I30 A PHP namespace holds only identifier segments joined by single backslashes before it reaches the generated
     files. Enforced: `install.sh` `validate_php_namespace`.
+  - I32 `.scaffold.json` holds only the answers listed in `ANSWERS`, never the token. Enforced: `install.sh`
+    `write_answers`.
+  - I33 A value read from an answers file passes the checks of the option it stands for, and a file name in it holds
+    no directory. Enforced: `install.sh` `load_answers`, `parse_args`.
 - sinks: `tar` extraction and re-exec, `gh api` writes to repository settings, GraphQL mutations that create, link and
   update a GitHub project
 

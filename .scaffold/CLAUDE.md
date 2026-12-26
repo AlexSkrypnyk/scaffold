@@ -43,6 +43,16 @@ The initialization script performs 3 main operations:
 
 When `install.sh` runs without the template present (for example fetched and piped straight from `curl` into an empty directory), it downloads the Scaffold archive into the current directory, extracts it with `tar --strip-components=1` and re-executes the on-disk copy so init proceeds normally. Presence of the `.scaffold/` directory is the sentinel for "template already here". The archive URL is resolved in precedence order: the `SCAFFOLD_ARCHIVE_URL` environment variable, the `--ref=<tag|branch|commit>` option (a version-shaped ref resolves to its tag, never to a branch of the same name), then the commit in `SCAFFOLD_COMMIT` for a release installer (the tag in `SCAFFOLD_VERSION` when no commit is stamped), or the `main` branch for the `dev` installer. The release workflow stamps both values, so the signed installer downloads the tree it was built from. The re-exec reconnects stdin to `/dev/tty` in interactive mode so prompts work despite the pipe, and bootstrapping refuses a non-empty directory. It also refuses an archive that has no `install.sh`, such as a release before 1.5.0, and leaves the directory empty. The curl-bootstrap PHPUnit tests (`testInstallViaCurlBootstrapsIntoEmptyDir`, `testInstallViaCurlBootstrapRefusesNonEmptyDir`) stay off the network by pointing `SCAFFOLD_ARCHIVE_URL` at a local `file://` tarball built from the SUT.
 
+### Saved answers
+
+Every install ends with `write_answers()`, which saves the template version and every answer to `.scaffold.json` in the project. `--answers=FILE` reads the file back: `load_answers()` turns each key into the option of the same name, and `parse_args()` parses those options before the command-line ones, so the command line wins. The file is flat JSON with 1 key per line, because `install.sh` can't rely on `jq`.
+
+- **Adding an `install.sh` option that changes the project means adding a row to `ANSWERS`.** The table drives the writer, the reader and the check for missing answers. Give a yes/no option both its `--x` and `--no-x` forms. Add the option to the detection table of the `update-consumer-scaffold` skill too.
+- Never add a variable that holds a secret. Leave out the GitHub options, because they describe the repository and not the project files.
+- An absent key means that the file predates the option. `require_answers()` then stops the run and asks for the option, because its default could change the project. An empty string means that the answer didn't apply.
+
+`resolve_template_source()` finds the version. `.scaffold/archive.txt` carries git `export-subst` placeholders, set in `.scaffold/.gitattributes`, so every archive GitHub builds names its own tag and commit. A release installer overwrites the file with its stamped version after it downloads the archive. A clone of the template asks git instead. A repository made with **Use this template** has neither, so it records `dev` and no commit.
+
 ### Token system for conditional content
 
 Content blocks can be conditionally included/excluded using special tokens:

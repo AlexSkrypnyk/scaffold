@@ -54,6 +54,37 @@ Replace the 4 values with a PascalCase namespace, a lowercase hyphenated project
 
 To start from a tag, branch or commit in place of the latest release, add `--ref` to the no-prompt command, such as `--ref=1.2.3`. To list every option and its default, run `curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --help`.
 
+## Repeat an install
+
+Every install saves its answers in `.scaffold.json` in the project's root directory. Commit the file: the [update skill](./ai-integration.mdx#agentsmd) reads it, so an update keeps the choices you made.
+
+The file holds the Scaffold version, then 1 answer per line. Each answer has the name of its `install.sh` option:
+
+```json
+{
+    "version": "2.0.0",
+    "commit": "",
+    "namespace": "AcmeApp",
+    "name": "acme-app",
+    "php": true,
+    "php-script-name": ""
+}
+```
+
+- `commit` holds the template's commit when `version` is `dev`, which marks an unreleased version. A project started with **Use this template** on GitHub has no known commit, so the value is empty.
+- An empty answer didn't apply, such as the script name of a project without a PHP script.
+- The file holds no GitHub setup options and no token.
+
+To create the same project again, run the following command in a new empty directory, with the path to your file:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- --answers=../acme-app/.scaffold.json
+```
+
+To get an identical project, use the same Scaffold version: add `--ref` with the file's `version`, or with its `commit` for `dev`. To change an answer, add its option, such as `--no-docs`. The option wins over the file.
+
+A later Scaffold version can add an option that your file has no answer for. The script then names the option and stops before it changes a file, because the option's default could differ from what your project does today. Pass the option with the value that matches your project.
+
 ## Choose a license
 
 Answer the **License** prompt or pass `--license` to pick the project's license. The script writes the license to `LICENSE`, `composer.json` and `package.json`:
