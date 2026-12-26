@@ -1141,14 +1141,14 @@ WORKFLOW
   cat >"${tmpdir}/.github/workflows/test-php.yml" <<'WORKFLOW'
     strategy:
       matrix:
-        os:
-          - ubuntu-latest
-        php-versions: ['8.3', '8.4']
-        # yamllint disable-line #;< WINDOWS
-        include:
-          - os: windows-latest
-            php-versions: '8.4'
-        # yamllint disable-line #;> WINDOWS
+        entry:
+          - { php-versions: '8.4', os: 'ubuntu-latest', on-push: true }
+          # yamllint disable-line #;< WINDOWS
+          - { php-versions: '8.4', os: 'windows-latest', on-push: false }
+          # yamllint disable-line #;> WINDOWS
+        exclude:
+          - entry:
+              on-push: false
     steps:
       # yamllint disable-line #;< WINDOWS
       - name: Keep LF line endings on Windows
@@ -1166,15 +1166,13 @@ WORKFLOW
   run grep -A1 '^    steps:$' "${tmpdir}/.github/workflows/test-php.yml"
   assert_output_contains "      - name: Checkout code"
 
-  run grep -A1 '^        os:$' "${tmpdir}/.github/workflows/test-php.yml"
-  assert_output_contains "          - ubuntu-latest"
+  run grep -A2 '^        entry:$' "${tmpdir}/.github/workflows/test-php.yml"
+  assert_output_contains "          - { php-versions: '8.4', os: 'ubuntu-latest', on-push: true }"
+  assert_output_contains "        exclude:"
 
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "windows-latest"
-  assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "include:"
-  assert_file_contains "${tmpdir}/.github/workflows/test-php.yml" "php-versions: ['8.3', '8.4']"
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "autocrlf"
   assert_file_not_contains "${tmpdir}/.github/workflows/test-php.yml" "WINDOWS"
-  assert_file_contains "${tmpdir}/.github/workflows/test-php.yml" "- ubuntu-latest"
   assert_file_contains "${tmpdir}/.github/workflows/test-php.yml" "- name: Checkout code"
 }
 
@@ -2895,6 +2893,52 @@ EOF
 
   assert_success
   assert_file_not_contains "${tmpdir}/RELEASING.dist.md" "Approve the release"
+  assert_file_contains "${tmpdir}/RELEASING.dist.md" "Intro"
+  assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
+}
+
+create_test_matrix_dist() {
+  cat >"${1}/RELEASING.dist.md" <<'EOF'
+Intro
+[//]: # (#;< TEST_MATRIX)
+Test every version
+[//]: # (#;> TEST_MATRIX)
+Outro
+EOF
+}
+
+@test "remove_unused_test_matrix keeps the pre-release notes while a test workflow has a matrix" {
+  local tmpdir="${BATS_TEST_TMPDIR}/test_matrix_used"
+  mkdir -p "${tmpdir}/.github/workflows"
+
+  local workflow
+  for workflow in test-php.yml test-nodejs.yml test-shell.yml; do
+    rm -f "${tmpdir}/.github/workflows/"test-*.yml
+    touch "${tmpdir}/.github/workflows/${workflow}"
+    create_test_matrix_dist "${tmpdir}"
+
+    pushd "${tmpdir}" >/dev/null || return 1
+    run remove_unused_test_matrix
+    popd >/dev/null || return 1
+
+    assert_success
+    assert_file_contains "${tmpdir}/RELEASING.dist.md" "Test every version"
+    assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
+  done
+}
+
+@test "remove_unused_test_matrix removes the pre-release notes when no test workflow has a matrix" {
+  local tmpdir="${BATS_TEST_TMPDIR}/test_matrix_unused"
+  mkdir -p "${tmpdir}/.github/workflows"
+  touch "${tmpdir}/.github/workflows/test-docker.yml"
+  create_test_matrix_dist "${tmpdir}"
+
+  pushd "${tmpdir}" >/dev/null || return 1
+  run remove_unused_test_matrix
+  popd >/dev/null || return 1
+
+  assert_success
+  assert_file_not_contains "${tmpdir}/RELEASING.dist.md" "Test every version"
   assert_file_contains "${tmpdir}/RELEASING.dist.md" "Intro"
   assert_file_contains "${tmpdir}/RELEASING.dist.md" "Outro"
 }

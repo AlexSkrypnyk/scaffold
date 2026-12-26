@@ -82,6 +82,55 @@ final class WorkflowPolicyTest extends UnitTestCase {
   }
 
   /**
+   * Every test workflow runs 1 main job, and the rest only before a release.
+   *
+   * @param list<string> $arguments
+   *   Arguments for install.sh.
+   */
+  #[DataProvider('dataProviderTestMatrix')]
+  public function testTestMatrix(array $arguments, bool $has_windows): void {
+    self::$fixtures = NULL;
+
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $arguments);
+    $this->assertProcessSuccessful();
+
+    // The main job and the number of other jobs on Linux and macOS.
+    $workflows = [
+      'php' => [['php-versions' => '8.6', 'deps' => 'normal', 'os' => 'ubuntu-latest', 'on-push' => TRUE, 'main' => TRUE], 7],
+      'nodejs' => [['node' => 26, 'os' => 'ubuntu-latest', 'on-push' => TRUE, 'main' => TRUE], 2],
+      'shell' => [['os' => 'ubuntu-latest', 'on-push' => TRUE], 2],
+    ];
+
+    foreach ($workflows as $stack => [$main, $others]) {
+      $workflow = Yaml::parseFile(sprintf('%s/.github/workflows/test-%s.yml', self::$sut, $stack));
+      $this->assertIsArray($workflow);
+
+      $matrix = $workflow;
+
+      foreach (['jobs', 'test-' . $stack, 'strategy', 'matrix'] as $key) {
+        $matrix = $matrix[$key] ?? NULL;
+        $this->assertIsArray($matrix, $stack);
+      }
+
+      $entries = array_filter(is_array($matrix['entry'] ?? NULL) ? $matrix['entry'] : [], is_array(...));
+
+      $this->assertSame([$main], array_values(array_filter($entries, static fn(array $entry): bool => ($entry['on-push'] ?? NULL) !== FALSE)), $stack);
+      $this->assertCount(1 + $others + ($has_windows ? 1 : 0), $entries, $stack);
+      $this->assertCount($has_windows ? 1 : 0, array_filter($entries, static fn(array $entry): bool => ($entry['os'] ?? NULL) === 'windows-latest'), $stack);
+
+      $exclude = "\${{ (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/')) && 'none' || false }}";
+      $this->assertSame([['entry' => ['on-push' => $exclude]]], $matrix['exclude'] ?? NULL, $stack);
+    }
+  }
+
+  public static function dataProviderTestMatrix(): \Iterator {
+    $identity = ['--namespace=YodasHut', '--name=force-crystal', '--author=Luke Skywalker', '--license=GPL-3.0-or-later'];
+
+    yield 'without Windows' => [$identity, FALSE];
+    yield 'with Windows' => [[...$identity, '--windows'], TRUE];
+  }
+
+  /**
    * @param list<string> $expected
    *   The expected violation messages.
    */

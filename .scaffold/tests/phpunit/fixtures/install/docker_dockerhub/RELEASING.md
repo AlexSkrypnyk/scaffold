@@ -103,18 +103,46 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -130,43 +75,20 @@
+@@ -128,73 +73,22 @@
+ 2. In **Settings > Environments > github-pages**, add a deployment rule with the **Tag** ref type and the `*` name pattern.
+ 3. Delete the `main` branch rule, so a change on `main` can't deploy the site without a tag.
  
+-## Test before a release
+-
+-Pull requests and pushes run 1 main job per language, on its latest version and `ubuntu-__VERSION__`. The jobs for the other versions and operating systems run before a release.
+-
+-To run every job:
+-
+-1. Create a release branch named after the version from an up-to-date `main`, and push it:
+-
+-   ```bash
+-   git switch main
+-   git pull
+-   git switch -c release/__VERSION__
+-   git push -u origin release/__VERSION__
+-   ```
+-
+-2. On the **Actions** tab, open each of the following workflows. Click **Run workflow**, select the release branch and start the run:
+-
+-   - `Test PHP`
+-   - `Test Node.js`
+-   - `Test shell`
+-
+-3. Confirm that every job passes.
+-4. If a job fails, commit the fixes to the release branch and open 1 pull request from it into `main`. Each push to that pull request runs every job again. Merge it only after every job passes, because the `main` ruleset requires only the main jobs.
+-
+-Hold every other merge into `main` until you push the version tag, so the release holds the code you tested. To release from a version branch, such as `1.x`, use that branch in place of `main`.
+-
  ## Release a version
  
--A release of this project starts on your machine, with `npm version`. Follow 2 rules for every release:
+-Before you start, run every test job, as [Test before a release](#test-before-a-release) describes.
 +A release of this project starts on the repository's **Releases** page. Publishing a release creates its tag, and the tag starts the release workflows.
+ 
+-A release of this project starts on your machine, with `npm version`. Follow 2 rules for every release:
++To release a version:
  
 -- Release only by pushing the tag. `Release Node.js` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
 -- Push 1 version tag at a time. `Release Node.js` publishes 1 tag at a time, and each newly waiting run cancels the run that waited before it.
-+To release a version:
- 
--Before the first release, set up [release signing](#release-signing). To release a version:
 +1. On the **Releases** page, click **Edit** on the draft release. Without a draft, click **Draft a new release**.
 +2. Set the tag to the new version, such as `__VERSION__`.
 +3. Optional: Edit the release notes.
@@ -122,9 +150,11 @@
 +5. Click **Publish release**. GitHub creates the tag.
 +6. On the **Actions** tab, open each release workflow's run for the tag.
  
--1. On an up-to-date `main` with no uncommitted changes, set the version:
+-Before the first release, set up [release signing](#release-signing). To release a version:
 +   Approve each run that shows **Review deployments**: click it, select `release` and click **Approve and deploy**.
  
+-1. On an up-to-date `main` with no uncommitted changes, set the version:
+-
 -   ```bash
 -   npm version __VERSION__
 -   ```

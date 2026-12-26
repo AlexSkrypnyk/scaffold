@@ -101,10 +101,10 @@ case "$*" in
     printf 'completed\tsuccess\tTest PHP\ncompleted\tsuccess\tTest Shell\n'
     ;;
   "api repos/${slug}/commits/main/check-runs "*)
-    printf '1\tabc\tPHP 8.4, Deps normal, ubuntu-latest\n1\tabc\tPHP 8.5, Deps normal, ubuntu-latest\n2\tabc\tShell, ubuntu-latest\n'
+    printf '1\tabc\tPHP 8.6, Deps normal, ubuntu-latest\n2\tabc\tShell, ubuntu-latest\n'
     ;;
   "api repos/${slug}/actions/runs?check_suite_id="*)
-    echo ".github/workflows/test.yml"
+    printf 'push\t.github/workflows/test.yml\n'
     ;;
   "api -H Accept: application/vnd.github.raw "*)
     printf 'on:\n  pull_request:\n'

@@ -1,4 +1,4 @@
-@@ -9,236 +9,53 @@
+@@ -9,238 +9,53 @@
  This project was created from the Scaffold template. It holds Shell, PHP or
  NodeJS code with tests, code quality tools and CI/CD workflows.
  
@@ -221,9 +221,11 @@
 -
 -## CI/CD
 -
--`test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
--`lowest` dependencies. The PHP 8.4 job with `normal` dependencies on Ubuntu also
--lints the code and uploads the coverage to Codecov.
+-On every event, `test-php.yml` runs 1 main job: PHP 8.6 with `normal`
+-dependencies on Ubuntu. That job also lints the code and uploads the coverage to
+-Codecov. PHP 8.3, 8.4 and 8.5 and the `lowest` dependencies run only on a manual
+-run and on a pull request from a `release/*` branch. To run a matrix entry on
+-every event, set its `on-push` value to `true`.
 -
 -Key workflows:
 -

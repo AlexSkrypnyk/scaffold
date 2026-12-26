@@ -322,10 +322,11 @@ A repository that `install.sh` created in the same run has no CI run yet, so `in
 <details>
 <summary>Which checks count, and how the wait works</summary>
 
-`install.sh` keeps a check only when all 3 of these hold:
+`install.sh` keeps a check only when all 4 of these hold:
 
 - GitHub Actions reported it.
 - Its workflow runs on every pull request to the default branch. The workflow file needs a `pull_request` trigger with no `paths`, `paths-ignore` or `branches-ignore` filter. A `branches` list on that trigger must match the default branch. A required check that skips a pull request blocks it.
+- Its run wasn't started by hand or by a pull request from a `release/*` branch. Both add jobs that [ordinary pull requests don't start](ci/test.mdx#main-job).
 - Its conclusion isn't `skipped`, `cancelled` or `neutral`.
 
 `install.sh` reads each workflow file through the GitHub API, so the check works from a `curl` run with no checkout.

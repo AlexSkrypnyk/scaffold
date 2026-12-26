@@ -1,12 +1,12 @@
-@@ -35,6 +35,7 @@
-           - ubuntu-__VERSION__
-           - ubuntu-__VERSION__
-           - macos-__VERSION__
-+          - windows-__VERSION__
-     runs-on: ${{ matrix.os }}
- 
-     permissions:
-@@ -42,6 +43,10 @@
+@@ -37,6 +37,7 @@
+           - {os: 'ubuntu-__VERSION__', on-push: true}
+           - {os: 'ubuntu-__VERSION__', on-push: false}
+           - {os: 'macos-__VERSION__', on-push: false}
++          - {os: 'windows-__VERSION__', on-push: false}
+         exclude:
+           # No entry has the value 'none', so it excludes nothing.
+           - entry:
+@@ -48,6 +49,10 @@
        pull-requests: write # Post the coverage summary as a PR comment.
  
      steps:
@@ -15,5 +15,5 @@
 +        run: git config --global core.autocrlf false
 +
        - name: Install current Bash on macOS
-         if: startsWith(matrix.os, 'macos-')
+         if: startsWith(matrix.entry.os, 'macos-')
          run: brew install bash

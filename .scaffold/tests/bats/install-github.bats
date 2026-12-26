@@ -132,7 +132,7 @@ gh() {
       ;;
     "api repos/acme/app/commits/"*"/check-runs "*) printf '%s' "${GH_CHECK_RUNS}" ;;
     "api repos/acme/app/actions/runs?check_suite_id="*)
-      grep "^${2#*check_suite_id=} " <<<"${GH_SUITE_PATHS}" | cut -d ' ' -f 2
+      grep "^${2#*check_suite_id=} " <<<"${GH_SUITE_PATHS}" | cut -d ' ' -f 2- | tr ' ' '\t'
       ;;
     "api -H Accept: application/vnd.github.raw repos/acme/app/contents/"*)
       local path="${4#repos/acme/app/contents/}"
@@ -3049,10 +3049,11 @@ default_answers() {
 }
 
 # Check runs on 'main': 2 from a pull-request workflow (suite 1), 1 from a
-# push-only workflow (suite 2), and 1 from a suite with no workflow file.
+# push-only workflow (suite 2), and 1 from a suite with no workflow file. Each
+# suite is listed with the event that started it and its workflow file.
 checks_setup() {
   GH_CHECK_RUNS=$'1\tabc\tTest PHP\n1\tabc\tLint\n2\tabc\tRelease notes\n3\tabc\tDynamic\n1\tabc\tTest PHP\n'
-  GH_SUITE_PATHS=$'1 .github/workflows/test.yml\n2 .github/workflows/release.yml\n3 '
+  GH_SUITE_PATHS=$'1 push .github/workflows/test.yml\n2 push .github/workflows/release.yml\n3 dynamic '
   printf 'on:\n  push:\n  pull_request:\njobs: {}\n' >"${GH_WORKFLOWS}/test.yml"
   printf 'on:\n  push:\n    branches: [main]\njobs: {}\n' >"${GH_WORKFLOWS}/release.yml"
 }
@@ -3073,6 +3074,49 @@ checks_setup() {
   run grep -c "contents/.github/workflows/test.yml?ref=abc" "${GH_READS}"
   assert_output "1"
   assert_file_contains "${GH_READS}" 'api repos/acme/app/commits/main/check-runs --paginate --jq .check_runs[] | select(.app.id == 15368 and .conclusion != "skipped" and .conclusion != "cancelled" and .conclusion != "neutral")'
+}
+
+@test "github_compute_checks leaves out the checks that only a manual run adds" {
+  github_setup
+  github_load_repo
+  checks_setup
+
+  # A manual run repeats the checks of the push and adds the other entries.
+  GH_CHECK_RUNS="${GH_CHECK_RUNS}"$'4\tabc\tTest PHP\n4\tabc\tTest PHP on Windows\n'
+  GH_SUITE_PATHS="${GH_SUITE_PATHS}"$'\n4 workflow_dispatch .github/workflows/test.yml'
+
+  github_compute_checks >"${BATS_TEST_TMPDIR}/out"
+
+  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test PHP"
+  assert_file_not_contains "${BATS_TEST_TMPDIR}/out" "Windows"
+  assert_equal "${github_checks_rule}" "$(github_checks_rule_json $'Lint\nTest PHP')"
+}
+
+@test "github_compute_checks leaves out the checks that only a release pull request adds" {
+  github_setup
+  github_load_repo
+  checks_setup
+
+  GH_CHECK_RUNS="${GH_CHECK_RUNS}"$'4\tabc\tTest PHP on Windows\n5\tabc\tZip\n'
+  GH_SUITE_PATHS="${GH_SUITE_PATHS}"$'\n4 pull_request .github/workflows/test.yml release/1\n5 pull_request .github/workflows/test.yml feature/release/1'
+
+  github_compute_checks >"${BATS_TEST_TMPDIR}/out"
+
+  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test PHP; Zip"
+  assert_file_not_contains "${BATS_TEST_TMPDIR}/out" "Windows"
+}
+
+@test "github_compute_checks reports no check when only a manual run has finished" {
+  github_setup
+  github_load_repo
+  checks_setup
+  GH_CHECK_RUNS=$'4\tabc\tTest PHP\n'
+  GH_SUITE_PATHS="4 workflow_dispatch .github/workflows/test.yml"
+
+  github_compute_checks >"${BATS_TEST_TMPDIR}/out"
+
+  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: none found on main"
+  assert_equal "${github_checks_rule}" ""
 }
 
 @test "github_compute_checks reports when no check qualifies" {

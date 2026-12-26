@@ -1,11 +1,13 @@
-@@ -38,8 +38,16 @@
-           - ubuntu-__VERSION__
-         php-versions: ['8.3', '8.4', '8.5', '8.6']
-         deps: ['normal', 'lowest']
-+        include:
-+          - os: windows-__VERSION__
-+            php-versions: '8.4'
-+            deps: 'normal'
+@@ -46,6 +46,7 @@
+           - {php-versions: '8.4', deps: 'lowest', os: 'ubuntu-__VERSION__', on-push: false}
+           - {php-versions: '8.3', deps: 'normal', os: 'ubuntu-__VERSION__', on-push: false}
+           - {php-versions: '8.3', deps: 'lowest', os: 'ubuntu-__VERSION__', on-push: false}
++          - {php-versions: '8.4', deps: 'normal', os: 'windows-__VERSION__', on-push: false}
+         exclude:
+           # No entry has the value 'none', so it excludes nothing.
+           - entry:
+@@ -52,6 +53,10 @@
+               on-push: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/')) && 'none' || false }}
  
      steps:
 +      - name: Keep LF line endings on Windows

@@ -141,8 +141,8 @@
 -
  ## CI/CD
  
- `test-php.yml` runs the tests on PHP 8.3, 8.4, 8.5 and 8.6, with `normal` and
-@@ -211,15 +149,6 @@
+ On every event, `test-php.yml` runs 1 main job: PHP 8.6 with `normal`
+@@ -213,15 +151,6 @@
  
  - `.github/workflows/test-php.yml` - PHP testing
  - `.github/workflows/release-php.yml` - Runs on a pushed version tag: checks it, then attaches the asset, its checksum and its provenance attestation to the draft release before the release is published

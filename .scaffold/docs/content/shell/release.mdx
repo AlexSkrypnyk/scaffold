@@ -26,7 +26,7 @@ Follow 2 rules for every release:
 - Release only by pushing the tag. `Release Shell` stops on a published release, so clicking **Publish release** on the draft leaves the release without its assets.
 - Push 1 version tag at a time. GitHub starts no workflow when 1 push carries more than 3 tags. Release runs publish 1 at a time, and GitHub cancels every waiting run except the newest. Re-run each canceled release from the **Actions** tab.
 
-To release a version:
+Before you start, run every test job, as [Test before a release](../ci/release.mdx#test-before-a-release) describes. To release a version:
 
 1. Optional: On the **Actions** tab, wait until every `Draft release notes` run has finished, because a run replaces the notes. Then edit the draft's notes on your repository's **Releases** page.
 2. On an up-to-date `main`, tag the commit with a new version and push the tag:

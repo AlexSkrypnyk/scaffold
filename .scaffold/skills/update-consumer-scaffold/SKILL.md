@@ -110,7 +110,7 @@ Read `git diff`. Confirm the following:
 - Workflows use the project's default branch.
 - `.scaffold.json` holds the new version.
 
-Note every workflow and job that was added, renamed or removed. Step 6 needs the list.
+Note every workflow and job that was added, renamed or removed, and every matrix entry that now has `on-push: false`. Step 6 needs the list.
 
 ## Step 5: Run the checks
 
@@ -130,7 +130,7 @@ git commit -m "Updated scaffold to VERSION."
 
 Open a pull request with the project's own skill or process for it. Without one, push the branch and run `gh pr create`. In the description, list the 2 versions, the conflicts you resolved and the steps you did by hand.
 
-When step 4 found added, renamed or removed jobs, the default branch's ruleset still requires the old check names. Those checks never report, so the pull request waits on them. Say so in the description. Suggest that a repository admin merges past them, then refreshes the required checks after CI finishes on the default branch:
+When step 4 found any of these jobs, the default branch's ruleset still requires the old check names. Those checks never report, so the pull request waits on them. Say so in the description. Suggest that a repository admin merges past them, then refreshes the required checks after CI finishes on the default branch:
 
 ```bash
 curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-settings --no-github-labels --no-github-security --no-github-immutable-releases --dry-run

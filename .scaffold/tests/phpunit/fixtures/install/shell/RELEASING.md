@@ -32,9 +32,18 @@
  ### Documentation site
  
  `Release docs` deploys the documentation site to GitHub Pages. The deploy fails until GitHub Pages accepts a deploy from a tag.
-@@ -130,43 +110,30 @@
+@@ -145,8 +125,6 @@
  
- ## Release a version
+ 2. On the **Actions** tab, open each of the following workflows. Click **Run workflow**, select the release branch and start the run:
+ 
+-   - `Test PHP`
+-   - `Test Node.js`
+    - `Test shell`
+ 
+ 3. Confirm that every job passes.
+@@ -158,43 +136,30 @@
+ 
+ Before you start, run every test job, as [Test before a release](#test-before-a-release) describes.
  
 -A release of this project starts on your machine, with `npm version`. Follow 2 rules for every release:
 +A release of this project starts on your machine, with a version tag. Follow 2 rules for every release:

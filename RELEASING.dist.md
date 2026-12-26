@@ -208,8 +208,46 @@ To accept deploys from a tag:
 3. Delete the `main` branch rule, so a change on `main` can't deploy the site without a tag.
 
 [//]: # (#;> DOCS)
+[//]: # (#;< TEST_MATRIX)
+## Test before a release
+
+Pull requests and pushes run 1 main job per language, on its latest version and `ubuntu-latest`. The jobs for the other versions and operating systems run before a release.
+
+To run every job:
+
+1. Create a release branch named after the version from an up-to-date `main`, and push it:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c release/1.2.3
+   git push -u origin release/1.2.3
+   ```
+
+2. On the **Actions** tab, open each of the following workflows. Click **Run workflow**, select the release branch and start the run:
+
+[//]: # (#;< PHP)
+   - `Test PHP`
+[//]: # (#;> PHP)
+[//]: # (#;< NODEJS)
+   - `Test Node.js`
+[//]: # (#;> NODEJS)
+[//]: # (#;< SHELL)
+   - `Test shell`
+[//]: # (#;> SHELL)
+
+3. Confirm that every job passes.
+4. If a job fails, commit the fixes to the release branch and open 1 pull request from it into `main`. Each push to that pull request runs every job again. Merge it only after every job passes, because the `main` ruleset requires only the main jobs.
+
+Hold every other merge into `main` until you push the version tag, so the release holds the code you tested. To release from a version branch, such as `1.x`, use that branch in place of `main`.
+
+[//]: # (#;> TEST_MATRIX)
 ## Release a version
 
+[//]: # (#;< TEST_MATRIX)
+Before you start, run every test job, as [Test before a release](#test-before-a-release) describes.
+
+[//]: # (#;> TEST_MATRIX)
 [//]: # (#;< NODEJS)
 A release of this project starts on your machine, with `npm version`. Follow 2 rules for every release:
 

@@ -1163,6 +1163,20 @@ remove_unused_release_approval() {
   remove_tokens_with_content "RELEASE_APPROVAL"
 }
 
+##
+# Remove the pre-release test notes from a project with no test workflow that
+# leaves matrix entries to a manual run.
+#
+remove_unused_test_matrix() {
+  local workflow
+
+  for workflow in test-php.yml test-nodejs.yml test-shell.yml; do
+    [ ! -f ".github/workflows/${workflow}" ] || return 0
+  done
+
+  remove_tokens_with_content "TEST_MATRIX"
+}
+
 remove_php_script() {
   local new_name="${1:-php-script}"
   rm -f php-script || true
@@ -3575,8 +3589,10 @@ github_checks_rule_json() {
 #
 # Only GitHub Actions checks from workflows with a 'pull_request' trigger
 # count, because a push-only check never reports on a pull request and would
-# block every one. Each check is traced through its check suite to the
-# workflow file at that commit, read through the API so no checkout is needed.
+# block every one. A manual run does not count, because it can add jobs that
+# pull requests never start. Each check is traced through its check suite to
+# the workflow file at that commit, read through the API so no checkout is
+# needed.
 #
 # Sets github_checks_rule, left empty when no check qualifies.
 #
@@ -3609,7 +3625,7 @@ github_compute_checks() {
 
   local suites="|"
   local check_names=""
-  local line suite sha name path decision
+  local line suite sha name run event path head decision
 
   while IFS= read -r line; do
     [ -n "${line}" ] || continue
@@ -3625,10 +3641,17 @@ github_compute_checks() {
     else
       decision="n"
 
-      if ! path="$(gh_run api "repos/${slug}/actions/runs?check_suite_id=${suite}" --jq '.workflow_runs[0].path // ""' 2>&1)"; then
-        github_section_error "Required checks" "Actions: read" "${path}"
+      if ! run="$(gh_run api "repos/${slug}/actions/runs?check_suite_id=${suite}" --jq '.workflow_runs[0] | [.event // "", .path // "", .head_branch // ""] | join("\t")' 2>&1)"; then
+        github_section_error "Required checks" "Actions: read" "${run}"
         return $?
       fi
+
+      IFS=$'\t' read -r event path head <<<"${run}"
+
+      # These runs start the matrix entries that other pull requests leave out.
+      case "${event}:${head}" in
+        workflow_dispatch:* | pull_request*:release/*) path="" ;;
+      esac
 
       if [ -n "${path}" ] && gh_run api -H "Accept: application/vnd.github.raw" "repos/${slug}/contents/${path}?ref=${sha}" 2>/dev/null | github_workflow_has_pull_request "${branch}"; then
         decision="y"
@@ -6092,6 +6115,7 @@ process_project() {
   fi
 
   remove_unused_release_approval
+  remove_unused_test_matrix
 
   [ "${use_release_drafter}" != "y" ] && remove_release_drafter
   [ "${use_pr_autoassign}" != "y" ] && remove_pr_autoassign
