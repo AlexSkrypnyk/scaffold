@@ -711,9 +711,10 @@ validate_author() {
   }
 
   # The name is written into JSON strings, a quoted Dockerfile label and a
-  # JavaScript template literal, where these characters are special.
-  [[ ${1} != *[\"\\\`\$]* ]] || {
-    echo "Error: Author name cannot contain double quotes, backslashes, backticks or dollar signs" >&2
+  # JavaScript template literal that the docs site renders as HTML, where these
+  # characters are special.
+  [[ ${1} != *[\"\\\`\$\<\>]* ]] || {
+    echo "Error: Author name cannot contain double quotes, backslashes, backticks, dollar signs or angle brackets" >&2
     return 1
   }
 }
