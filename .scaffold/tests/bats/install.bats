@@ -1835,32 +1835,42 @@ TOKENS
   assert_equal "${namespace}" "AcmeApp"
   assert_equal "${project}" "acme-app"
   assert_equal "${project_pascalcase}" "AcmeApp"
-  assert_equal "${php_namespace}" "AcmeApp"
 }
 
-@test "normalize_inputs derives the PHP namespace from the namespace and name" {
+@test "resolve_php_namespace derives the PHP namespace from the namespace and name" {
   namespace="Acme"
-  project="http-client"
-  author="Jane Doe"
-  normalize_inputs
+  project_pascalcase="HttpClient"
+  use_php="y"
+  resolve_php_namespace
   assert_equal "${php_namespace}" 'Acme\HttpClient'
 }
 
-@test "normalize_inputs keeps an explicit PHP namespace" {
+@test "resolve_php_namespace keeps an explicit PHP namespace" {
   local value
 
   for value in 'AcmeApp\App' $'AcmeApp\\App\\'; do
-    parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php-namespace="${value}"
-    normalize_inputs
+    parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --php-namespace="${value}"
+    resolve_php_namespace
     assert_equal "${php_namespace}" 'AcmeApp\App'
   done
 }
 
-@test "normalize_inputs rejects an invalid PHP namespace" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php-namespace='Acme/HttpClient'
-  run normalize_inputs
+@test "resolve_php_namespace rejects an invalid PHP namespace" {
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php --php-namespace='Acme/HttpClient'
+  run resolve_php_namespace
   assert_failure
   assert_output_contains "PHP namespace must be segments separated by single backslashes"
+}
+
+@test "the reserved word 'namespace' is rejected only with PHP" {
+  parse_args --namespace=Namespace --name=tool --author="Jane Doe" --license=MIT
+  run collect_noninteractive
+  assert_failure
+  assert_output_contains "PHP namespace cannot start with the reserved word 'namespace'"
+
+  parse_args --no-php
+  run collect_noninteractive
+  assert_success
 }
 
 @test "process_internal replaces the PHP namespace in PHP and JSON files" {

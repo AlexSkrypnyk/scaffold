@@ -3907,6 +3907,13 @@ normalize_inputs() {
   validate_identity_value validate_namespace "${namespace}" "Namespace" "${namespace_source}" "--namespace"
   validate_identity_value validate_project_name "${project}" "Name" "${project_source}" "--name"
   validate_author "${author}" || exit 1
+}
+
+##
+# Resolve and validate the PHP namespace of a project that uses PHP.
+#
+resolve_php_namespace() {
+  [ "${use_php}" = "y" ] || return 0
 
   # 'composer.json' writes a namespace with a trailing separator.
   php_namespace="${php_namespace%\\}"
@@ -4186,6 +4193,7 @@ collect_interactive() {
   license="$(ask_choice "License" "GPL-3.0-or-later" "${LICENSES}")"
 
   use_php="$(ask_yesno "Use PHP")"
+  resolve_php_namespace
 
   use_php_command="n"
   use_php_command_build="n"
@@ -4280,6 +4288,8 @@ collect_noninteractive() {
   normalize_inputs
 
   apply_noninteractive_defaults
+
+  resolve_php_namespace
 
   collect_github_noninteractive
 

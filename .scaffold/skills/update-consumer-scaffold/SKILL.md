@@ -122,6 +122,12 @@ checkout for the full list).
    quotes. Without the option, `install.sh` derives a namespace from the
    project name, and the refreshed files stop matching the project's own code.
 
+   `install.sh` accepts only segments of ASCII letters, digits and underscores
+   that don't start with a digit, and a first segment other than `namespace`.
+   When the project's namespace breaks that rule, such as `Société\Tools`, stop
+   here and tell the user: Step 4 cleans the project root before `install.sh`
+   can reject the value.
+
 **Features** (detect from file/directory presence):
 
 | Option                      | Enabled when                                                |
