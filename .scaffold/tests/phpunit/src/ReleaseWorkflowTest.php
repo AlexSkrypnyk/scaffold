@@ -282,7 +282,7 @@ final class ReleaseWorkflowTest extends UnitTestCase {
     self::$fixtures = NULL;
 
     $inline = self::shellStatements($this->stepScript($workflow, $step));
-    $shared = array_values(array_diff(self::shellStatements((string) file_get_contents(self::$sut . '/.scaffold/actions/' . $script)), ['set-eopipefail']));
+    $shared = array_values(array_diff(self::shellStatements((string) file_get_contents(self::$sut . '/.scaffold/actions/' . $script)), ['set -eo pipefail']));
 
     $this->assertNotSame([], $shared);
 
@@ -306,16 +306,42 @@ final class ReleaseWorkflowTest extends UnitTestCase {
   }
 
   /**
-   * Split a script into statements, without comments, spaces and quotes.
+   * @param string $script
+   *   The script to compare with 'echo "${KEY}" | gpg --import'.
+   * @param bool $expected
+   *   TRUE when both scripts hold the same statements.
+   */
+  #[DataProvider('dataProviderShellStatements')]
+  public function testShellStatements(string $script, bool $expected): void {
+    self::$fixtures = NULL;
+
+    $base = "[ -n \"\${KEY}\" ] || {\n  exit 1\n}\necho \"\${KEY}\" | gpg --import";
+
+    $this->assertSame($expected, self::shellStatements($base) === self::shellStatements($script));
+  }
+
+  public static function dataProviderShellStatements(): \Iterator {
+    yield 'one-line guard and comment' => ["# Comment.\n[ -n \"\${KEY}\" ] || { exit 1; }\n\n  echo \"\${KEY}\" | gpg --import\n", TRUE];
+    yield 'missing quotes' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \${KEY} | gpg --import", FALSE];
+    yield 'split option' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \"\${KEY}\" | gpg -- import", FALSE];
+    yield 'extra statement' => ["[ -n \"\${KEY}\" ] || { exit 1; }\necho \"\${KEY}\" | gpg --import\nenv", FALSE];
+  }
+
+  /**
+   * Split a script into statements, without comments and shfmt's changes.
+   *
+   * Quotes and spaces stay, because they change what a command does.
    *
    * @return list<string>
    *   The statements, in order.
    */
   protected static function shellStatements(string $script): array {
     $code = (string) preg_replace('/^\s*#.*$/m', '', $script);
-    $statements = preg_split('/[;\n{}]+/', (string) preg_replace('/[ \t"]+/', '', $code)) ?: [];
+    // shfmt joins '<<<' to its word and drops the quotes that '[[' ignores.
+    $code = (string) preg_replace(['/<<< /', '/\[\[ "(\$\{\w+\})" /'], ['<<<', '[[ $1 '], $code);
+    $statements = array_map(trim(...), preg_split('/\n|;\s|\{\s/', $code) ?: []);
 
-    return array_values(array_filter($statements, static fn(string $statement): bool => $statement !== ''));
+    return array_values(array_filter($statements, static fn(string $statement): bool => !in_array($statement, ['', '}'], TRUE)));
   }
 
   /**
