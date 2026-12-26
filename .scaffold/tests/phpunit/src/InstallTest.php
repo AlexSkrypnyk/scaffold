@@ -8,6 +8,7 @@ use AlexSkrypnyk\File\File;
 use Laravel\SerializableClosure\SerializableClosure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\Glob;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -918,7 +919,7 @@ final class InstallTest extends UnitTestCase {
     $is_ignored = static function (string $path) use ($config): bool {
       foreach ($config['ignorePaths'] as $pattern) {
         // A leading slash lets '**/' match 0 directories, as in minimatch.
-        if (is_string($pattern) && fnmatch($pattern, '/' . $path)) {
+        if (is_string($pattern) && preg_match(Glob::toRegex('/' . $pattern, FALSE), '/' . $path) === 1) {
           return TRUE;
         }
       }
