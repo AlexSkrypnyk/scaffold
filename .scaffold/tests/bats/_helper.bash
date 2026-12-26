@@ -20,5 +20,5 @@ setup() {
   if [ "${BATS_VERBOSE_RUN-}" = "1" ]; then
     echo "BUILD_DIR: ${BUILD_DIR}" >&3
   fi
-  # LCOV_EXCL_END
+  # LCOV_EXCL_STOP
 }

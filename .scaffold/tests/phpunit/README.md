@@ -1,11 +1,12 @@
 # PHPUnit tests for Scaffold
 
-This suite tests the Scaffold template itself. Run it after every change to the repository, including the example app. It has 5 test classes:
+This suite tests the Scaffold template itself. Run it after every change to the repository, including the example app. It has 6 test classes:
 
 - `InstallTest` runs `install.sh` in each configuration and compares the result with the fixtures in `fixtures/install`.
 - `ComposerScriptsTest` runs the Composer scripts of the root `composer.json`.
 - `ReleaseWorkflowTest` checks the release workflows.
 - `WorkflowPolicyTest` checks every workflow against the security policy, such as pinned actions and limited permissions.
+- `ShellCoverageTest` checks that the coverage exclusion markers in the shell files are ones that kcov recognizes.
 - `UpdateAssetsTest` covers the terminal recorder script in `.scaffold/assets`.
 
 The suite needs PHP 8.3 or later with the `pcov` extension, because it runs the root `composer test-coverage` script in a copy of the template.

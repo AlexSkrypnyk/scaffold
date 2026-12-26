@@ -310,8 +310,9 @@ The repository holds 2 groups of test suites. The template's own suites live in
 
 1. **Template PHPUnit suite** - `.scaffold/tests/phpunit/`
   - `InstallTest` runs `install.sh` and compares the result with the fixtures
-  - `ComposerScriptsTest`, `ReleaseWorkflowTest`, `UpdateAssetsTest` and
-    `WorkflowPolicyTest` cover the Composer scripts, the release workflows,
+  - `ComposerScriptsTest`, `ReleaseWorkflowTest`, `ShellCoverageTest`,
+    `UpdateAssetsTest` and `WorkflowPolicyTest` cover the Composer scripts, the
+    release workflows, the coverage exclusion markers in the shell files,
     `update-assets.php` and the workflow policy
 
 2. **Template BATS suite** - `.scaffold/tests/bats/`

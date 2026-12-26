@@ -32,6 +32,7 @@ final class ExampleScriptFunctionalTest extends ScriptFunctionalTestCase {
     yield ['-help', self::EXIT_SUCCESS, 'Would execute script business logic with argument -help.'];
     yield ['', self::EXIT_ERROR, 'Please provide a value of the first argument.'];
     yield ['testarg1', self::EXIT_SUCCESS, 'Would execute script business logic with argument testarg1.'];
+    yield ['50%s', self::EXIT_SUCCESS, 'Would execute script business logic with argument 50%s.'];
     yield [['testarg1', 'testarg2'], self::EXIT_ERROR, 'Please provide a value of the first argument.'];
   }
 
