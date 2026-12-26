@@ -6,8 +6,8 @@ Scaffold is a GitHub template repository. `install.sh` turns a copy of it into a
 with `./install.sh github`, configures that project's GitHub repository. It is also fetched and piped into `bash`
 from getscaffold.dev and from the release assets. The template ships CI and release workflows, release and security
 docs, AI agent settings and skills, and example code into every generated project. `.scaffold/` (tests, fixtures,
-the getscaffold.dev docs site, maintainer skills) is deleted at init and never ships, but its workflows and docs
-site run in this repository. Every file that ships is a default that many projects inherit unchanged.
+the getscaffold.dev docs site, maintainer skills) is deleted at init, but its workflows and docs site run in this
+repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it over the root files of a TypeScript project. Every file that ships is a default that many projects inherit unchanged.
 
 ## Principals
 - P1 Anyone on GitHub: opens issues, comments, and fork pull requests. Controls: issue and PR titles and bodies, PR
@@ -89,7 +89,8 @@ site run in this repository. Every file that ships is a default that many projec
 - paths: `.github/workflows/release-*.yml`, `.github/workflows/scaffold-release-*.yml`, `.github/workflows/draft-release-notes.yml`, `.github/release-drafter.yml`
 - reached by: P2, P7, P3
 - input: the tag, dispatch inputs, PR titles, commit headlines and Git author and co-author names in release notes,
-  the workflow file of the pushed ref
+  the workflow file of the pushed ref, and the npm development dependencies that the `build` job of
+  `release-nodejs.yml` installs to compile a TypeScript project
 - invariants:
   - I5 The tag is a version on the default branch or on the `N.x` branch of its major version. Enforced: `Check
     release tag` step of each release workflow except `release-docs.yml`, `ReleaseWorkflowTest.php`. The ruleset of
@@ -112,6 +113,9 @@ site run in this repository. Every file that ships is a default that many projec
     `install.sh` `github_apply_release_environment`.
   - I19 Only jobs of the `release` (version tags) and `canary` (`main`) environments read the Docker Hub credentials.
     Enforced: `WorkflowPolicyTest.php`, `install.sh` `github_apply_canary_environment`.
+  - I28 The release of a TypeScript project compiles with an exact `typescript` version, installed without lifecycle
+    scripts. An application also has the lock file, and a library rests on the pin and I16. Enforced:
+    `NpmScriptsTest.php`, `WorkflowPolicyTest.php`.
 - sinks: `GITHUB_ENV`, `gh release upload` and `edit`, `npm publish`, registry push, Pages deploy
 
 ### S3 CI workflows
@@ -157,7 +161,7 @@ site run in this repository. Every file that ships is a default that many projec
 - sinks: `.claude/settings.local.json`, commands run without approval
 
 ### S7 Example code
-- paths: `php-script`, `nodejs-script`, `shell-command.sh`, `src/**`, `bin/**`, `Dockerfile`, `entrypoint.sh`
+- paths: `php-script`, `nodejs-script`, `.scaffold/nodejs-typescript/nodejs-script.ts`, `shell-command.sh`, `src/**`, `bin/**`, `Dockerfile`, `entrypoint.sh`
 - reached by: users of generated projects
 - input: command-line arguments
 - invariants:
@@ -167,7 +171,7 @@ site run in this repository. Every file that ships is a default that many projec
 
 ### S8 Dependency policy
 - paths: `renovate.json`, `composer.json`, `package.json`, `.npmrc`, and the manifests and lock files in `tests/bats`,
-  `.scaffold/tests/bats` and `.scaffold/tests/phpunit`
+  `.scaffold/tests/bats`, `.scaffold/tests/phpunit` and `.scaffold/nodejs-typescript`
 - reached by: P3
 - input: new releases of dependencies
 - invariants:
