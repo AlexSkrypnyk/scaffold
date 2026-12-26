@@ -68,7 +68,7 @@ Scaffold adds no record of its version to your project. To find the version:
 1. Look for the last update in the git history:
 
    ```bash
-   git log -1 --format=%s --grep="scaffold to"
+   git log -1 --format=%B --grep="scaffold to"
    ```
 
 2. When the command prints nothing, or names something other than a release version, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project.

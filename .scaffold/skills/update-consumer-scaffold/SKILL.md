@@ -21,7 +21,7 @@ Read `.claude/settings.local.json`, or create it. Find which of the following en
   "Bash(git status:*)",
   "Bash(git diff:*)",
   "Bash(git symbolic-ref --short refs/remotes/origin/HEAD)",
-  "Bash(git log -1 --format=%s --grep=\"scaffold to\")",
+  "Bash(git log -1 --format=%B --grep=\"scaffold to\")",
   "Bash(git switch:*)",
   "Bash(git pull)",
   "Bash(git add:*)",
@@ -67,7 +67,7 @@ If none are missing, go to step 1. Otherwise:
 3. Find the Scaffold version that the project was created with or last updated to:
 
    ```bash
-   git log -1 --format=%s --grep="scaffold to"
+   git log -1 --format=%B --grep="scaffold to"
    ```
 
    Ask the user to confirm the version it names. When it prints nothing, ask the user for the version, and offer the last release before the project's first commit. The command accepts only a release version.

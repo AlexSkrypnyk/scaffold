@@ -309,6 +309,43 @@ JSON
   assert_output ""
 }
 
+@test "detect_answers reads a project without a manifest" {
+  cd "${BATS_TEST_TMPDIR}" || return 1
+  local root="${BATS_TEST_DIRNAME}/../../.."
+  local value
+
+  echo '[![Issues](https://img.shields.io/github/issues/acme-org/my_tool.svg)](https://github.com/acme-org/my_tool/issues)' >README.md
+  sed 's/\[year\]/2026/;s/Your Name/Jane Doe/' "${root}/.scaffold/licenses/MIT.txt" >LICENSE
+  detect_answers
+  assert_equal "${namespace}/${project}/${author}/${license}" "AcmeOrg/my-tool/Jane Doe/MIT"
+
+  # The remote wins over the README.
+  git init --quiet
+  git remote add origin git@github.com:other-org/app.git
+  namespace="" project="" author="" license=""
+  detect_answers
+  assert_equal "${namespace}/${project}" "OtherOrg/app"
+
+  for value in proprietary BSD-3-Clause; do
+    sed 's/\[year\]/2026/;s/Your Name/Jane Doe/' "${root}/.scaffold/licenses/${value}.txt" >LICENSE
+    author="" license=""
+    detect_answers
+    assert_equal "${author}/${license}" "Jane Doe/${value}"
+  done
+
+  cp "${root}/.scaffold/licenses/Apache-2.0.txt" LICENSE
+  assert_equal "$(license_file_value)" "Apache-2.0"
+
+  cp "${root}/LICENSE" LICENSE
+  assert_equal "$(license_file_value)" "GPL-3.0-or-later"
+
+  echo "My own terms" >LICENSE
+  assert_equal "$(license_file_value)" ""
+
+  rm LICENSE
+  assert_equal "$(license_file_value)" ""
+}
+
 @test "detect_answers keeps the answers given as options" {
   cd "${BATS_TEST_TMPDIR}" || return 1
   printf '{\n    "name": "acme/run",\n    "license": "MIT",\n    "bin": [\n        "bin/run"\n    ]\n}\n' >composer.json

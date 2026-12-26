@@ -312,6 +312,8 @@ CURL);
     yield 'PHP command, custom names, Docker on GHCR' => [['--php-namespace=Other\Deep\App', '--php-command-name=run', '--no-phar', '--shell-command-name=tool', '--docker', '--docker-registry=ghcr', '--docker-image-name=acme/api', '--test-actions']];
     yield 'PHP library, Node.js library in TypeScript' => [['--php', '--no-php-command', '--no-php-script', '--nodejs', '--nodejs-typescript', '--nodejs-library', '--no-shell', '--no-docker', '--windows', '--no-schedule']];
     yield 'Node.js only' => [['--no-php', '--nodejs', '--no-nodejs-typescript', '--no-nodejs-library', '--no-shell', '--schedule', '--no-windows']];
+    yield 'Shell only' => [['--no-php', '--no-nodejs', '--shell', '--shell-command-name=tool']];
+    yield 'No languages' => [['--no-php', '--no-nodejs', '--no-shell', '--docker', '--docker-image-name=acme/api']];
     yield 'PHP script, no features' => [['--php-script-name=run', '--no-nodejs', '--no-shell', '--no-release-drafter', '--no-pr-autoassign', '--no-funding', '--no-pr-template', '--no-renovate', '--no-docs', '--no-test-actions', '--no-audit', '--no-ai', '--keep']];
   }
 

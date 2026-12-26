@@ -41,7 +41,7 @@
 # curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
 #
 # Merge the changes of the latest Scaffold release into an existing project:
-# curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update
+# curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=VERSION
 #
 # Run "./install.sh --help" for the full list of options.
 #
@@ -5203,6 +5203,21 @@ workflows_contain() {
 }
 
 ##
+# Print the license whose text the LICENSE file holds, or nothing.
+#
+license_file_value() {
+  [ -f LICENSE ] || return 0
+
+  case "$(head -n 3 LICENSE)" in
+    *"GNU GENERAL PUBLIC LICENSE"*"Version 3"*) echo "GPL-3.0-or-later" ;;
+    *"Apache License"*"Version 2.0"*) echo "Apache-2.0" ;;
+    "BSD 3-Clause License"*) echo "BSD-3-Clause" ;;
+    "MIT License"*) echo "MIT" ;;
+    *"This software is proprietary."*) echo "proprietary" ;;
+  esac
+}
+
+##
 # Work out the answers of a project from its files.
 #
 # An answer given as an option wins. A wrong guess is harmless to the merge:
@@ -5215,6 +5230,12 @@ detect_answers() {
 
   [ -f "${manifest}" ] || manifest="package.json"
   full="$(json_value "${manifest}" name)"
+  if [ -z "${full}" ]; then
+    # A project without PHP and Node.js has no manifest that names it.
+    full="$(github_origin)"
+    [ -n "${full}" ] || [ ! -f README.md ] || full="$(sed -n 's/^.*img\.shields\.io\/github\/issues\/\([^/]*\/[^/]*\)\.svg.*$/\1/p' README.md | head -n 1)"
+    full="${full//_/-}"
+  fi
   full="${full#@}"
   vendor="${full%%/*}"
   package="${full#*/}"
@@ -5227,11 +5248,14 @@ detect_answers() {
 
   if [ -z "${author}" ]; then
     [ ! -f "${manifest}" ] || author="$(sed -n '/^ *"authors\{0,1\}": *[[{]/,/}/s/^ *"name": *"\(.*\)",\{0,1\}$/\1/p' "${manifest}" | head -n 1)"
+    # The GPL and Apache texts name no author.
+    [ -n "${author}" ] || [ ! -f LICENSE ] || author="$(sed -n -e 's/\. All rights reserved\.$//' -e 's/^Copyright (c) [0-9]\{4\},\{0,1\} \(.*\)$/\1/p' LICENSE | head -n 1)"
     : "${author:=$(git config user.name || true)}"
   fi
 
   if [ -z "${license}" ]; then
     value="$(json_value "${manifest}" license)"
+    [ -n "${value}" ] || value="$(license_file_value)"
     [ "${value}" != "UNLICENSED" ] || value="proprietary"
 
     if [ -n "${value}" ] && ! license="$(match_choice "${value}" "${LICENSES}")"; then
