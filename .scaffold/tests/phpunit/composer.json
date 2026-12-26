@@ -46,6 +46,9 @@
         },
         "bump-after-update": true,
         "discard-changes": true,
+        "platform": {
+            "php": "8.3"
+        },
         "policy": {
             "cooldown": {
                 "ignore": {

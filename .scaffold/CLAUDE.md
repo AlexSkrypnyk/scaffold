@@ -242,16 +242,26 @@ CI resolves the dependencies until the developer commits one.
 `composer update --lock` isn't used because it needs the network.
 
 `config.platform.php` pins resolution to PHP 8.3, the lowest supported version,
-so a lock refreshed on a newer PHP still installs on the 8.3 CI jobs.
+so a lock refreshed on a newer PHP still installs on the 8.3 CI jobs. The
+maintenance suite has the same pin, because Renovate otherwise picks the PHP
+version from the open-ended `php` constraint.
 
 `renovate.json` enables `lockFileMaintenance` with automerge, so Renovate
-regenerates every lock file weekly. Lock file maintenance has no release
+regenerates every lock file outside `ignorePaths` weekly. `config:recommended`
+ignores every `tests` directory, so `renovate.json` sets its own `ignorePaths`,
+which replaces the preset's list. It leaves out `tests` to cover `tests/bats`,
+`.scaffold/tests/bats` and `.scaffold/tests/phpunit`, and adds the fixture
+directories, whose manifests only `composer update-snapshots` may change. When
+`config:recommended` gains an entry, copy it over.
+
+Lock file maintenance has no release
 timestamps, so each package manager enforces the 3-day age itself. npm
 enforces it through `min-release-age=3` in `.npmrc`, which needs npm 11.10.0,
 so the `npm` floor in `engines` stays at 11.10.0 or later. With
 `minimumReleaseAgePackageManagerSync`, Renovate skips its own wait for npm lock
 file maintenance only while `engines` allows no older npm, so keep that floor.
-For a `package-lock.json` with no `.npmrc` beside it, such as the docs site's,
+For a `package-lock.json` with no `.npmrc` beside it, such as the docs site's or
+the BATS suites',
 Renovate passes the age to npm as `--before`. Composer enforces it through `config.policy.cooldown.period` in the root and
 maintenance-suite `composer.json`, so a `packageRules` entry sets
 `minimumReleaseAge` to `null` for Composer lock file maintenance, or the branch

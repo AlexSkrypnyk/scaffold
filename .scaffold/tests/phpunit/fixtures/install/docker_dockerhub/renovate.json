@@ -1,4 +1,4 @@
-@@ -19,26 +19,6 @@
+@@ -32,26 +32,6 @@
      },
      "packageRules": [
          {
@@ -25,7 +25,7 @@
              "matchPackageNames": ["*"],
              "groupName": "all dependencies",
              "groupSlug": "all"
-@@ -46,22 +26,6 @@
+@@ -59,22 +39,6 @@
          {
              "matchPackageNames": ["*"],
              "matchUpdateTypes": ["major"],

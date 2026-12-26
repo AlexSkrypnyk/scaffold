@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "580bba96059491511a875dfa6ee81be4",
+    "content-hash": "c7acafd97c7ecac7b3bff215dbcac22e",
     "packages": [
         {
             "name": "alexskrypnyk/file",
@@ -3765,7 +3765,7 @@
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.0"
+        "php": "8.3"
     },
     "plugin-api-version": "2.11.0"
 }

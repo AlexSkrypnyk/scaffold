@@ -8,6 +8,7 @@ use AlexSkrypnyk\File\File;
 use Laravel\SerializableClosure\SerializableClosure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\Glob;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -891,6 +892,55 @@ final class InstallTest extends UnitTestCase {
     yield 'nodejs only' => [['--no-php'], FALSE, TRUE];
     yield 'nodejs library' => [['--no-php', '--nodejs-library'], FALSE, TRUE];
     yield 'no languages' => [['--no-php', '--no-nodejs'], FALSE, FALSE];
+  }
+
+  /**
+   * Renovate detects every committed lock file except the test fixtures.
+   *
+   * @param list<string>|null $arguments
+   *   Command-line arguments passed to install.sh, or NULL to check the
+   *   template itself.
+   * @param list<string> $expected
+   *   Lock files Renovate is expected to maintain.
+   */
+  #[DataProvider('dataProviderInstallRenovateDetectsLockFiles')]
+  public function testInstallRenovateDetectsLockFiles(?array $arguments, array $expected): void {
+    self::$fixtures = NULL;
+
+    if ($arguments !== NULL) {
+      $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe'], $arguments));
+      $this->assertProcessSuccessful();
+    }
+
+    $config = json_decode((string) file_get_contents(self::$sut . DIRECTORY_SEPARATOR . 'renovate.json'), TRUE, 512, JSON_THROW_ON_ERROR);
+    $this->assertIsArray($config);
+    $this->assertIsArray($config['ignorePaths'] ?? NULL);
+
+    $is_ignored = static function (string $path) use ($config): bool {
+      foreach ($config['ignorePaths'] as $pattern) {
+        // A leading slash lets '**/' match 0 directories, as in minimatch.
+        if (is_string($pattern) && preg_match(Glob::toRegex('/' . $pattern, FALSE), '/' . $path) === 1) {
+          return TRUE;
+        }
+      }
+
+      return FALSE;
+    };
+
+    foreach ($expected as $path) {
+      $this->assertFileExists(self::$sut . DIRECTORY_SEPARATOR . $path);
+      $this->assertFalse($is_ignored($path), $path . ' must not be ignored.');
+    }
+
+    foreach (['tests/phpunit/Fixtures/app/composer.lock', 'tests/bats/fixtures/package-lock.json', '.scaffold/tests/phpunit/fixtures/install/_baseline/composer.lock', 'vendor/acme/app/composer.lock', 'docs/node_modules/acme/package-lock.json'] as $path) {
+      $this->assertTrue($is_ignored($path), $path . ' must be ignored.');
+    }
+  }
+
+  public static function dataProviderInstallRenovateDetectsLockFiles(): \Iterator {
+    yield 'template' => [NULL, ['composer.lock', 'package-lock.json', 'docs/package-lock.json', 'tests/bats/package-lock.json', '.scaffold/docs/package-lock.json', '.scaffold/tests/bats/package-lock.json', '.scaffold/tests/phpunit/composer.lock']];
+    yield 'all stacks' => [[], ['composer.lock', 'package-lock.json', 'docs/package-lock.json', 'tests/bats/package-lock.json']];
+    yield 'shell only' => [['--no-php', '--no-nodejs'], ['docs/package-lock.json', 'tests/bats/package-lock.json']];
   }
 
   /**
