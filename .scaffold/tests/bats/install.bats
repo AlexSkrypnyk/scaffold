@@ -5,8 +5,10 @@
 # Variables under test are assigned by the sourced install.sh, which shellcheck
 # does not follow, so disable "unassigned variable" (SC2154) here. The 'curl'
 # mocks are invoked indirectly by install.sh functions under 'run' and cannot be
-# traced statically, so "function never invoked" (SC2329) is disabled too.
-# shellcheck disable=SC2034,SC2154,SC2329
+# traced statically, so "function never invoked" (SC2329) is disabled too. Each
+# test runs in its own subshell, so setting a global in 1 test and reading it in
+# another is intended (SC2030, SC2031).
+# shellcheck disable=SC2030,SC2031,SC2034,SC2154,SC2329
 
 load _helper
 load "../../../install.sh"
