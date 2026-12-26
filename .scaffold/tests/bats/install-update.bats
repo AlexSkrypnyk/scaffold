@@ -446,6 +446,8 @@ JSON
   write_versions clash "a\n" "template\n" "project\n"
   write_versions both - "template\n" "project\n"
   write_versions removed "a\n" - "project\n"
+  write_versions removed-mode "a\n" - "a\n"
+  chmod +x removed-mode
   write_versions binary "a\0a" "b\0b" "c\0c"
   write_versions linked "a\n" "b\n" -
   ln -s README.md linked
@@ -457,11 +459,11 @@ JSON
   echo "x" >"${update_dir}/target/linkdir/file"
 
   local file
-  for file in clash both removed binary linked ignored linkdir/file; do
+  for file in clash both removed removed-mode binary linked ignored linkdir/file; do
     update_file "${file}"
   done
 
-  assert_equal "${#update_conflicts[@]}" "7"
+  assert_equal "${#update_conflicts[@]}" "8"
   assert_equal "${update_conflicts[0]}" "clash"
   assert_equal "${update_conflicts[1]}" "both"
   assert_equal "$(cat clash)" "<<<<<<< Project
@@ -471,6 +473,7 @@ template
 >>>>>>> Scaffold 2.0.0"
   assert_file_contains both "<<<<<<< Project"
   assert_equal "$(cat removed)" "project"
+  assert_file_exists removed-mode
   assert_equal "$(cat ignored)" "project"
   assert_equal "$(cat README.md)" "readme"
   assert_file_not_exists outside/file
@@ -634,7 +637,7 @@ create_updatable_project() {
   assert_equal "$(cat "${BATS_TEST_TMPDIR}/args.txt")" "--namespace=Acme --no-docker"
   assert_file_contains .scaffold.json '"version": "2.0.0"'
   assert_file_contains .scaffold.json '"name": "app"'
-  assert_dir_not_exists .git/scaffold-update
+  assert_equal "$(find .git -maxdepth 1 -name "scaffold-update*")" ""
 
   commit_project
   run main update --ref=2.0.0
@@ -667,7 +670,7 @@ create_updatable_project() {
   assert_equal "${status}" "1"
   assert_output_contains "failed to download the template archive"
   assert_equal "$(git status --porcelain)" ""
-  assert_dir_not_exists .git/scaffold-update
+  assert_equal "$(find .git -maxdepth 1 -name "scaffold-update*")" ""
 }
 
 @test "main update gives no '!' to an installer that doesn't escape it" {

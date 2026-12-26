@@ -92,7 +92,7 @@ CURL);
     // Nothing is committed, and 'git diff' shows a new file too.
     $this->assertSame('1', $this->git($this->project, ['rev-list', '--count', 'HEAD']));
     $this->assertStringContainsString('.github/new.yml', $this->git($this->project, ['diff', '--name-only']));
-    $this->assertDirectoryDoesNotExist($this->project . '/.git/scaffold-update');
+    $this->assertSame([], glob($this->project . '/.git/scaffold-update*'));
   }
 
   public static function dataProviderUpdateUnchangedProject(): \Iterator {

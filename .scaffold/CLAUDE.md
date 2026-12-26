@@ -55,7 +55,7 @@ Every install ends with `write_answers()`, which saves the template version and 
 
 ### Project updates
 
-`install.sh update` merges the template's changes into an existing project. `update_main()` generates the project's version (the base) and the new version (the target) under `.git/scaffold-update/`, each with its own installer and the same answers. `update_merge()` then merges every file that differs between them with `git merge-file`. The project's working tree gets only the result.
+`install.sh update` merges the template's changes into an existing project. `update_main()` generates the project's version (the base) and the new version (the target) under `.git/scaffold-update-<pid>/`, each with its own installer and the same answers. `update_merge()` then merges every file that differs between them with `git merge-file`. The project's working tree gets only the result.
 
 - **Project-owned files.** `update_is_project_file()` lists the files an update never touches: the example code, its tests, the docs content and `LICENSE`. Add a new example file to it, or an update brings the example back into every project.
 - **Lock files.** `update_lock()` takes the template's lock file only when the project didn't change the manifest. Otherwise the summary prints the command that refreshes it.

@@ -5795,7 +5795,7 @@ update_file() {
   fi
 
   if [ ! -e "${target}" ]; then
-    if ! cmp -s "${file}" "${base}"; then
+    if ! same_file "${file}" "${base}"; then
       update_conflicts+=("${file} (removed from the template, but changed in the project, so it was kept)")
       return 0
     fi
@@ -5987,7 +5987,7 @@ update_main() {
 
   update_resolve_answers "$@" || exit 1
 
-  update_dir="$(git rev-parse --absolute-git-dir)/scaffold-update"
+  update_dir="$(git rev-parse --absolute-git-dir)/scaffold-update-$$"
   trap 'rm -Rf "${update_dir}"' EXIT
   rm -Rf "${update_dir}"
   mkdir -p "${update_dir}"

@@ -71,7 +71,7 @@ curl -fsSL https://getscaffold.dev/install.sh | bash -s -- update --from=1.10.0 
 
 Check the printed answers. To correct one, add its option, such as `--no-docs` or `--php-script-name=run`. Then run the command again without `--dry-run`. It saves the answers in `.scaffold.json`, so the next update needs neither `--from` nor the options.
 
-If you don't know the version, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project. A wrong version only brings more conflicts.
+If you don't know the version, look for it in the project's git history. Otherwise, pass the last [release](https://github.com/AlexSkrypnyk/scaffold/releases) before the date you created the project. A version that is too new leaves out the changes before it, so choose the older one when in doubt.
 
 ## Options
 

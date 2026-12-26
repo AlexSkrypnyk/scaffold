@@ -39,6 +39,7 @@ Read `.claude/settings.local.json`, or create it. Find which of the following en
   "Bash(npm install)",
   "Bash(npm run lint)",
   "Bash(npm run test)",
+  "Bash(npm ci --prefix tests/bats)",
   "Bash(./tests/bats/node_modules/.bin/bats tests/bats)"
 ]
 ```
@@ -117,7 +118,7 @@ Run the commands that exist in the project, and fix what they report:
 
 - PHP: `composer install`, `composer lint` and `composer test`
 - Node.js: `npm install`, `npm run lint` and `npm run test`
-- Shell: `./tests/bats/node_modules/.bin/bats tests/bats`
+- Shell: `npm ci --prefix tests/bats`, then `./tests/bats/node_modules/.bin/bats tests/bats`
 
 Then stage the files that the update changed and commit them, with `VERSION` as the new version:
 
@@ -139,7 +140,7 @@ The same command without `--dry-run` applies the change. It needs a token in `SC
 
 ## Step 7: Remove the permissions
 
-Do this step whenever the update ends, also when it stopped early:
+Do this step whenever the update ends, also when an error or the user stops it. The restart in step 0 only pauses the update, so keep the permissions then.
 
 1. Remove each entry in `.claude/skills/update-consumer-scaffold/added-permissions.json` from `permissions.allow` in `.claude/settings.local.json`. Keep every other entry.
 2. Write `[]` to `added-permissions.json`.
