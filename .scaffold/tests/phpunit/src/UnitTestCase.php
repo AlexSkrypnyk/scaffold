@@ -45,10 +45,8 @@ abstract class UnitTestCase extends UpstreamUnitTestCase {
     // The bulk copy above skips the whole '.claude' directory so the
     // git-ignored personal overrides in '.claude/settings.local.json' never
     // leak into a generated project. The template ships a shared
-    // '.claude/settings.json' and the 'update-architecture-docs' skill, so
-    // copy only those shipped files.
+    // '.claude/settings.json', so copy only that file.
     File::copyIfExists(static::locationsRealpath('../../../') . '/.claude/settings.json', static::$sut . '/.claude/settings.json');
-    File::copyIfExists(static::locationsRealpath('../../../') . '/.claude/skills/update-architecture-docs/SKILL.md', static::$sut . '/.claude/skills/update-architecture-docs/SKILL.md');
 
     chdir(static::$sut);
   }

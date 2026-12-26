@@ -2415,7 +2415,6 @@ default_answers() {
   use_schedule="y"
   use_windows="n"
   use_ai="y"
-  use_ai_arch_docs="mermaid"
   remove_self="y"
   use_github="n"
 }
@@ -2442,10 +2441,10 @@ default_answers() {
   use_audit="n"
   use_schedule="n"
   use_windows="y"
-  use_ai_arch_docs="plantuml"
+  use_ai="n"
   remove_self="n"
   run print_reproduce_command
-  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-command-name=acme --no-phar --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --ai-arch-docs=plantuml --keep'
+  assert_equal "${lines[1]}" '  ./install.sh --namespace=AcmeApp --name=acme-app --author=Jane\ Doe --license=GPL-3.0-or-later --php-command-name=acme --no-phar --no-nodejs --shell-command-name=acme-sh --docker --no-release-drafter --no-pr-autoassign --no-funding --no-pr-template --no-renovate --no-docs --test-actions --no-audit --no-schedule --windows --no-ai --keep'
 }
 
 @test "print_reproduce_command covers the PHP modes, Docker image and AI options" {
@@ -2461,7 +2460,6 @@ default_answers() {
     "use_docker=y docker_image_name=acme/app docker_registry=dockerhub" " --docker-image-name=acme/app --docker-registry=dockerhub"
     "use_docker=y github_owner=acme-tools docker_image_name=acme-tools/acme-app" " --docker-image-name=acme-tools/acme-app"
     "use_ai=n" " --no-ai"
-    "use_ai_arch_docs=none" " --ai-arch-docs=none"
   )
   local i
   local assignment

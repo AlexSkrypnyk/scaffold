@@ -203,7 +203,6 @@ reply "Use security audit"
 reply "Use scheduled builds"
 reply "Use Windows in CI"
 reply "Use AI agents"
-reply "AI architecture docs"
 reply "Remove this script"
 {$github}
 reply "Proceed with project init"

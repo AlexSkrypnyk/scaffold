@@ -36,6 +36,7 @@ exist) and add each of the following entries that's missing from
   "Bash(git checkout HEAD --:*)",
   "Bash(git status:*)",
   "Bash(git diff:*)",
+  "Bash(git show HEAD:*)",
   "Bash(git add:*)",
   "Bash(git commit -m:*)",
   "Bash(git push -u origin feature/update-scaffold-*)",
@@ -153,13 +154,15 @@ checkout for the full list).
 | `--schedule` / `--no-schedule` | a test workflow from the template has a `schedule` trigger (see below) |
 | `--windows`                 | a test workflow from the template lists `windows-latest` (see below) |
 | `--ai` / `--no-ai`          | `CLAUDE.md` or `AGENTS.md` exists                           |
-| `--ai-arch-docs[=VALUE]`    | `.claude/skills/update-architecture-docs/SKILL.md` exists   |
 
 For `--schedule` and `--windows`, read only the test workflows that the template ships, because a workflow the project added says nothing about the original answer. For `--schedule`, these are `test-php.yml`, `test-nodejs.yml`, `test-shell.yml`, `test-docs.yml`, `test-docker.yml` and `test-actions.yml` in `.github/workflows/`. For `--windows`, they are `test-php.yml`, `test-nodejs.yml` and `test-shell.yml`. When none of them exists, or they disagree with each other, ask the user.
 
 For a project with a `Dockerfile`, pick the registry from `.github/workflows/test-docker.yml`. When `grep -q 'secrets.DOCKER_USER' .github/workflows/test-docker.yml` matches, pass `--docker-registry=dockerhub`. Otherwise pass `--docker-registry=ghcr`. Without the option, the update moves a Docker Hub project to GHCR, the default.
 
-For `--ai-arch-docs`, probe the shipped skill file to pick the value: when `.claude/skills/update-architecture-docs/SKILL.md` is absent, pass `--no-ai-arch-docs`; when `grep -q 'plantuml -tsvg' .claude/skills/update-architecture-docs/SKILL.md` matches, pass `--ai-arch-docs=plantuml`; otherwise pass `--ai-arch-docs=mermaid`.
+**Architecture documentation:** releases before 2.0 could add architecture documentation to a project. Scaffold no longer ships it, so the project owns its copy and the update keeps it. Before Step 4 deletes files, note which of these exist:
+
+- `.claude/skills/update-architecture-docs/SKILL.md`. Also note whether `grep -q 'plantuml -tsvg' .claude/skills/update-architecture-docs/SKILL.md` matches, which means that the diagrams use PlantUML.
+- `docs/content/architecture/`, or `docs/architecture/` in a project without a documentation site.
 
 **Custom names** (only when they differ from the project name):
 
@@ -311,6 +314,17 @@ Releases before 2.0 have no `--php-namespace` option and stop with
 `<namespace>\App`. When the project uses another namespace, replace
 `<namespace>\App` with it in the refreshed files in Step 7.
 
+Releases before 2.0 add architecture documentation unless told otherwise, and
+2.0 and later stop with `Unknown option` when they get an option for it. When
+`grep -e '--ai-arch-docs' install.sh` finds nothing, pass no such option.
+Otherwise pass the value that matches what you noted in Step 1:
+
+| Project | Option |
+|---|---|
+| Has no `update-architecture-docs` skill | `--no-ai-arch-docs` |
+| Has the skill, with PlantUML diagrams | `--ai-arch-docs=plantuml` |
+| Has the skill, with other diagrams | `--ai-arch-docs=mermaid` |
+
 ## Step 7: Restore project-specific code from git
 
 The extraction replaced everything, including the project's own code. Restore it
@@ -322,6 +336,25 @@ git checkout HEAD -- src tests README.md LICENSE
 
 Add any other project-owned paths (the renamed command/script/shell files, CSS,
 JS, config, etc.) to that command.
+
+When Step 1 found architecture documentation, restore the directory it noted
+with 1 of these commands:
+
+```bash
+git checkout HEAD -- docs/content/architecture
+```
+
+```bash
+git checkout HEAD -- docs/architecture
+```
+
+The skill in `.claude/skills/update-architecture-docs/` is still in place,
+because Step 4 keeps `.claude/`. The refreshed files lose what belongs to the
+documentation, so put these back from `git show HEAD:<file>`:
+
+- The "Architecture Documentation" section of `AGENTS.md`.
+- The `Bash(plantuml:*)` rule in `.claude/settings.json`, when the project had it.
+- The `/docs` line of `.gitattributes`, when the directory is `docs/architecture/`.
 
 `install.sh` wrote a fresh `LICENSE` with the current year, so always restore the
 project's own. A project that had no `LICENSE` before the update keeps having

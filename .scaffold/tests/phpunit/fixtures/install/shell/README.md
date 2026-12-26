@@ -7,7 +7,7 @@
  [![Test Shell](https://github.com/yodashut/force-crystal/actions/workflows/test-shell.yml/badge.svg)](https://github.com/yodashut/force-crystal/actions/workflows/test-shell.yml)
  [![codecov](https://codecov.io/gh/yodashut/force-crystal/graph/badge.svg)](https://codecov.io/gh/yodashut/force-crystal)
  ![GitHub release (latest by date)](https://img.shields.io/github/v/release/yodashut/force-crystal)
-@@ -37,24 +35,6 @@
+@@ -36,24 +34,6 @@
  
  ## Installation
  
@@ -32,7 +32,7 @@
  Copy the shell script, `force-crystal.sh`, from this repository and make it executable:
  
  ```bash
-@@ -62,26 +42,6 @@
+@@ -61,26 +41,6 @@
  ```
  
  ## Usage

@@ -33,7 +33,7 @@
  <!-- To show the OpenSSF Best Practices badge, register the project at https://www.bestpractices.dev, replace PROJECT_ID with its ID and move the badge out of this comment.
  [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/PROJECT_ID/badge)](https://www.bestpractices.dev/projects/PROJECT_ID)
  -->
-@@ -40,25 +40,25 @@
+@@ -39,25 +39,25 @@
  Install the PHP package with Composer:
  
  ```bash
@@ -64,7 +64,7 @@
  ```
  
  ## Usage
-@@ -66,7 +66,7 @@
+@@ -65,7 +65,7 @@
  Run the PHP command that Composer installs:
  
  ```bash
@@ -73,7 +73,7 @@
  ```
  
  The command takes the following arguments and options:
-@@ -86,7 +86,7 @@
+@@ -85,7 +85,7 @@
  Run the shell script:
  
  ```bash

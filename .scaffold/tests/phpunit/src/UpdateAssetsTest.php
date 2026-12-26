@@ -69,7 +69,6 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Use scheduled builds"',
       'reply "Use Windows in CI"',
       'reply "Use AI agents"',
-      'reply "AI architecture docs"',
       'reply "Remove this script"',
       'reply "Create a GitHub repository"',
       'reply "Proceed with project init"',

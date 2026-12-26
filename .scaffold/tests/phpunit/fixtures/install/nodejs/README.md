@@ -8,7 +8,7 @@
  [![codecov](https://codecov.io/gh/yodashut/force-crystal/graph/badge.svg)](https://codecov.io/gh/yodashut/force-crystal)
  ![GitHub release (latest by date)](https://img.shields.io/github/v/release/yodashut/force-crystal)
  ![LICENSE](https://img.shields.io/github/license/yodashut/force-crystal)
-@@ -37,12 +35,6 @@
+@@ -36,12 +34,6 @@
  
  ## Installation
  
@@ -21,7 +21,7 @@
  Install the Node.js package with npm:
  
  ```bash
-@@ -55,38 +47,12 @@
+@@ -54,38 +46,12 @@
  chmod +x nodejs-script
  ```
  

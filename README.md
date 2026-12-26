@@ -72,7 +72,6 @@ The template holds every feature, and `install.sh` removes the ones you don't se
   - [`install.sh`](install.sh), which applies the features you choose
 - **AI agents**
   - [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) guidance for AI coding agents
-  - Optional [architecture documentation](docs/content/architecture/README.md) with Mermaid or PlantUML diagrams, which an AI agent generates and updates with the [`update-architecture-docs`](.claude/skills/update-architecture-docs/SKILL.md) skill
   - An [`update-consumer-scaffold`](.scaffold/skills/update-consumer-scaffold/SKILL.md) skill that updates a generated project to the latest Scaffold release
 
 ## Create a project

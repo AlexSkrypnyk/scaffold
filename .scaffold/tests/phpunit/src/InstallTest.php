@@ -274,23 +274,6 @@ final class InstallTest extends UnitTestCase {
     yield 'no ai' => [
       [
         'use_ai' => self::$tuiNo,
-        'use_ai_arch_docs' => self::TUI_SKIP,
-      ],
-    ];
-    yield 'ai arch docs plantuml' => [
-      [
-        'use_ai_arch_docs' => 'plantuml',
-      ],
-    ];
-    yield 'no ai arch docs' => [
-      [
-        'use_ai_arch_docs' => 'none',
-      ],
-    ];
-    yield 'no docs no ai arch docs' => [
-      [
-        'use_docs' => self::$tuiNo,
-        'use_ai_arch_docs' => 'none',
       ],
     ];
   }
@@ -372,18 +355,6 @@ final class InstallTest extends UnitTestCase {
     yield 'no ai' => [
       array_merge($identity, ['--no-ai']),
       'no_ai',
-    ];
-    yield 'ai arch docs plantuml' => [
-      array_merge($identity, ['--ai-arch-docs=plantuml']),
-      'ai_arch_docs_plantuml',
-    ];
-    yield 'no ai arch docs' => [
-      array_merge($identity, ['--no-ai-arch-docs']),
-      'no_ai_arch_docs',
-    ];
-    yield 'no docs no ai arch docs' => [
-      array_merge($identity, ['--no-docs', '--no-ai-arch-docs']),
-      'no_docs_no_ai_arch_docs',
     ];
   }
 
@@ -1358,8 +1329,6 @@ final class InstallTest extends UnitTestCase {
 
   public static function dataProviderInstallClaudeSettings(): \Iterator {
     // Docker is off by default, so its rules are trimmed unless enabled.
-    // Mermaid is the default diagram format, so the PlantUML rule is trimmed
-    // unless that format is selected.
     // Commands that run repository scripts, install packages or start
     // containers are allowed only in their documented form, so the open-ended
     // wildcards are absent in every case.
@@ -1373,7 +1342,7 @@ final class InstallTest extends UnitTestCase {
     yield 'defaults' => [
       [],
       [...$composer, 'Bash(./vendor/bin/phpunit:*)', 'Bash(./tests/bats/node_modules/bats/bin/bats:*)', 'Bash(npm install)', ...$npm_nodejs, ...$npm_docs],
-      [...$wildcards, ...$docker, 'Bash(plantuml:*)'],
+      [...$wildcards, ...$docker],
     ];
     yield 'with docker' => [
       ['--docker'],
@@ -1384,11 +1353,6 @@ final class InstallTest extends UnitTestCase {
       ['--docker-registry=dockerhub'],
       $docker_hub,
       [...$wildcards, 'Bash(docker build -t ghcr.io/acmeapp/acme-app .)'],
-    ];
-    yield 'ai arch docs plantuml' => [
-      ['--ai-arch-docs=plantuml'],
-      ['Bash(plantuml:*)'],
-      $wildcards,
     ];
     yield 'no php' => [
       ['--no-php'],
@@ -1475,6 +1439,8 @@ final class InstallTest extends UnitTestCase {
     // A skill and an agent the consumer wrote themselves.
     yield 'consumer skill' => ['skills/acme-deploy/SKILL.md'];
     yield 'consumer agent' => ['agents/acme-reviewer.md'];
+    // The architecture docs skill belongs to the project that has it.
+    yield 'architecture docs skill' => ['skills/update-architecture-docs/SKILL.md'];
   }
 
   /**
@@ -1507,19 +1473,13 @@ final class InstallTest extends UnitTestCase {
   /**
    * Template-owned '.claude' files are processed by the sweep helpers.
    *
-   * The shipped 'update-architecture-docs' skill carries the diagram-format
-   * token blocks. The unselected format is removed, and no raw '#;' marker or
-   * unsubstituted placeholder survives under '.claude'.
+   * No raw '#;' marker or unsubstituted placeholder survives under '.claude'.
    *
    * @param list<string> $arguments
    *   Command-line arguments passed to install.sh.
-   * @param string $present
-   *   Heading of the diagram-format section that must survive.
-   * @param string $absent
-   *   Heading of the diagram-format section that must be removed.
    */
   #[DataProvider('dataProviderInstallProcessesShippedClaudeFiles')]
-  public function testInstallProcessesShippedClaudeFiles(array $arguments, string $present, string $absent): void {
+  public function testInstallProcessesShippedClaudeFiles(array $arguments): void {
     self::$fixtures = NULL;
 
     $arguments = array_merge(['--namespace=AcmeApp', '--name=acme-app', '--author=Jane Doe', '--license=GPL-3.0-or-later'], $arguments);
@@ -1527,11 +1487,6 @@ final class InstallTest extends UnitTestCase {
 
     $this->assertProcessSuccessful();
     $this->assertProcessOutputContains('Initialization complete.');
-
-    $skill = self::$sut . DIRECTORY_SEPARATOR . '.claude' . DIRECTORY_SEPARATOR . 'skills' . DIRECTORY_SEPARATOR . 'update-architecture-docs' . DIRECTORY_SEPARATOR . 'SKILL.md';
-    $content = (string) file_get_contents($skill);
-    $this->assertStringContainsString($present, $content);
-    $this->assertStringNotContainsString($absent, $content);
 
     // The allowlist holds only while no other shipped '.claude' file needs a
     // substitution.
@@ -1546,11 +1501,9 @@ final class InstallTest extends UnitTestCase {
   }
 
   public static function dataProviderInstallProcessesShippedClaudeFiles(): \Iterator {
-    $mermaid = '## Diagram format: Mermaid';
-    $plantuml = '## Diagram format: PlantUML';
-
-    yield 'mermaid by default' => [[], $mermaid, $plantuml];
-    yield 'plantuml when selected' => [['--ai-arch-docs=plantuml'], $plantuml, $mermaid];
+    yield 'defaults' => [[]];
+    // The Docker rules hold the image name placeholder.
+    yield 'with docker' => [['--docker']];
   }
 
   /**
@@ -1897,7 +1850,6 @@ final class InstallTest extends UnitTestCase {
       'use_schedule' => self::TUI_DEFAULT,
       'use_windows' => self::TUI_DEFAULT,
       'use_ai' => self::TUI_DEFAULT,
-      'use_ai_arch_docs' => self::TUI_DEFAULT,
       'remove_self' => self::TUI_DEFAULT,
     ];
   }

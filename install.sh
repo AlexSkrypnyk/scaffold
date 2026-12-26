@@ -91,7 +91,6 @@ use_audit=""
 use_schedule=""
 use_windows=""
 use_ai=""
-use_ai_arch_docs=""
 remove_self=""
 
 # GitHub repository configuration. Empty values follow the same rule as the
@@ -302,7 +301,7 @@ sweep_files() {
   # 'composer.lock' holds third-party author names that match the needles,
   # and process_composer_lock() rewrites its hash instead.
   grep -rIl --null --exclude-dir=".git" --exclude-dir=".idea" --exclude-dir=".claude" --exclude-dir="vendor" --exclude-dir="node_modules" --exclude="composer.lock" "${needle}" "$(pwd)" || true
-  grep -rIl --null "${needle}" "$(pwd)/.claude/settings.json" "$(pwd)/.claude/skills/update-architecture-docs" 2>/dev/null || true
+  grep -rIl --null "${needle}" "$(pwd)/.claude/settings.json" 2>/dev/null || true
 }
 
 ##
@@ -1112,29 +1111,9 @@ remove_ai() {
   remove_tokens_with_content "AI"
 }
 
-remove_ai_arch_docs() {
-  rm -Rf .claude/skills/update-architecture-docs || true
-  rm -Rf docs/content/architecture || true
-
-  # Prefix match also removes AI_ARCH_DOCS_MERMAID and AI_ARCH_DOCS_PLANTUML.
-  remove_tokens_with_content "AI_ARCH_DOCS"
-}
-
 remove_docs() {
-  if [ -d docs/content/architecture ]; then
-    # Keep the AI architecture docs: relocate them from the site content
-    # tree to docs/architecture and rewrite path references to match.
-    # 'mv' would nest into a pre-existing destination directory.
-    rm -Rf .architecture-preserve-tmp || true
-    mv docs/content/architecture .architecture-preserve-tmp
-    rm -Rf docs || true
-    mkdir -p docs
-    mv .architecture-preserve-tmp docs/architecture
-    replace_string_content "docs/content/architecture" "docs/architecture"
-  else
-    rm -Rf docs || true
-    remove_string_content_line "\/docs" ".gitattributes"
-  fi
+  rm -Rf docs || true
+  remove_string_content_line "\/docs" ".gitattributes"
 
   rm -f .github/workflows/test-docs.yml || true
   rm -f .github/workflows/release-docs.yml || true
@@ -1304,17 +1283,6 @@ process_composer_lock() {
 }
 
 ##
-# Keep only the selected diagram format in the AI architecture docs.
-#
-process_ai_arch_docs() {
-  case "${use_ai_arch_docs:-none}" in
-    mermaid) remove_tokens_with_content "AI_ARCH_DOCS_PLANTUML" ;;
-    plantuml) remove_tokens_with_content "AI_ARCH_DOCS_MERMAID" ;;
-    none) ;;
-  esac
-}
-
-##
 # Trim Claude Code permission rules to match the selected features.
 #
 # The template ships '.claude/settings.json' with the full command allow-list.
@@ -1333,7 +1301,6 @@ process_claude_settings() {
   [ "${use_nodejs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm run lint/d' -e '/"Bash(npm run test/d' "${file}"
   [ "${use_docs:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(npm start)"/d' -e '/"Bash(npm run spellcheck)"/d' "${file}"
   [ "${use_docker:-n}" != "y" ] && sed "${sed_opts[@]}" -e '/"Bash(docker /d' "${file}"
-  [ "${use_ai_arch_docs:-none}" != "plantuml" ] && sed "${sed_opts[@]}" -e '/plantuml:/d' "${file}"
 
   # The TypeScript build and the documentation site share 'npm run build'.
   if [ "${use_nodejs_typescript:-n}" != "y" ] && [ "${use_docs:-n}" != "y" ]; then
@@ -3590,9 +3557,6 @@ Features (enabled by default unless noted; use --no-<name> to disable):
   --windows, --no-windows        Run the test workflows on Windows too
                                  (default: off).
   --ai, --no-ai                  AI agents configuration (default: on).
-  --ai-arch-docs[=VALUE]         AI architecture docs: mermaid, plantuml or
-                                 none (default: mermaid).
-  --no-ai-arch-docs              Disable AI architecture docs.
   --keep                         Keep this install script (default: removed).
 
 GitHub repository (needs GitHub CLI and SCAFFOLD_GITHUB_TOKEN):
@@ -3772,19 +3736,6 @@ parse_args() {
 
       --ai) use_ai="y" ;;
       --no-ai) use_ai="n" ;;
-      --ai-arch-docs) use_ai_arch_docs="mermaid" ;;
-      --ai-arch-docs=*)
-        use_ai_arch_docs="${1#*=}"
-        case "${use_ai_arch_docs}" in
-          mermaid | plantuml | none) ;;
-          *)
-            echo "Error: Invalid value for --ai-arch-docs: ${use_ai_arch_docs}. Allowed values: mermaid, plantuml, none." >&2
-            echo "Run with --help for usage." >&2
-            exit 1
-            ;;
-        esac
-        ;;
-      --no-ai-arch-docs) use_ai_arch_docs="none" ;;
 
       --keep) remove_self="n" ;;
 
@@ -3991,12 +3942,6 @@ apply_noninteractive_defaults() {
   [ "${use_shell}" = "y" ] && : "${shell_command_name:=${project}}"
   [ "${use_docker}" = "y" ] && : "${docker_registry:=ghcr}"
 
-  if [ "${use_ai}" = "y" ]; then
-    : "${use_ai_arch_docs:=mermaid}"
-  else
-    use_ai_arch_docs="none"
-  fi
-
   return 0
 }
 
@@ -4033,7 +3978,6 @@ print_summary() {
   echo "Use scheduled builds             : ${use_schedule}"
   echo "Use Windows in CI                : ${use_windows}"
   echo "Use AI agents                    : ${use_ai}"
-  echo "AI architecture docs             : ${use_ai_arch_docs:-none}"
   echo "Remove this script               : ${remove_self}"
   echo "Configure GitHub repository      : ${use_github}"
   if [ "${use_github}" = "y" ]; then
@@ -4129,12 +4073,7 @@ print_reproduce_command() {
   [ "${use_audit}" = "y" ] || args+=("--no-audit")
   [ "${use_schedule}" = "y" ] || args+=("--no-schedule")
   [ "${use_windows}" != "y" ] || args+=("--windows")
-
-  if [ "${use_ai}" != "y" ]; then
-    args+=("--no-ai")
-  elif [ "${use_ai_arch_docs}" != "mermaid" ]; then
-    args+=("--ai-arch-docs=${use_ai_arch_docs}")
-  fi
+  [ "${use_ai}" = "y" ] || args+=("--no-ai")
 
   [ "${remove_self}" != "n" ] || args+=("--keep")
 
@@ -4255,9 +4194,6 @@ collect_interactive() {
   use_windows="$(ask_yesno "Use Windows in CI" "N")"
 
   use_ai="$(ask_yesno "Use AI agents")"
-  if [ "${use_ai}" = "y" ]; then
-    use_ai_arch_docs="$(ask_choice "AI architecture docs" "mermaid" "mermaid plantuml none")"
-  fi
 
   remove_self="$(ask_yesno "Remove this script")"
 
@@ -4538,8 +4474,6 @@ process_project() {
   [ "${use_pr_template}" != "y" ] && remove_pr_template
   [ "${use_renovate}" != "y" ] && remove_renovate
   [ "${use_ai}" != "y" ] && remove_ai
-  [ "${use_ai_arch_docs:-none}" = "none" ] && remove_ai_arch_docs
-  process_ai_arch_docs
   [ "${use_docs}" != "y" ] && remove_docs
   [ "${use_test_actions}" != "y" ] && remove_test_actions
 
