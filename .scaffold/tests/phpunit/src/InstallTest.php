@@ -845,7 +845,7 @@ final class InstallTest extends UnitTestCase {
   public function testInstallPhpNamespace(array $arguments, string $expected): void {
     self::$fixtures = NULL;
 
-    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', [...$arguments, '--author=Jane Doe', '--no-php-command', '--no-php-script']);
+    $this->processRun(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', [...$arguments, '--author=Jane Doe', '--license=MIT', '--no-php-command', '--no-php-script']);
 
     $this->assertProcessSuccessful();
 

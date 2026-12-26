@@ -1850,14 +1850,14 @@ TOKENS
   local value
 
   for value in 'AcmeApp\App' $'AcmeApp\\App\\'; do
-    parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --php-namespace="${value}"
+    parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php-namespace="${value}"
     normalize_inputs
     assert_equal "${php_namespace}" 'AcmeApp\App'
   done
 }
 
 @test "normalize_inputs rejects an invalid PHP namespace" {
-  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --php-namespace='Acme/HttpClient'
+  parse_args --namespace=AcmeApp --name=acme-app --author="Jane Doe" --license=MIT --php-namespace='Acme/HttpClient'
   run normalize_inputs
   assert_failure
   assert_output_contains "PHP namespace must be segments separated by single backslashes"
@@ -1885,7 +1885,7 @@ TOKENS
 }
 
 @test "collect_noninteractive shows the PHP namespace only with PHP" {
-  parse_args --namespace=Acme --name=http-client --author="Jane Doe"
+  parse_args --namespace=Acme --name=http-client --author="Jane Doe" --license=MIT
   run collect_noninteractive
   assert_success
   assert_output_contains '  PHP namespace                  : Acme\HttpClient'
