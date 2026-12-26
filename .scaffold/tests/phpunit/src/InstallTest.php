@@ -479,24 +479,20 @@ final class InstallTest extends UnitTestCase {
   }
 
   /**
-   * Bootstrapping an archive that ships 'init.sh' re-runs that script.
-   *
-   * Archives of older refs name the script 'init.sh', so the re-run must not
-   * assume 'install.sh' is on disk after extraction.
+   * An archive without 'install.sh' leaves the target directory empty.
    */
-  public function testInstallViaCurlBootstrapsArchiveWithInitScript(): void {
+  public function testInstallViaCurlBootstrapRefusesArchiveWithoutInstaller(): void {
     self::$fixtures = NULL;
 
     $piped = self::$tmp . DIRECTORY_SEPARATOR . 'install.sh';
     File::copy(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', $piped);
-    File::copy(self::$sut . DIRECTORY_SEPARATOR . 'install.sh', self::$sut . DIRECTORY_SEPARATOR . 'init.sh');
     File::remove(self::$sut . DIRECTORY_SEPARATOR . 'install.sh');
 
     $archive = self::$tmp . DIRECTORY_SEPARATOR . 'scaffold.tar.gz';
     $this->processRun('tar', ['-czf', $archive, '-C', dirname(self::$sut), basename(self::$sut)]);
     $this->assertProcessSuccessful();
 
-    $target = File::mkdir(self::$tmp . DIRECTORY_SEPARATOR . 'init-script-target');
+    $target = File::mkdir(self::$tmp . DIRECTORY_SEPARATOR . 'no-installer-target');
 
     $script = sprintf(
       'set -o pipefail; curl -fsSL %s | bash -s -- --namespace=CurlNs --name=curl-proj --license=GPL-3.0-or-later --author=%s',
@@ -507,11 +503,9 @@ final class InstallTest extends UnitTestCase {
     $this->processCwd = $target;
     $this->processRun('bash', ['-c', $script], [], ['SCAFFOLD_ARCHIVE_URL' => 'file://' . $archive]);
 
-    $this->assertProcessSuccessful();
-    $this->assertProcessOutputContains('Initialization complete.');
-    $this->assertStringContainsString('CurlNs', (string) file_get_contents($target . DIRECTORY_SEPARATOR . 'composer.json'));
-    $this->assertFileDoesNotExist($target . DIRECTORY_SEPARATOR . 'init.sh');
-    $this->assertDirectoryDoesNotExist($target . DIRECTORY_SEPARATOR . '.scaffold');
+    $this->assertProcessFailed();
+    $this->assertProcessErrorOutputContains("the downloaded archive has no 'install.sh'");
+    $this->assertSame(['.', '..'], scandir($target));
   }
 
   /**

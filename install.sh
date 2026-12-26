@@ -3667,6 +3667,7 @@ Other:
   --ref=VALUE                    Bootstrap from a tag, branch or commit when the
                                  template is absent (default: the release of
                                  this install script, or 'main' for 'dev').
+                                 Needs Scaffold 1.5.0 or later.
   --yes, -y                      Run non-interactively using defaults.
   --help, -h                     Show this help and exit.
   --version                      Print the version ("dev" unless released).
@@ -4320,22 +4321,6 @@ dir_is_empty() {
 }
 
 ##
-# Resolve the installer script that the extracted template ships.
-#
-# Archives of older refs ship the script as 'init.sh'.
-#
-# @return string Path of the script to re-run, relative to the current dir.
-#
-bootstrapped_script() {
-  if [ ! -f "./install.sh" ] && [ -f "./init.sh" ]; then
-    echo "./init.sh"
-    return 0
-  fi
-
-  echo "./install.sh"
-}
-
-##
 # Resolve the URL of the template archive to download.
 #
 # Precedence: an explicit SCAFFOLD_ARCHIVE_URL wins (an exact archive URL);
@@ -4381,9 +4366,10 @@ resolve_archive_url() {
 # Download, extract, validate, and promote the template into the current dir.
 #
 # The archive is staged in a sub-directory and only promoted once it is
-# confirmed to contain '.scaffold'. A failed download, a partial extraction,
-# or an archive that is not a Scaffold leaves the current directory clean
-# instead of tripping the empty-directory guard on the next attempt.
+# confirmed to contain '.scaffold' and 'install.sh'. A failed download, a
+# partial extraction, or an archive that is not a Scaffold leaves the current
+# directory clean instead of tripping the empty-directory guard on the next
+# attempt.
 #
 # @param $1 string Archive URL to download.
 # @return int 0 when the template was promoted, non-zero on any failure.
@@ -4411,6 +4397,12 @@ fetch_and_stage_template() {
 
   if [ ! -d "${staging}/.scaffold" ]; then
     echo "Error: the downloaded archive is not a Scaffold template." >&2
+    rm -Rf "${staging}"
+    return 1
+  fi
+
+  if [ ! -f "${staging}/install.sh" ]; then
+    echo "Error: the downloaded archive has no 'install.sh'. Use Scaffold 1.5.0 or later." >&2
     rm -Rf "${staging}"
     return 1
   fi
@@ -4457,14 +4449,11 @@ bootstrap_template() {
   # when it can be opened. Other modes keep the inherited stdin, so
   # non-interactive and CI runs, where /dev/tty exists but cannot be opened, are
   # unaffected.
-  local script
-  script="$(bootstrapped_script)"
-
   if [ "${interactive}" = "1" ] && : 2>/dev/null </dev/tty; then
-    exec bash "${script}" "$@" </dev/tty
+    exec bash ./install.sh "$@" </dev/tty
   fi
 
-  exec bash "${script}" "$@"
+  exec bash ./install.sh "$@"
 }
 
 #-------------------------------------------------------------------------------

@@ -302,9 +302,6 @@ Example for a class-only PHP library with no entry point:
 Build the command from the Step 1 detection. Do not pass `--keep`: the refreshed
 `install.sh` should be removed exactly as it was on the initial setup.
 
-Older releases ship the script as `init.sh`. When the extracted tree has
-`init.sh` and no `install.sh`, run `./init.sh` with the same options.
-
 Releases before 2.0 have no `--license` option. When
 `grep -e '--license=' install.sh` finds nothing, leave it out. Step 7 restores the
 project's license.
