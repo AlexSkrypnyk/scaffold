@@ -3097,12 +3097,12 @@ checks_setup() {
   github_load_repo
   checks_setup
 
-  GH_CHECK_RUNS="${GH_CHECK_RUNS}"$'4\tabc\tTest PHP on Windows\n5\tabc\tTest docs\n'
+  GH_CHECK_RUNS="${GH_CHECK_RUNS}"$'4\tabc\tTest PHP on Windows\n5\tabc\tZip\n'
   GH_SUITE_PATHS="${GH_SUITE_PATHS}"$'\n4 pull_request .github/workflows/test.yml release/1\n5 pull_request .github/workflows/test.yml feature/release/1'
 
   github_compute_checks >"${BATS_TEST_TMPDIR}/out"
 
-  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test docs; Test PHP"
+  assert_file_contains "${BATS_TEST_TMPDIR}/out" "  Required checks: Lint; Test PHP; Zip"
   assert_file_not_contains "${BATS_TEST_TMPDIR}/out" "Windows"
 }
 
