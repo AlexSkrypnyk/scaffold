@@ -86,7 +86,7 @@ repository. Only `.scaffold/nodejs-typescript/` ships: `install.sh` copies it ov
   - I23 An update of the default branch ruleset keeps the required checks of other apps and names each check it
     removes. Enforced: `install.sh` `github_ruleset_update_filter`, `github_upsert_ruleset`.
   - I29 The license value is an entry of the fixed `LICENSES` list before it reaches a file path or a sed expression.
-    Enforced: `install.sh` `match_choice`.
+    Enforced: `install.sh` `match_choice`, `choose_option`.
   - I30 A PHP namespace holds only identifier segments joined by single backslashes before it reaches the generated
     files. Enforced: `install.sh` `validate_php_namespace`.
   - I32 (retired)
