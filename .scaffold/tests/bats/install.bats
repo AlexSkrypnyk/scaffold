@@ -1437,6 +1437,8 @@ GITIGNORE
     $'\177' "backspace"
     $'\b' "backspace"
     $'\003' "interrupt"
+    $'\033\003' "interrupt"
+    $'\033[\003' "interrupt"
     $'\033' "other"
     $'\033x' "other"
     $'\033[C' "other"

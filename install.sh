@@ -633,6 +633,10 @@ read_key() {
     sequence="${sequence}${key}"
 
     case "${sequence}" in
+      *$'\003')
+        echo "interrupt"
+        return 0
+        ;;
       "[" | "O") ;;
       "["*[[:alpha:]~]) break ;;
       "["*) ;;
