@@ -1426,6 +1426,20 @@ GITIGNORE
   assert_output "MIT"
 }
 
+@test "ask_choice shows the list in a terminal" {
+  local value
+
+  has_terminal() { return 0; }
+
+  value="$(ask_choice "License" "MIT" "MIT Apache-2.0" < <(printf '\033[B\n') 2>/dev/null)"
+  assert_equal "${value}" "Apache-2.0"
+}
+
+@test "has_terminal fails when stdin is not a terminal" {
+  run has_terminal </dev/null
+  assert_failure
+}
+
 @test "read_key names each key" {
   # Input, expected key.
   local cases=(

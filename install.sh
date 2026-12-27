@@ -595,6 +595,15 @@ match_choice() {
 }
 
 ##
+# Check whether stdin and stderr are a terminal that can redraw lines.
+#
+# Prompts run in a command substitution, so stdout is never the terminal.
+#
+has_terminal() {
+  [ -t 0 ] && [ -t 2 ] && [ "${TERM:-dumb}" != "dumb" ]
+}
+
+##
 # Read 1 key press from stdin and print its name.
 #
 # Prints 'up', 'down', 'enter', 'backspace', 'interrupt' or 'other', or the
@@ -604,7 +613,7 @@ match_choice() {
 #
 read_key() {
   local key
-  local sequence=""
+  local sequence
 
   IFS= read -r -n 1 key || return 1
 
@@ -621,7 +630,7 @@ read_key() {
       echo "interrupt"
       return 0
       ;;
-    $'\033') ;;
+    $'\033') sequence="" ;;
     *)
       printf '%s\n' "${key}"
       return 0
@@ -637,9 +646,9 @@ read_key() {
         echo "interrupt"
         return 0
         ;;
-      "[" | "O") ;;
+      "[" | "O") continue ;;
       "["*[[:alpha:]~]) break ;;
-      "["*) ;;
+      "["*) continue ;;
       *) break ;;
     esac
   done
@@ -795,8 +804,7 @@ ask_choice() {
   local choices
   local result
 
-  # Prompts run in a command substitution, so stdout is never the terminal.
-  if [ -t 0 ] && [ -t 2 ] && [ "${TERM:-dumb}" != "dumb" ]; then
+  if has_terminal; then
     choose_option "${label}" "${default}" "${options}"
     return
   fi
