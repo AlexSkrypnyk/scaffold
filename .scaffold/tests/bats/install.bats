@@ -1426,6 +1426,132 @@ GITIGNORE
   assert_output "MIT"
 }
 
+@test "ask_choice shows the list in a terminal" {
+  local value
+
+  has_terminal() { return 0; }
+
+  value="$(ask_choice "License" "MIT" "MIT Apache-2.0" < <(printf '\033[B\n') 2>/dev/null)"
+  assert_equal "${value}" "Apache-2.0"
+}
+
+@test "has_terminal fails when stdin is not a terminal" {
+  run has_terminal </dev/null
+  assert_failure
+}
+
+@test "read_key names each key" {
+  # Input, expected key.
+  local cases=(
+    $'\n' "enter"
+    $'\033[A' "up"
+    $'\033OA' "up"
+    $'\033[B' "down"
+    $'\033OB' "down"
+    $'\177' "backspace"
+    $'\b' "backspace"
+    $'\003' "interrupt"
+    $'\033\003' "interrupt"
+    $'\033[\003' "interrupt"
+    $'\033' "other"
+    $'\033x' "other"
+    $'\033[C' "other"
+    $'\033[3~' "other"
+    $'\033[1;5A' "other"
+    "m" "m"
+    "*" "*"
+    " " " "
+  )
+  local i
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    run read_key < <(printf '%s' "${cases[i]}")
+    assert_success
+    assert_output "${cases[i + 1]}"
+  done
+}
+
+@test "read_key fails on EOF" {
+  run read_key </dev/null
+  assert_failure
+  assert_output ""
+}
+
+@test "choose_option picks a value with the keyboard" {
+  # Keys, expected value. The default is the second of 4 values.
+  local cases=(
+    $'\n' "MIT"
+    $'\033[B\n' "Apache-2.0"
+    $'\033[A\n' "GPL-3.0"
+    $'\033OB\033OB\n' "proprietary"
+    $'\033[A\033[A\n' "proprietary"
+    $'\033[B\033[B\033[B\n' "GPL-3.0"
+    $'\033[C\033[3~\n' "MIT"
+    $'p\n' "proprietary"
+    $'APACHE-2.0\n' "Apache-2.0"
+    $'gpm\n' "MIT"
+    $'g\177a\n' "Apache-2.0"
+    $'x*?\n' "MIT"
+    $'g\033[Ba\n' "Apache-2.0"
+    $'\033[B' "MIT"
+    "" "MIT"
+  )
+  local i
+  local value
+
+  for ((i = 0; i < ${#cases[@]}; i += 2)); do
+    value="$(choose_option "License" "MIT" "GPL-3.0 MIT Apache-2.0 proprietary" < <(printf '%s' "${cases[i]}") 2>/dev/null)"
+    assert_equal "${value}" "${cases[i + 1]}"
+  done
+}
+
+@test "choose_option highlights the first value when the default is not in the list" {
+  local value
+
+  value="$(choose_option "License" "bogus" "MIT Apache-2.0" <<<'' 2>/dev/null)"
+  assert_equal "${value}" "MIT"
+}
+
+@test "choose_option draws the list on stderr and replaces it with the picked value" {
+  local screen
+
+  screen="$(NO_COLOR="" choose_option "  Visibility" "public" "public private" 2>&1 >/dev/null < <(printf '\033[B\n'))"
+
+  assert_equal "${screen}" "$(printf '%b' \
+    '\033[?7l  Visibility (Up/Down to move, Enter to select):\n' \
+    '\r\033[K  \033[1;36m> public\033[0m\n\r\033[K    private\n\033[?25l' \
+    '\033[2A\r\033[K    public\n\r\033[K  \033[1;36m> private\033[0m\n' \
+    '\033[3A\r\033[J  Visibility: private\n\033[?25h\033[?7h')"
+}
+
+@test "choose_option interrupts the process group on Ctrl+C" {
+  # A real signal would stop the test run.
+  kill() { echo "kill $*"; }
+
+  run choose_option "License" "MIT" "MIT Apache-2.0" < <(printf '\003')
+  assert_equal "${status}" 130
+  assert_output_contains "kill -INT 0"
+  assert_output_not_contains "License: MIT"
+}
+
+@test "restore_terminal applies the saved settings" {
+  stty() { echo "stty $*"; }
+
+  run restore_terminal "saved"
+  assert_success
+  assert_output $'\033[?25h\033[?7hstty saved'
+
+  run restore_terminal ""
+  assert_success
+  assert_output $'\033[?25h\033[?7h'
+}
+
+@test "draw_options leaves out the color when NO_COLOR is set" {
+  NO_COLOR=1 run draw_options "" 0 "public"
+  assert_success
+  assert_output $'\r\033[K\033[1m> public\033[0m'
+}
+
 @test "match_choice rejects a value outside the list" {
   local value
 

@@ -36,6 +36,7 @@ final class UpdateAssetsTest extends TestCase {
     $this->assertStringContainsString('send_user "' . STEP_MARKER . '"', (string) $script);
     $this->assertStringContainsString('send -- "$text\r"', (string) $script);
     $this->assertStringContainsString('expect "$label*: " { answer $text }', (string) $script);
+    $this->assertStringContainsString('expect "$label *25l" { answer }', (string) $script);
     $this->assertSame(1, substr_count($script, 'send_user'), 'Only the answer proc writes the step marker.');
     $this->assertStringNotContainsString('send -h', (string) $script);
     $this->assertStringNotContainsString('send_human', (string) $script);
@@ -47,7 +48,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Namespace (PascalCase)" "MyNs"',
       'reply "Project" "myproj"',
       'reply "Author" "Jane"',
-      'reply "License"',
+      'pick "License"',
       'reply "Use PHP"',
       'reply "Use CLI command app"',
       'reply "CLI command name"',
@@ -89,7 +90,7 @@ final class UpdateAssetsTest extends TestCase {
       'reply "Create a GitHub repository" "y"',
       'reply "GitHub owner"',
       'reply "GitHub repository"',
-      'reply "Visibility"',
+      'pick "Visibility"',
       'reply "Apply general settings"',
       'reply "Description"',
       'reply "Apply labels"',
