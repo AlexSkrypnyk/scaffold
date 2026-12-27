@@ -1518,10 +1518,10 @@ GITIGNORE
   screen="$(NO_COLOR="" choose_option "  Visibility" "public" "public private" 2>&1 >/dev/null < <(printf '\033[B\n'))"
 
   assert_equal "${screen}" "$(printf '%b' \
-    '  Visibility (Up/Down to move, Enter to select):\n' \
+    '\033[?7l  Visibility (Up/Down to move, Enter to select):\n' \
     '\r\033[K  \033[1;36m> public\033[0m\n\r\033[K    private\n\033[?25l' \
     '\033[2A\r\033[K    public\n\r\033[K  \033[1;36m> private\033[0m\n' \
-    '\033[3A\r\033[J  Visibility: private\n\033[?25h')"
+    '\033[3A\r\033[J  Visibility: private\n\033[?25h\033[?7h')"
 }
 
 @test "choose_option interrupts the process group on Ctrl+C" {
@@ -1539,11 +1539,11 @@ GITIGNORE
 
   run restore_terminal "saved"
   assert_success
-  assert_output $'\033[?25hstty saved'
+  assert_output $'\033[?25h\033[?7hstty saved'
 
   run restore_terminal ""
   assert_success
-  assert_output $'\033[?25h'
+  assert_output $'\033[?25h\033[?7h'
 }
 
 @test "draw_options leaves out the color when NO_COLOR is set" {

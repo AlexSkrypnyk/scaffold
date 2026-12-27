@@ -690,12 +690,12 @@ draw_options() {
 }
 
 ##
-# Show the cursor and restore the terminal settings.
+# Show the cursor, wrap long lines again and restore the terminal settings.
 #
 # @param $1 string Settings printed by 'stty -g', empty without a terminal
 #
 restore_terminal() {
-  printf '\033[?25h' >&2
+  printf '\033[?25h\033[?7h' >&2
   [ -z "${1}" ] || stty "${1}"
 }
 
@@ -735,7 +735,8 @@ choose_option() (
   # restores the terminal.
   [ -z "${terminal}" ] || stty -echo -icanon -isig
 
-  printf '%s (Up/Down to move, Enter to select):\n' "${label}" >&2
+  # A wrapped line would take more rows than the cursor moves up to redraw.
+  printf '\033[?7l%s (Up/Down to move, Enter to select):\n' "${label}" >&2
   draw_options "${indent}" "${selected}" "${values[@]}"
   printf '\033[?25l' >&2
 
