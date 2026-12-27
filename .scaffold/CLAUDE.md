@@ -720,6 +720,9 @@ turns `push` into a no-op, so no recording reaches GitHub. A new `gh` call
 in `install.sh` needs a matching case in the stand-in, or the recording shows
 the call failing.
 
+In the expect script, `reply` answers a typed prompt and `pick` accepts the
+default of a list, which `ask_choice()` shows in a terminal.
+
 Regenerate all 3 after changing `install.sh` or its prompts:
 
 ```bash

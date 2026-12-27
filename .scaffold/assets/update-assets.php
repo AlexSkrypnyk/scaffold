@@ -89,7 +89,8 @@ define('SVG_TERM_VERSION', '1.3.1');
  * terminal identically on every run. Expect writes out all output it has read
  * before the answer runs, so the marker lands where the session waited. A
  * prompt is matched up to its trailing ": ", so the marker never lands inside
- * a prompt that arrived in 2 reads.
+ * a prompt that arrived in 2 reads. A list is matched up to the sequence that
+ * hides the cursor, which install.sh writes after the last option.
  *
  * @param string $workspace_dir
  *   Directory the recorded shell starts in.
@@ -122,6 +123,10 @@ proc answer {{text ""}} {
 
 proc reply {label {text ""}} {
     expect "\$label*: " { answer \$text }
+}
+
+proc pick {label} {
+    expect "\$label *25l" { answer }
 }
 
 cd "{$workspace_dir}"
@@ -165,7 +170,7 @@ function buildInitExpectScript(string $workspace_dir, string $namespace, string 
     'reply "Create a GitHub repository" "y"',
     'reply "GitHub owner"',
     'reply "GitHub repository"',
-    'reply "Visibility"',
+    'pick "Visibility"',
     'reply "Apply general settings"',
     'reply "Description"',
     'reply "Apply labels"',
@@ -182,7 +187,7 @@ expect "\\$ " { answer "./install.sh" }
 reply "Namespace (PascalCase)" "{$namespace}"
 reply "Project" "{$project}"
 reply "Author" "{$author}"
-reply "License"
+pick "License"
 reply "Use PHP"
 reply "Use CLI command app"
 reply "CLI command name"

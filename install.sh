@@ -595,9 +595,189 @@ match_choice() {
 }
 
 ##
+# Read 1 key press from stdin and print its name.
+#
+# Prints 'up', 'down', 'enter', 'backspace', 'interrupt' or 'other', or the
+# character itself for any other key.
+#
+# @return string Key name or character
+#
+read_key() {
+  local key
+  local sequence=""
+
+  IFS= read -r -n 1 key || return 1
+
+  case "${key}" in
+    "")
+      echo "enter"
+      return 0
+      ;;
+    $'\177' | $'\b')
+      echo "backspace"
+      return 0
+      ;;
+    $'\003')
+      echo "interrupt"
+      return 0
+      ;;
+    $'\033') ;;
+    *)
+      printf '%s\n' "${key}"
+      return 0
+      ;;
+  esac
+
+  # The timeout ends a lone Escape press. Bash 3.2 accepts only whole seconds.
+  while IFS= read -r -n 1 -t 1 key; do
+    sequence="${sequence}${key}"
+
+    case "${sequence}" in
+      "[" | "O") ;;
+      "["*[[:alpha:]~]) break ;;
+      "["*) ;;
+      *) break ;;
+    esac
+  done
+
+  # Terminals send 'O' in place of '[' in application cursor mode.
+  case "${sequence}" in
+    "[A" | "OA") echo "up" ;;
+    "[B" | "OB") echo "down" ;;
+    *) echo "other" ;;
+  esac
+}
+
+##
+# Draw a list of options on stderr with 1 of them highlighted.
+#
+# @param $1 string Indentation
+# @param $2 int Index of the highlighted option
+# @param $@ string Options
+#
+draw_options() {
+  local indent="${1}"
+  local selected="${2}"
+  local style=$'\033[1;36m'
+  local index=0
+  local option
+  shift 2
+
+  [ -z "${NO_COLOR-}" ] || style=$'\033[1m'
+
+  for option in "$@"; do
+    if [ "${index}" -eq "${selected}" ]; then
+      printf '\r\033[K%s%s> %s\033[0m\n' "${indent}" "${style}" "${option}" >&2
+    else
+      printf '\r\033[K%s  %s\n' "${indent}" "${option}" >&2
+    fi
+
+    index=$((index + 1))
+  done
+}
+
+##
+# Show the cursor and restore the terminal settings.
+#
+# @param $1 string Settings printed by 'stty -g', empty without a terminal
+#
+restore_terminal() {
+  printf '\033[?25h' >&2
+  [ -z "${1}" ] || stty "${1}"
+}
+
+##
+# Let the user pick one of the allowed values from a list.
+#
+# The Up and Down keys move the highlight, and so does typing the start of a
+# value. Enter picks the highlighted value. The list is drawn on stderr and is
+# replaced by the picked value.
+#
+# Runs in a subshell, so the trap that restores the terminal stays local.
+#
+# @param $1 string Prompt text
+# @param $2 string Default value
+# @param $3 string Space-separated allowed values
+# @return string Chosen value
+#
+choose_option() (
+  label="${1}"
+  default="${2}"
+  read -r -a values <<<"${3}"
+  indent="${label%%[! ]*}"
+  count="${#values[@]}"
+  selected=0
+  typed=""
+
+  for ((i = 0; i < count; i++)); do
+    [ "${values[i]}" != "${default}" ] || selected="${i}"
+  done
+
+  initial="${selected}"
+  terminal="$(stty -g 2>/dev/null || true)"
+  trap 'restore_terminal "${terminal}"' EXIT
+
+  # Keys pressed between 2 reads would be echoed over the list. Ctrl+C is read
+  # as a key, because its signal can end the parent shell before the trap
+  # restores the terminal.
+  [ -z "${terminal}" ] || stty -echo -icanon -isig
+
+  printf '%s (Up/Down to move, Enter to select):\n' "${label}" >&2
+  draw_options "${indent}" "${selected}" "${values[@]}"
+  printf '\033[?25l' >&2
+
+  while :; do
+    if ! key="$(read_key)"; then
+      selected="${initial}"
+      break
+    fi
+
+    case "${key}" in
+      enter) break ;;
+      interrupt)
+        restore_terminal "${terminal}"
+        # Signal the whole process group, as the terminal does on Ctrl+C.
+        kill -INT 0
+        exit 130
+        ;;
+      up)
+        selected=$(((selected + count - 1) % count))
+        typed=""
+        ;;
+      down)
+        selected=$(((selected + 1) % count))
+        typed=""
+        ;;
+      backspace | other) typed="" ;;
+      *)
+        # A character that does not extend the typed text starts a new one.
+        for prefix in "${typed}${key}" "${key}"; do
+          prefix="$(to_lowercase "${prefix}")"
+
+          for ((i = 0; i < count; i++)); do
+            if [[ "$(to_lowercase "${values[i]}")" == "${prefix}"* ]]; then
+              selected="${i}"
+              typed="${prefix}"
+              break 2
+            fi
+          done
+        done
+        ;;
+    esac
+
+    printf '\033[%dA' "${count}" >&2
+    draw_options "${indent}" "${selected}" "${values[@]}"
+  done
+
+  printf '\033[%dA\r\033[J%s: %s\n' "$((count + 1))" "${label}" "${values[selected]}" >&2
+  echo "${values[selected]}"
+)
+
+##
 # Prompt user to choose one of the allowed values.
 #
-# Accepts a value in any case and returns it as spelled in the list.
+# Shows a list to pick from in a terminal. Otherwise reads a typed value, which
+# it accepts in any case and returns as spelled in the list.
 #
 # @param $1 string Prompt text
 # @param $2 string Default value
@@ -610,6 +790,12 @@ ask_choice() {
   local options="${3}"
   local choices
   local result
+
+  # Prompts run in a command substitution, so stdout is never the terminal.
+  if [ -t 0 ] && [ -t 2 ] && [ "${TERM:-dumb}" != "dumb" ]; then
+    choose_option "${label}" "${default}" "${options}"
+    return
+  fi
 
   choices="$(echo "${options}" | tr ' ' '/')"
 
